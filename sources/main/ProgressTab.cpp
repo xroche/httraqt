@@ -188,6 +188,7 @@ ProgressTab::ProgressTab(QWidget *parent, Qt::WindowFlags fl)
         nb = new QPushButton();
         nb->setHidden(true);
         cancelButtons << nb;
+        nb->installEventFilter(this); // the view shows the cell widgets of visible rows by itself
 
         progressSheet->setCellWidget(i, CANCEL_COLUMN, nb);
         progressSheet->setRowHeight(i, qMax(20, nb->sizeHint().height() + 1)); // the grid line takes one pixel
@@ -256,7 +257,8 @@ void ProgressTab::fitColumns()
 
     const int em = progressSheet->fontMetrics().averageCharWidth();
     const int fixed = fittedOperation + fittedProgress + progressSheet->columnWidth(SIZE_COLUMN) + progressSheet->columnWidth(CANCEL_COLUMN);
-    int over = qMax(0, fixed + 8 * em - progressSheet->viewport()->width()); // the file column keeps 8 characters
+    // The file column keeps at least 8 characters.
+    int over = qMax(0, fixed + 8 * em - progressSheet->viewport()->width());
     const int progressCut = qMin(over, qMax(0, fittedProgress - 3 * em));
     over -= progressCut;
     const int operationCut = qMin(over, qMax(0, fittedOperation - 4 * em));
@@ -297,18 +299,22 @@ void ProgressTab::nameSkipButton(int row)
         skip->setAccessibleName(name);
     }
 
-    if (!skip->isHidden()) {
-        progressSheet->item(row, CANCEL_COLUMN)->setData(Qt::AccessibleTextRole, name);
-    }
+    updateSkipCell(row);
 }
 
 
 void ProgressTab::showSkipButton(int row, bool shown)
 {
-    QPushButton *skip = cancelButtons[row];
-    skip->setHidden(!shown);
+    cancelButtons[row]->setHidden(!shown);
+    updateSkipCell(row); // A hidden window sends no Show or Hide event.
+}
+
+
+void ProgressTab::updateSkipCell(int row)
+{
+    const QPushButton *skip = cancelButtons[row];
     // A screen reader must not read a button that is not there.
-    progressSheet->item(row, CANCEL_COLUMN)->setData(Qt::AccessibleTextRole, shown ? skip->accessibleName() : QString());
+    progressSheet->item(row, CANCEL_COLUMN)->setData(Qt::AccessibleTextRole, skip->isHidden() ? QString() : skip->accessibleName());
 }
 
 
@@ -420,6 +426,14 @@ void ProgressTab::cancelDwnload()
 
 bool ProgressTab::eventFilter(QObject *watched, QEvent *event)
 {
+    if (event->type() == QEvent::Show || event->type() == QEvent::Hide) {
+        const int row = cancelButtons.indexOf(qobject_cast<QPushButton *>(watched));
+
+        if (row >= 0) {
+            updateSkipCell(row);
+        }
+    }
+
     if (watched == progressSheet->viewport() && event->type() == QEvent::Resize) {
         fitColumns();
     }

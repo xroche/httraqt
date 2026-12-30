@@ -55,6 +55,13 @@ QString skipName(QTableWidget *sheet, int row)
     return button ? button->text(QAccessible::Name) : QString();
 }
 
+// Does the Skip cell of @p row read the button's name while the button shows, and nothing otherwise, once events have run?
+bool skipCellInStep(QTableWidget *sheet, int row)
+{
+    QCoreApplication::processEvents();
+    return spoken(sheet, row, CANCEL_COLUMN) == (sheet->cellWidget(row, CANCEL_COLUMN)->isVisible() ? skipName(sheet, row) : QString());
+}
+
 // Switches @p app to @p language through its language menu.
 void switchLanguage(HTTraQt *app, const QString &language)
 {
@@ -95,6 +102,11 @@ int main(int argc, char **argv)
     expect(sheet->horizontalHeaderItem(CANCEL_COLUMN) && sheet->horizontalHeaderItem(CANCEL_COLUMN)->text() == app.translate(_SKIP),
            "the Skip column header", sheet->horizontalHeaderItem(CANCEL_COLUMN) ? sheet->horizontalHeaderItem(CANCEL_COLUMN)->text() : QString());
 
+    // The view shows the cell widgets of visible rows only in a shown window.
+    app.show();
+    progress->show();
+    QCoreApplication::processEvents();
+
     app.global_opt = hts_create_opt();
     app.termine = false;
     app.initSInfo();
@@ -120,8 +132,8 @@ int main(int argc, char **argv)
 
     // A row with no file yet tells its Skip button apart by the row number.
     app.StatsBuffer[2].strStatus = app.translate(_CONNECT);
+    app.StatsBuffer[2].actived = 0; // a row that was not active before, so the refresh does not toggle its button
     progress->inProcessRefresh();
-    progress->inProcessRefresh(); // a new row shows its button from the second refresh on
     expect(skipName(sheet, 2) == app.translate(_SKIP) + " 3", "the Skip button of a row with no file", skipName(sheet, 2));
     expect(spoken(sheet, 2, CANCEL_COLUMN) == skipName(sheet, 2), "the Skip cell of a row with no file", spoken(sheet, 2, CANCEL_COLUMN));
     app.StatsBuffer[2].strStatus.clear();
@@ -132,6 +144,9 @@ int main(int argc, char **argv)
     expect(spoken(sheet, 1, PROGRESS_COLUMN) == "100%", "a bar past its length", spoken(sheet, 1, PROGRESS_COLUMN));
     expect(sheet->item(1, PROGRESS_COLUMN)->data(BarValueRole).toInt() == 1000, "the value of a bar past its length",
            sheet->item(1, PROGRESS_COLUMN)->data(BarValueRole).toString());
+    app.StatsBuffer[1].size = -512;
+    progress->inProcessRefresh();
+    expect(spoken(sheet, 1, PROGRESS_COLUMN) == "0%", "a bar below zero", spoken(sheet, 1, PROGRESS_COLUMN));
     app.StatsBuffer[1].size = 512;
 
     // The parse row's Skip button names the page being parsed.
@@ -141,14 +156,13 @@ int main(int argc, char **argv)
     expect(skipName(sheet, 0) == app.translate(_SKIP) + " a.example/next.html", "the Skip button of the parse row", skipName(sheet, 0));
     app.global_opt->state._hts_in_html_parsing = 0;
 
-    // The row waiting for the start hour has no Skip button, so its cell reads nothing.
+    // The Skip cell of the row waiting for the start hour follows its button.
     app.clearStatsBuffer();
     app.SInfo.stat_nsocket = -1;
     app.SInfo.ft = 100;
     app.SInfo.stat_time = 40;
     progress->inProcessRefresh();
-    expect(!sheet->isRowHidden(0) && sheet->cellWidget(0, CANCEL_COLUMN)->isHidden(), "the wait row shows with no Skip button");
-    expect(spoken(sheet, 0, CANCEL_COLUMN).isEmpty(), "the Skip cell of the wait row", spoken(sheet, 0, CANCEL_COLUMN));
+    expect(!sheet->isRowHidden(0) && skipCellInStep(sheet, 0), "the Skip cell of the wait row", spoken(sheet, 0, CANCEL_COLUMN));
     app.SInfo.stat_nsocket = 0;
     app.StatsBuffer[1].strStatus = app.translate(_RECEIVE);
     app.StatsBuffer[1].name = "example.com/page.html";
@@ -156,15 +170,13 @@ int main(int argc, char **argv)
     app.StatsBuffer[1].size = 512;
     app.StatsBuffer[1].sizeTotal = 2048;
     progress->inProcessRefresh();
+    expect(skipCellInStep(sheet, 0) && skipCellInStep(sheet, 1), "the Skip cells after the wait", spoken(sheet, 0, CANCEL_COLUMN));
 
     app.StatsBuffer[1].sizeTotal = -1;
     progress->inProcessRefresh();
     expect(spoken(sheet, 1, PROGRESS_COLUMN) == byteCountText(512), "a busy bar reads the bytes received", spoken(sheet, 1, PROGRESS_COLUMN));
 
     // An elided operation shows in full as a tooltip, and one that fits shows none.
-    app.show();
-    progress->show();
-    QCoreApplication::processEvents();
     const QString longStatus = "ftp: " + QString("transferring a long folder name ").repeated(4);
     app.StatsBuffer[1].strStatus = longStatus;
     progress->inProcessRefresh();
@@ -223,8 +235,12 @@ int main(int argc, char **argv)
     QFont large = QApplication::font();
     large.setPointSize(20);
     QApplication::setFont(large);
+    app.resize(1366, 700);
     switchLanguage(&app, "Uzbek");
-    app.resize(1073, 700);
+    QCoreApplication::processEvents();
+    expect(sheet->isRowHidden(5) && spoken(sheet, 5, CANCEL_COLUMN).isEmpty(), "the Skip cell of a hidden row after a language switch",
+           spoken(sheet, 5, CANCEL_COLUMN));
+    app.resize(1073, 700); // a narrower window must refit the columns
     QCoreApplication::processEvents();
     const int skipRight = sheet->columnViewportPosition(CANCEL_COLUMN) + sheet->columnWidth(CANCEL_COLUMN);
     expect(app.currentLang == "Uzbek" && skipRight <= sheet->viewport()->width(), "the Skip column on screen in Uzbek at 20 pt",
