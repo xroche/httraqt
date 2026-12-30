@@ -1115,6 +1115,10 @@ static void userStructure(HTTraQt *app)
     cOptions::prOptions["BuildString"] = QString("%h/old");
     {
         OptionsDialog d(app);
+        const QString ellipsis(QChar(0x2026));
+        expect(d.findChild<QPushButton *>("label1209")->text().remove('&') == "User-defined structure" + ellipsis
+               && d.findChild<QPushButton *>("buttonAcceptHeaders")->text().remove('&') == "Accept headers" + ellipsis,
+               "the buttons that open a dialog end with an ellipsis", d.findChild<QPushButton *>("label1209")->text());
         d.findChild<QPushButton *>("buttonOk")->click();
     }
     expect(saved() == "%h/old", "OK alone keeps the build string", saved());

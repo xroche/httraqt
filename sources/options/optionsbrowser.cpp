@@ -170,7 +170,7 @@ optionsBrowser::optionsBrowser(QWidget* parent, Qt::WindowFlags fl)
     browserForm::editAcceptLanguage->setMaxLength(HTS_LANGISO_MAXSIZE - 1);
     browserForm::editDefaultReferer->setToolTip(this->dialog->translate(_DEFAULT_REFERER_TIP));
     setOneWordField(*browserForm::editDefaultReferer, HTS_REFERER_MAXSIZE - 1);
-    browserForm::buttonAcceptHeaders->setText(this->dialog->translate(_ACCEPT_HEADERS));
+    browserForm::buttonAcceptHeaders->setText(cTranslator::withEllipsis(this->dialog->translate(_ACCEPT_HEADERS)));
     browserForm::buttonAcceptHeaders->setToolTip(this->dialog->translate(_ACCEPT_HEADERS_TIP));
     connect(browserForm::buttonAcceptHeaders, &QPushButton::clicked, this, &optionsBrowser::editAcceptHeaders);
 

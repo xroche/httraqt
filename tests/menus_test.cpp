@@ -118,7 +118,7 @@ int main(int argc, char **argv)
     QTemporaryDir dir;
     QFile catalog(dir.filePath("Test.txt"));
     expect(catalog.open(QIODevice::WriteOnly), "write the catalog");
-    catalog.write("LANGUAGE_NAME\nTest\nNew project\\tCtrl+N\nNouveau\\tCtrl+M\n&Open...\\tCtrl+O\n&Ouvrir...\nReady\nPret\n");
+    catalog.write("LANGUAGE_NAME\nTest\nNew project\\tCtrl+N\nNouveau\\tCtrl+M\n&Open...\\tCtrl+O\n&Ouvrir...\nReady\nPret\n&Delete...\n&Supprimer\nView log\nVoir le journal...\n");
     catalog.close();
     cTranslator tr;
     HTTraQt *app = new HTTraQt(0, Qt::Window);
@@ -128,8 +128,11 @@ int main(int argc, char **argv)
     app->translateActions();
     expect(app->newProjAct->text() == "&Nouveau" && app->newProjAct->shortcut() == QKeySequence(Qt::CTRL | Qt::Key_N),
            "New project keeps Ctrl+N");
-    expect(app->openProjAct->text() == "&Ouvrir..." && app->openProjAct->shortcut() == QKeySequence(Qt::CTRL | Qt::Key_O),
+    expect(app->openProjAct->text() == QString("&Ouvrir") + QChar(0x2026) && app->openProjAct->shortcut() == QKeySequence(Qt::CTRL | Qt::Key_O),
            "Open keeps Ctrl+O");
+    // The English text decides the ellipsis, whatever dots the translation has.
+    expect(app->delProjAct->text() == QString("&Supprimer") + QChar(0x2026) && app->viewLogAct->text().remove('&') == "Voir le journal",
+           "a translation gets the English item's ellipsis");
 
     // A cleared status tip gives back WinHTTrack's "Ready", in the user's language.
     QStatusTipEvent tip("a tip");
@@ -144,8 +147,33 @@ int main(int argc, char **argv)
     expect(app->menuFile->title() == "&File" && app->menuHelp->title() == "&Help" && app->exitAct->text() == "E&xit",
            "the English menus have WinHTTrack's Alt letters");
 
-    expect(app->pauseOptAct->text() == "&Pause transfer" && app->contentAct->text() == "C&ontents..."
-           && app->loadDefOptAct->text() == "&Load default options", "the items WinHTTrack's letters miss get the first free letter");
+    expect(app->pauseOptAct->text() == "&Pause transfer" && app->contentAct->text() == "C&ontents"
+           && app->loadDefOptAct->text() == QString("&Load default options") + QChar(0x2026), "the items WinHTTrack's letters miss get the first free letter");
+
+    // Only the items that open a dialog end with "…", never with three dots.
+    for (QAction *a : {app->openProjAct, app->delProjAct, app->loadDefOptAct, app->saveOptAct, app->resetOptToDefAct,
+                       app->loadOptAct, app->saveOptAsAct, app->macPrefsAct}) {
+        expect(a->text().endsWith(QChar(0x2026)) && !a->text().contains(".."), qPrintable("a dialog item ends with one ellipsis: " + a->text()));
+    }
+
+    for (QAction *a : {app->browseAct, app->checkAct, app->stepByStepAct, app->contentAct, app->aboutAct}) {
+        expect(!a->text().endsWith('.') && !a->text().endsWith(QChar(0x2026)), qPrintable("an item that asks nothing has no ellipsis: " + a->text()));
+    }
+
+    QString submenu;
+
+    for (QAction *a : app->menuPreferences->actions()) {
+        submenu += a->menu() != nullptr ? a->text() : QString();
+    }
+
+    expect(submenu.remove('&') == "Language preference", "the Language submenu has no ellipsis");
+
+    for (QAction *a : app->findChildren<QAction *>()) {
+        expect(!a->statusTip().endsWith('.') && !a->statusTip().endsWith(QChar(0x2026)), qPrintable("a status tip has no ellipsis: " + a->statusTip()));
+    }
+
+    expect(cTranslator::withEllipsis("Options..") == QString("Options") + QChar(0x2026)
+           && cTranslator::withoutEllipsis(QString("Contents ") + QChar(0x2026) + " ") == "Contents", "a translation's own dots are replaced");
 
 #ifndef Q_OS_WIN
     expect(app->exitAct->shortcut() == QKeySequence(Qt::CTRL | Qt::Key_Q), "Exit has Ctrl+Q");
@@ -154,18 +182,33 @@ int main(int argc, char **argv)
     // WinHTTrack greys the Mirror and Log titles unless a mirror runs.
     app->activatePage(0);
     expect(!app->menuMirror->isEnabled() && !app->menuLog->isEnabled(), "the start page greys Mirror and Log");
-    expect(app->menuPreferences->isEnabled(), "the start page enables Preferences");
+    expect(preferencesItemsAre(app, true), "the start page enables Preferences");
     app->pauseOptAct->setEnabled(true);
     app->viewLogAct->setEnabled(true);
     expect(app->menuMirror->isEnabled() && app->menuLog->isEnabled(), "an enabled item enables its menu");
+    QList<bool> windowItems;
+
+    for (QAction *a : app->menuWindow->actions()) {
+        windowItems << a->isEnabled();
+        a->setEnabled(false);
+    }
+
+    expect(!app->menuWindow->isEnabled(), "a Window menu with no usable item is grey");
+    app->hideAct->setEnabled(true);
+    expect(app->menuWindow->isEnabled(), "Hide enables the Window menu");
+
+    for (int i = 0; i < windowItems.size(); i++) {
+        app->menuWindow->actions()[i]->setEnabled(windowItems[i]);
+    }
+
     app->activatePage(5);
     expect(!app->menuMirror->isEnabled() && !app->menuLog->isEnabled(), "the end page greys Mirror and Log");
-    expect(!app->menuPreferences->isEnabled(), "the end page greys Preferences");
+    expect(preferencesItemsAre(app, false) && app->endNoticeAct->isEnabled(), "the end page greys Preferences but its end notice");
 
     for (int page : {0, 1, 2}) {
         app->activatePage(5);
         app->activatePage(page);
-        expect(app->menuPreferences->isEnabled(), QString("page %1 enables Preferences again after the end page").arg(page).toUtf8().constData());
+        expect(preferencesItemsAre(app, true), QString("page %1 enables Preferences again after the end page").arg(page).toUtf8().constData());
     }
 
     // Each page sets every item, whatever the page before it left. The progress page is checked in wizardtest.h.
@@ -176,7 +219,11 @@ int main(int argc, char **argv)
             a->setEnabled(page != 5);
         }
 
-        app->menuPreferences->setEnabled(page == 5);
+        for (QAction *a : app->menuPreferences->actions()) {
+            a->setEnabled(page == 5 && a != app->endNoticeAct);
+        }
+
+        app->macPrefsAct->setEnabled(page == 5);
         app->activatePage(page);
         const QString wrong = wrongMenuItems(app, page);
         expect(wrong.isEmpty(), QString("page %1 sets these items wrong:%2").arg(page).arg(wrong).toUtf8().constData());
@@ -197,7 +244,7 @@ int main(int argc, char **argv)
            "Mirror has WinHTTrack's order");
     expect(entries(app->menuLog) == QList<QAction *>() << app->viewLogAct << app->viewErrLogAct << nullptr << app->viewTransferAct,
            "Log has WinHTTrack's order");
-    expect(app->checkAct->text() == "&Check program updates..." && app->checkAct->statusTip() == "Check program updates...",
+    expect(app->checkAct->text() == "&Check program updates" && app->checkAct->statusTip() == "Check program updates",
            "the Help item that opens the update check says so");
     QList<QAction *> file = entries(app->menuFile);
     const qsizetype del = file.indexOf(app->delProjAct);
