@@ -126,14 +126,14 @@ QStringList droppedUrls(const QMimeData *mime)
     return carriesOption(mime) ? QStringList() : droppedWords(mime);
 }
 
-UrlDropFilter::UrlDropFilter(QObject *parent, Accepts test, std::function<void(const QStringList &)> drop)
-    : QObject(parent), accepts(test), onDrop(std::move(drop))
+UrlDropFilter::UrlDropFilter(QObject *parent, OtherDrags other, std::function<void(const QStringList &)> drop)
+    : QObject(parent), others(other), onDrop(std::move(drop))
 {
 }
 
 bool UrlDropFilter::takes(const QMimeData *mime) const
 {
-    if (mime == nullptr || (accepts == FilesAndLinks && !mime->hasUrls()) || (enabled && !enabled())) {
+    if (mime == nullptr || (enabled && !enabled())) {
         return false;
     }
 
@@ -186,26 +186,25 @@ bool UrlDropFilter::eventFilter(QObject *watched, QEvent *event)
 
     switch (event->type()) {
         case QEvent::DragEnter:
-        case QEvent::DragMove: {
-            QDropEvent *e = static_cast<QDropEvent*>(event);
-
-            if (!takes(e->mimeData())) {
-                break;
-            }
-
-            e->acceptProposedAction();
-            return true;
-        }
-
+        case QEvent::DragMove:
         case QEvent::Drop: {
             QDropEvent *e = static_cast<QDropEvent*>(event);
 
             if (!takes(e->mimeData())) {
-                break;
+                if (others == PassOtherDrags) {
+                    break;
+                }
+
+                e->ignore();
+                return true;
             }
 
             e->acceptProposedAction();
-            onDrop(droppedUrls(e->mimeData()));
+
+            if (event->type() == QEvent::Drop) {
+                onDrop(droppedUrls(e->mimeData()));
+            }
+
             return true;
         }
 

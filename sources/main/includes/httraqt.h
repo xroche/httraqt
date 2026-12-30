@@ -186,6 +186,15 @@ class DirModel : public QFileSystemModel
 class BrowserLoginHost;
 struct LoginSessionEnd;
 
+/// The quit command says "Exit" on Windows, as in WinHTTrack, and "Quit" elsewhere.
+#ifdef Q_OS_WIN
+inline constexpr int quitCommandId = _EXIT;
+inline constexpr char quitCommandLetter = 'x';
+#else
+inline constexpr int quitCommandId = _QUIT_VERB;
+inline constexpr char quitCommandLetter = 'Q';
+#endif
+
 class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, public cOptions
 {
         Q_OBJECT
@@ -255,6 +264,12 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         void showEndTitle(MirrorEnd end);
         /// Empties the wizard pages, loads the default options and shows the welcome page, as WinHTTrack's new wizard does.
         void restartWizard();
+        /// Is a wizard page past the welcome page and before the mirror shown?
+        bool inWizard() const;
+        /// Do the wizard's URLs or options differ from those it loaded, so that leaving the wizard loses them?
+        bool wizardInputChanged() const;
+        /// Asks before Quit or Cancel drops changed wizard input. Returns true when nothing changed or the user discards.
+        bool discardWizardInput();
         /// Returns the first line of the translated text @p textId.
         static QString endLine(int textId);
         /// Returns the value of @p key saved in the profile of the project folder @p dir, or "" if it has none.
@@ -300,7 +315,7 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         /// Switches panes, as WinHTTrack's F6 does.
         void switchPane();
         void setLang(QAction* mnu);
-        /// It asks "Really quit?" once, then quits when no mirror runs, or else presses Stop and threadFinished() quits.
+        /// Asks during a mirror, or before dropping changed wizard input. A running mirror stops first.
         void quit();
         void loadDefaultOptions();
         void saveDefaultOptions();
@@ -316,7 +331,7 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         void showFromTrayQuietly();
         /// Saves the window settings and stops the mirror when the desktop session ends.
         void sessionEnding();
-        /// The tray menu's Exit: it shows the window, then acts as Stop, which stops only the mirror as in WinHTTrack.
+        /// The tray Exit quits in the wizard, and elsewhere acts as the Stop button.
         void trayExit();
         bool readLangDir();
         void checkUpdates();
@@ -441,6 +456,22 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         int  m_todo;
 
     private:
+        /// The wizard input that leaving the wizard loses.
+        struct WizardInput {
+            QString urls;
+            QString urlList;
+            int action = 0;
+            /// The options without the keys that the URL page's widgets hold until the page is left.
+            QMap<QString, QVariant> options;
+            bool operator==(const WizardInput &o) const;
+        };
+        /// Reads the URL page's widgets and the options.
+        WizardInput wizardInput() const;
+        /// The wizard input as loaded, for wizardInputChanged().
+        WizardInput wizardSnapshot;
+        void snapshotWizardInput();
+        /// The wizard sets it on restart and on project load, so that the URL page takes a new snapshot.
+        bool wizardSnapshotDue = true;
         /// Does @p project hold the mirror in use, past the project page?
         bool projectInUse(const ProjectRef &project) const;
         /// Must Delete skip @p project, because it is in use, protected, or has nothing to delete?

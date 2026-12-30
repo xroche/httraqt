@@ -20,6 +20,7 @@
 
 #include "includes/httraqt.h"
 #include "includes/ConfirmTab.h"
+#include "includes/buttonPanel.h"
 
 #include <QRegularExpressionValidator>
 
@@ -58,6 +59,10 @@ void ConfirmTab::onRadio(bool)
 
     connect(radioSave, &QRadioButton::toggled, this, &ConfirmTab::onRadio);
     connect(radioStart, &QRadioButton::toggled, this, &ConfirmTab::onRadio);
+
+    // The button says Finish when it only saves.
+    mainWindow->buttonsWidget->translateButtons();
+    mainWindow->wizardMnemonics();
 }
 
 QString ConfirmTab::scheduleArgument() const

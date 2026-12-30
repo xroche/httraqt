@@ -2,15 +2,18 @@
 // Copyright (C) 2026 Xavier Roche
 
 #include <cstdio>
+#include <type_traits>
 #include <QAbstractButton>
 #include <QApplication>
 #include <QClipboard>
 #include <QLabel>
 #include <QLineEdit>
+#include <QMimeData>
 #include <QMessageBox>
 #include <QSettings>
 #include <QStandardPaths>
 #include <QTest>
+#include <QTextCursor>
 #include <QTextEdit>
 #include <QTimer>
 #include "httraqt.h"
@@ -99,6 +102,35 @@ int main(int argc, char **argv)
     QTest::keyClick(tab->textEdit, Qt::Key_Return);
     QTest::keyClicks(tab->textEdit, "http://b");
     expect(tab, "http://a\nhttp://b", "typing two lines", "http://a");
+
+    // A drop goes to the end, so "x " cannot make -site an option word.
+    const QString site = "http://my-site.example/";
+    app->show();
+    const auto dropInside = [tab, &site](const QString & text) {
+        tab->textEdit->setPlainText(site);
+        QTextCursor dash(tab->textEdit->document());
+        dash.setPosition(site.indexOf('-'));
+        const QPoint at = tab->textEdit->cursorRect(dash).center();
+
+        if (tab->textEdit->cursorForPosition(at).position() != dash.position()) {
+            std::printf("FAIL: the drop point is not on the dash\n");
+            failures++;
+        }
+
+        QMimeData words;
+        words.setText(text);
+        // Newer Qt deprecates the QPoint constructor for one taking QPointF.
+        using Pos = std::conditional_t<std::is_constructible_v<QDragEnterEvent, QPointF, Qt::DropActions,
+              const QMimeData *, Qt::MouseButtons, Qt::KeyboardModifiers>, QPointF, QPoint>;
+        QDragEnterEvent enter(Pos(at), Qt::CopyAction, &words, Qt::LeftButton, Qt::NoModifier);
+        QApplication::sendEvent(tab->textEdit->viewport(), &enter);
+        QDropEvent drop(QPointF(at), Qt::CopyAction, &words, Qt::LeftButton, Qt::NoModifier);
+        QApplication::sendEvent(tab->textEdit->viewport(), &drop);
+    };
+    dropInside("x ");
+    expect(tab, site + "\nx\n", "dropping text inside a word", site);
+    dropInside(" ");
+    expect(tab, site, "dropping a blank inside a word", site);
 
     if (failures == 0) {
         std::printf("urlbox_plaintext: all tests passed\n");

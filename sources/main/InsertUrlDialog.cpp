@@ -56,7 +56,8 @@ InsertUrlDialog::InsertUrlDialog(QWidget *parent)
 
 void InsertUrlDialog::translateDialog()
 {
-    setWindowTitle(translate(_INSERTURL));
+    // The title copies the opening button.
+    setWindowTitle(withoutEllipsis(QString(translate(_ADD_URL)).remove('&')));
     label1223->setText(translate(_URLADR));
     groupBox->setTitle(translate(_AUTH));
     // The catalog keys have no colon, because WebHTTrack adds its own.

@@ -324,8 +324,10 @@ static void checkPageLayout(HTTraQt *app, int page, const QString &where)
 {
     if (page == 1) {
         NewProjTab *project = static_cast<NewProjTab *>(app->widgets[1]);
-        const int top = project->horizontalLayout->geometry().top() - project->gridLayout_2->geometry().top();
-        expect(top <= project->gridLayout_2->verticalSpacing(), where + " fields at the top", QString::number(top));
+        const int top = project->labelInstruction->geometry().top() - project->gridLayout_2->geometry().top();
+        const int gap = project->horizontalLayout->geometry().top() - project->labelInstruction->geometry().bottom();
+        expect(top <= project->gridLayout_2->verticalSpacing() && gap <= 2 * project->gridLayout_2->verticalSpacing(),
+               where + " instruction and fields at the top", QString("%1, %2").arg(top).arg(gap));
         // Known spare height, so the check does not hang on the window's own size.
         const QSize window = app->size();
         const int before = project->height();

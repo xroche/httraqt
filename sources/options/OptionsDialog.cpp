@@ -846,7 +846,7 @@ void OptionsDialog::onOk()
 
     getFromGUI();
 
-    if (mainWindow->global_opt != nullptr) { // as in WinHTTrack, the wizard keeps them in memory until Finish
+    if (mainWindow->global_opt != nullptr) { // as in WinHTTrack, the wizard keeps them in memory until Start or Finish
         mainWindow->writeSettings(false);
     }
 

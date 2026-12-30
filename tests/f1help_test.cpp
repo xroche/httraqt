@@ -18,7 +18,11 @@
 #include "httraqt.h"
 #include "AboutDialog.h"
 #include "InsertUrlDialog.h"
+#include "BuildStringDialog.h"
 #include "LogDialog.h"
+#include "OptionsDialog.h"
+#include "TransferDialog.h"
+#include "optionsbuild.h"
 #include "translator.h"
 
 namespace
@@ -114,7 +118,7 @@ int main(int argc, char **argv)
     expect(pressF1(&modal).isEmpty(), "F1 does nothing while a modal dialog is open");
     modal.hide();
 
-    // WinHTTrack's About, Add URL and log windows open the help contents.
+    // About opens the help contents, as in WinHTTrack. Add URL and the log window open their page's guide topic.
     const QUrl about = pressF1InModal<AboutDialog>([&app]() {
         QMetaObject::invokeMethod(&app, "about");
     });
@@ -122,7 +126,33 @@ int main(int argc, char **argv)
     const QUrl addUrl = pressF1InModal<InsertUrlDialog>([&app]() {
         QMetaObject::invokeMethod(app.widgets[2], "onAddURL");
     });
-    expect(addUrl.fileName() == "index.html" && addUrl.fragment().isEmpty(), "F1 in Add URL");
+    expect(addUrl.fileName() == "guide.html" && addUrl.fragment() == "qt/step-address", "F1 in Add URL");
+
+    {
+        OptionsDialog options(&app);
+        optionsBuild *build = options.findChild<optionsBuild *>();
+        const QUrl structure = pressF1InModal<BuildStringDialog>([build]() {
+            QMetaObject::invokeMethod(build, "callBuildStringDialog");
+        });
+        expect(structure.fileName() == "guide.html" && structure.fragment() == "qt/opt-build", "F1 in the user-defined structure");
+    }
+
+    QAction *transfers = app.findChild<QAction *>("viewTransferAct");
+    transfers->setEnabled(true); // as the progress page does
+    app.StatsBuffer[0].strStatus = "receive";
+    transfers->trigger();
+    TransferDialog *transfer = app.findChild<TransferDialog *>();
+    expect(transfer != nullptr, "the transfer window opens");
+
+    if (transfer) {
+        transfer->activateWindow();
+        QApplication::processEvents();
+        const QUrl run = pressF1(transfer);
+        expect(run.fileName() == "guide.html" && run.fragment() == "qt/step-run", "F1 in the transfer window");
+        delete transfer;
+    }
+
+    app.StatsBuffer[0].strStatus.clear();
 
     QTemporaryDir work;
     app.currentWorkDir = work.path();
@@ -139,7 +169,7 @@ int main(int argc, char **argv)
         logWindow->activateWindow();
         QApplication::processEvents();
         const QUrl logHelp = pressF1(logWindow);
-        expect(logHelp.fileName() == "index.html" && logHelp.fragment().isEmpty(), "F1 in the log window");
+        expect(logHelp.fileName() == "guide.html" && logHelp.fragment() == "qt/step-done", "F1 in the log window");
         expect(logWindow->isVisible(), "F1 leaves the log window open");
 
         browserFails = true;

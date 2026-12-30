@@ -73,10 +73,10 @@ OptionsTab::OptionsTab(QWidget *parent, Qt::WindowFlags fl)
     const std::function<void(const QStringList &)> addUrls = [this](const QStringList & urls) {
         appendUrls(urls);
     };
-    // QTextEdit already takes dropped text.
-    textEdit->viewport()->installEventFilter(new UrlDropFilter(textEdit, UrlDropFilter::FilesAndLinks, addUrls));
+    // A drop goes to the end of the box, so it cannot split a word.
+    textEdit->viewport()->installEventFilter(new UrlDropFilter(textEdit, UrlDropFilter::BlockOtherDrags, addUrls));
     // As in WinHTTrack, a drop anywhere else on the page adds the URLs too.
-    installEventFilter(new UrlDropFilter(this, UrlDropFilter::FilesLinksAndText, addUrls));
+    installEventFilter(new UrlDropFilter(this, UrlDropFilter::PassOtherDrags, addUrls));
     setAcceptDrops(true);
 
     loginButton = new QPushButton(this);
@@ -232,7 +232,7 @@ void OptionsTab::translateTab()
 void OptionsTab::onAddURL()
 {
     InsertUrlDialog dUrl(mainWindow);
-    mainWindow->addHelpKey(&dUrl, helpUrl(mainWindow->helpDirs, helpContentsPage));
+    mainWindow->addHelpKey(&dUrl, guideUrl(mainWindow->helpDirs, wizardHelpTopic(HTTraQt::OptionsPage)));
 
     if (dUrl.exec() == QDialog::Accepted && !dUrl.m_url.isEmpty()) {
         appendUrls({dUrl.m_url});

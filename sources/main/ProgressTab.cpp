@@ -45,6 +45,7 @@
 #include "includes/httraqt.h"
 #include "includes/ProgressTab.h"
 #include "includes/TransferDialog.h"
+#include "includes/resourcedirs.h"
 #include "includes/transferrow.h"
 #include "includes/progresstext.h"
 #include "includes/droppedurls.h"
@@ -93,7 +94,7 @@ ProgressTab::ProgressTab(QWidget *parent, Qt::WindowFlags fl)
     pauseEmphasis = new Emphasis(inforun, 500); // ms
     pauseEmphasis->setObjectName("pauseEmphasis");
 
-    UrlDropFilter *drop = new UrlDropFilter(this, UrlDropFilter::FilesLinksAndText, [this](const QStringList & urls) {
+    UrlDropFilter *drop = new UrlDropFilter(this, UrlDropFilter::PassOtherDrags, [this](const QStringList & urls) {
         // Ask after the drop returns, so the question does not block the drag source.
         QTimer::singleShot(0, this->mainWindow, [p = this->mainWindow, urls]() {
             p->addDroppedUrls(urls);
@@ -237,6 +238,7 @@ void ProgressTab::showTransfer(int row, int column)
     }
 
     TransferDialog *dialog = new TransferDialog(activeRows, key, this);
+    mainWindow->addHelpKey(dialog, guideUrl(mainWindow->helpDirs, wizardHelpTopic(HTTraQt::ProgressPage)));
     dialog->setAttribute(Qt::WA_DeleteOnClose);
     dialog->show();
 }
