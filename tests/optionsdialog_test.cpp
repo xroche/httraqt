@@ -28,6 +28,7 @@
 #include <QTimer>
 #include <QTemporaryDir>
 #include <QPushButton>
+#include <QRegularExpression>
 #include <QTextBrowser>
 #include <QScreen>
 #include <QFileDialog>
@@ -2127,12 +2128,69 @@ static void labelKeys(HTTraQt *app)
             QWidget *x = d.findChild<QWidget *>(w.first);
             QString text = x == nullptr ? "missing" : qobject_cast<QGroupBox *>(x) ? qobject_cast<QGroupBox *>(x)->title()
                            : qobject_cast<QLabel *>(x) ? qobject_cast<QLabel *>(x)->text() : x->property("text").toString();
-            expect(noAlt(text) == QString("=") + w.first, QString(w.first) + " uses the key \"" + w.second + "\"", text);
+            const QLabel *label = qobject_cast<QLabel *>(x);
+            const QString colon = label != nullptr && label->buddy() != nullptr ? ":" : "";
+            expect(noAlt(text) == QString("=") + w.first + colon, QString(w.first) + " uses the key \"" + w.second + "\"", text);
         }
 
         const QString tip = d.findChild<QWidget *>("label1021_2")->toolTip();
         expect(tip == "=debugTip", QString("the debug mode tooltip uses the key \"") + debugTip + "\"", tip);
     }
+    tr.loadTranslation(QString()); // back to English
+}
+
+// Does a label before a field end with one colon in every catalog, and a note keep its text?
+static void fieldLabelColons(HTTraQt *app)
+{
+    const QList<QPair<const char *, const char *> > want = {{"Retries", "Again!"}, {"Pause after downloading..", "Wait..."},
+        {"Proxy address:", "Address :"}, {"Login", "User"}, {"Max time", "Time…"}, {"Max Depth", "Depth："},
+        {"These options should be modified only exceptionally", "Note."}
+    };
+    QByteArray body = "LANGUAGE_NAME\r\nTest\r\n";
+
+    for (const QPair<const char *, const char *> &w : want) {
+        body += QByteArray(w.first) + "\r\n" + w.second + "\r\n";
+    }
+
+    QTemporaryDir dir;
+    QFile catalog(dir.filePath("Test.txt"));
+    expect(catalog.open(QIODevice::WriteOnly) && catalog.write(body) > 0, "write a catalog");
+    catalog.close();
+    cTranslator tr;
+
+    for (const QString &file : {QString(), catalog.fileName()}) {
+        tr.loadTranslation(file);
+        OptionsDialog d(app);
+
+        for (const QLabel *label : d.findChildren<QLabel *>()) {
+            const QString text = noAlt(label->text());
+
+            if (label->buddy() != nullptr) {
+                const int colon = text.indexOf(QRegularExpression("[:\uFF1A]"));
+                const QChar before = text.size() > 1 ? text.at(text.size() - 2) : QChar('.');
+                expect(colon >= 0 && (colon < text.size() - 1 || !QString(".!:\u2026\u3002\uFF01\uFF1A").contains(before)),
+                       label->objectName() + " ends with one colon", text);
+            }
+        }
+
+        if (file.isEmpty()) {
+            const QLabel *rewrite = d.findChild<QLabel *>("label1202");
+            expect(rewrite != nullptr && noAlt(rewrite->text()) == d.translate(_REWRITE_LINKS), "a label with a colon inside keeps its text");
+            continue;
+        }
+
+        const QList<QPair<const char *, const char *> > shown = {{"label1203", "Again:"}, {"label1210", "Wait:"},
+            {"labelProxy", "Address :"}, {"labelLogin", "User:"}, {"label1207", "Time:"},
+            {"label1141", "Depth："}, {"label1257", "Note."}
+        };
+
+        for (const QPair<const char *, const char *> &w : shown) {
+            const QLabel *label = d.findChild<QLabel *>(w.first);
+            const QString text = label == nullptr ? "missing" : noAlt(label->text());
+            expect(text == w.second, QString(w.first) + " shows \"" + w.second + "\"", text);
+        }
+    }
+
     tr.loadTranslation(QString()); // back to English
 }
 
@@ -2296,6 +2354,7 @@ int main(int argc, char *argv[])
     dropOnWindow(app);
     typedNameHeld(app);
     labelKeys(app);
+    fieldLabelColons(app);
     unknownKeysNotAdded(app);
     dialogKeysKnown(app);
 
