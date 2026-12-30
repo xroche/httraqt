@@ -41,9 +41,10 @@ int main()
     const auto tr = cTranslator::translate;
 
     // A stop wins over every other state.
-    expect(statusText(true, false, false, 0, shown).isEmpty(), "stopping shows nothing");
-    expect(statusText(true, false, true, 3, shown).isEmpty(), "stopping during phase 3 shows nothing");
-    expect(statusText(true, true, true, 1, shown).isEmpty(), "stopping hides the pause");
+    expect(statusText(true, false, false, 0, shown) == tr(_STOPPING), "stopping: says stopping");
+    expect(statusText(true, false, true, 3, shown) == tr(_STOPPING), "stopping wins over phase 3");
+    expect(statusText(true, true, true, 1, shown) == tr(_STOPPING), "stopping wins over the pause");
+    expect(tr(_STOPPING) == "Stopping, finishing the current transfers...", "the stopping text");
 
     expect(statusText(false, true, false, 0, shown) == tr(_PAUSED), "paused: says paused");
     expect(statusText(false, true, true, 3, shown) == tr(_PAUSED), "the pause wins over the parse");

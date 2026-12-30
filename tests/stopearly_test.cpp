@@ -2,7 +2,9 @@
 // Copyright (C) 2026 Xavier Roche
 
 // A Stop pressed in the same event that starts the mirror, so before the engine thread runs, still stops it.
+// A launch also clears the status line a previous Stop left.
 
+#include "ProgressTab.h"
 #include "wizardtest.h"
 
 using namespace wizard;
@@ -13,6 +15,7 @@ enum OwnStep { WaitEnd = MirrorStarted, Done };
 
 int requests = 0;
 bool stopped = false;
+bool staleStatus = false;
 
 // Each page links to the next one, so only a Stop ends the mirror.
 QByteArray serve(const QByteArray &)
@@ -27,12 +30,15 @@ void setup(Page page)
         return;
     }
 
+    app->progressTab()->inforun->setText("Stopping...");
+
     // Connected after the panel's own slot, so it runs right after launch() returns.
     auto *once = new QMetaObject::Connection;
     *once = QObject::connect(app->buttonsWidget->nextButton, &QAbstractButton::clicked, app->buttonsWidget->nextButton, [once] {
         QObject::disconnect(*once);
         delete once;
         stopped = app->mth != nullptr;
+        staleStatus = !app->progressTab()->inforun->text().isEmpty();
         app->onStopAll();
     });
 }
@@ -52,6 +58,11 @@ int finish(const QString &)
     // A lost Stop follows the links, so the server sees more than the first page.
     if (!stopped || requests > 1) {
         std::printf("FAIL: Stop pressed at the start: %d, %d requests\n", stopped, requests);
+        return 1;
+    }
+
+    if (staleStatus) {
+        std::printf("FAIL: the last run's status line survives a launch\n");
         return 1;
     }
 

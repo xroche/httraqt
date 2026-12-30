@@ -37,7 +37,7 @@ static void expectTooltipsInCatalog(const QString &langDir)
                         _ADD_URL_TIP, _WEB_ADDR_TIP, _PREVIOUS_TIP, _NEXT_TIP, _HELP_TIP, _FIND_TIP,
                         _SWITCH_LOG_TIP, _CLOSE_LOG_TIP, _CLEAN_URLS, _CLEAN_URLS_TIP, _CLEAN_URLS_BLOCKED, _KEEP_EXT,
                         _KEEP_EXT_TIP, _WARC_MAX_SIZE, _WARC_MAX_SIZE_TIP, _MANIFEST, _MANIFEST_TIP, _MANIFEST_BLOCKED, _EVENTS,
-                        _EVENTS_TIP, _TYPE_CHECK, _TYPE_CHECK_LIST, _TYPE_CHECK_TIP};
+                        _EVENTS_TIP, _TYPE_CHECK, _TYPE_CHECK_LIST, _TYPE_CHECK_TIP, _STOPPING, _LINKSSCANNED_TIP};
 
     for (int id : tips) {
         const QString &text = cTranslator::engText[id];
