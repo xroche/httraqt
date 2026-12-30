@@ -26,6 +26,8 @@ BuildRequires:  dbus-daemon
 # The soname alone would accept an older engine.
 Requires:       httrack%{?_isa} >= 3.53
 Requires:       hicolor-icon-theme
+# Qt's own buttons and dialogs stay English without it.
+Recommends:     qt6-qttranslations
 
 %description
 HTTraQt copies websites to a local folder for offline browsing. It is a Qt

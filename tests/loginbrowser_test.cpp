@@ -232,7 +232,8 @@ int main(int argc, char *argv[])
     });
     QPushButton *helpButton = button(&win, "Help");
     QPushButton *doneButton = button(&win, "Done");
-    expect(helpButton != nullptr, "the window has a Help button");
+    expect(helpButton != nullptr && doneButton != nullptr && doneButton->nextInFocusChain() == helpButton
+           && doneButton->geometry().right() < helpButton->geometry().left(), "Help comes after Done, on screen and for Tab");
 
     if (helpButton != nullptr) {
         helpButton->click();

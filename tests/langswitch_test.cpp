@@ -43,6 +43,16 @@ static void expectQt(const QString &want, int translators, const char *when)
     }
 }
 
+// The default locale and the window's locale must speak @p want.
+static void expectLocale(const QWidget *window, QLocale::Language want, const char *when)
+{
+    if (QLocale().language() != want || window->locale().language() != want) {
+        std::printf("FAIL: %s: the locale is %s and the window's %s\n", when, qPrintable(QLocale().name()),
+                    qPrintable(window->locale().name()));
+        failures++;
+    }
+}
+
 static void pick(HTTraQt *app, const QString &language)
 {
     for (QActionGroup *group : app->findChildren<QActionGroup *>()) {
@@ -114,6 +124,7 @@ int main(int argc, char *argv[])
     }
 
     expectQt("Abbrechen", 1, "startup in Deutsch");
+    expectLocale(app, QLocale::German, "startup in Deutsch");
 
     if (cOptions::prOptions["AcceptLanguage"].toString() != "de, en, *") {
         std::printf("FAIL: the default Accept-Language is '%s'\n", qPrintable(cOptions::prOptions["AcceptLanguage"].toString()));
@@ -122,6 +133,7 @@ int main(int argc, char *argv[])
 
     pick(app, "English");
     expectQt("Cancel", 0, "switch to English");
+    expectLocale(app, QLocale::English, "switch to English");
     const QString ready = app->statusBar()->currentMessage();
     pick(app, "Deutsch");
     expectQt("Abbrechen", 1, "switch back to Deutsch");
@@ -190,6 +202,7 @@ int main(int argc, char *argv[])
 
     app->getLangTable();
     expectQt("Cancel", 0, "a failed engine load");
+    expectLocale(app, QLocale::English, "a failed engine load");
     qInstallMessageHandler(nullptr);
 
     if (!quiet.isEmpty() || warnings != QStringList() << "httraqt: no Qt catalog for fr, so Qt's own texts stay in English") {

@@ -214,6 +214,15 @@ bool HTTraQt::getLangTable()
     // A failed load leaves the English texts.
     selectedLang = loaded ? catalogs[at].iso : QString("en");
 
+    // Assistive technology reads the GUI language from the default locale.
+    QLocale::setDefault(uiLocale(selectedLang, QLocale::system()));
+
+    for (QWidget *w : QApplication::topLevelWidgets()) {
+        if (!w->testAttribute(Qt::WA_SetLocale)) {
+            w->unsetLocale(); // widgets copy the default locale when they are made
+        }
+    }
+
     if (!setQtTranslation(selectedLang) && selectedLang != "en") {
         qWarning("httraqt: no Qt catalog for %s, so Qt's own texts stay in English", qPrintable(selectedLang));
     }

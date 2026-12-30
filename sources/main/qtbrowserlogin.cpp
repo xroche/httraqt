@@ -1050,9 +1050,9 @@ void buildWindow(Session *s, int w, int h)
     message->setVisible(!message->text().isEmpty());
     s->status = new QLabel(win);
     s->status->setWordWrap(true);
-    QPushButton *help = new QPushButton(s->texts.at(HTS_BL_TEXT_HELP), win);
-    help->setVisible(s->onHelp != nullptr);
     QPushButton *done = new QPushButton(s->texts.at(HTS_BL_TEXT_DONE), win);
+    QPushButton *help = new QPushButton(s->texts.at(HTS_BL_TEXT_HELP), win); // last, as in every other window
+    help->setVisible(s->onHelp != nullptr);
 
     // Enter belongs to the address and to the page, so no button may take it.
     for (QPushButton *b : {
@@ -1070,8 +1070,8 @@ void buildWindow(Session *s, int w, int h)
     layout->addWidget(message);
     layout->addWidget(s->status);
     QHBoxLayout *buttons = new QHBoxLayout();
-    buttons->addWidget(help);
     buttons->addWidget(done, 1);
+    buttons->addWidget(help);
     layout->addLayout(buttons);
 
     const auto openAddress = [id]() {
