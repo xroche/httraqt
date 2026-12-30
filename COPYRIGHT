@@ -83,6 +83,7 @@ Files: .flake8
        sources/main/includes/foldericon.h
        sources/main/includes/keepawake.h
        sources/main/includes/LinkDialog.h
+       sources/main/includes/linklabel.h
        sources/main/includes/liveedit.h
        sources/main/includes/LogDialog.h
        sources/main/includes/loginbackend.h
