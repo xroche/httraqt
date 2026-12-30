@@ -10,7 +10,7 @@
 /// Returns the locale name Qt's translation files use for the engine catalog language @p iso.
 QString qtLocaleName(const QString &iso);
 
-/// Returns the locale for the GUI language @p iso: @p system when it speaks that language, so its regional formats stay.
+/// Returns @p system if it has the language and script of @p iso, else the locale of @p iso.
 QLocale uiLocale(const QString &iso, const QLocale &system);
 
 /// Makes setQtTranslation() read @p dir rather than Qt's translations folder. An empty @p dir restores Qt's folder.

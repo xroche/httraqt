@@ -218,9 +218,7 @@ bool HTTraQt::getLangTable()
     QLocale::setDefault(uiLocale(selectedLang, QLocale::system()));
 
     for (QWidget *w : QApplication::topLevelWidgets()) {
-        if (!w->testAttribute(Qt::WA_SetLocale)) {
-            w->unsetLocale(); // widgets copy the default locale when they are made
-        }
+        w->unsetLocale(); // widgets copy the default locale when they are made
     }
 
     if (!setQtTranslation(selectedLang) && selectedLang != "en") {

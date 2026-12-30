@@ -1733,7 +1733,7 @@ void buildWindow(Session *s, int w, int h)
     help.hidden = s->onHelp == nullptr;
     NSView *spacer = [NSView new];
     [spacer setContentHuggingPriority:1 forOrientation:NSLayoutConstraintOrientationHorizontal];
-    // Help comes last, as in every other window.
+    // Help goes last, as in the wizard.
     NSStackView *buttons = [NSStackView stackViewWithViews:@[button(s->texts[HTS_BL_TEXT_DONE], s->delegate, @selector(done:)),
                                                              spacer, help]];
     NSStackView *column = [NSStackView stackViewWithViews:@[bar, message, s->webBox, s->status, buttons]];

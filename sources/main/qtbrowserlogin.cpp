@@ -1051,7 +1051,7 @@ void buildWindow(Session *s, int w, int h)
     s->status = new QLabel(win);
     s->status->setWordWrap(true);
     QPushButton *done = new QPushButton(s->texts.at(HTS_BL_TEXT_DONE), win);
-    QPushButton *help = new QPushButton(s->texts.at(HTS_BL_TEXT_HELP), win); // last, as in every other window
+    QPushButton *help = new QPushButton(s->texts.at(HTS_BL_TEXT_HELP), win); // Help goes last, as in the wizard
     help->setVisible(s->onHelp != nullptr);
 
     // Enter belongs to the address and to the page, so no button may take it.

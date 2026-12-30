@@ -149,7 +149,7 @@ BrowserLoginWindow::BrowserLoginWindow(const QUrl &start, const QString &title, 
     status = new QLabel(this);
     status->setWordWrap(true);
     doneButton = new QPushButton(doneText, this);
-    QPushButton *helpButton = new QPushButton(helpText, this); // last, as in every other window
+    QPushButton *helpButton = new QPushButton(helpText, this); // Help goes last, as in the wizard
 
     // Enter belongs to the address and to the page, so no button may take it.
     const QList<QPushButton *> allButtons = {goButton, clearButton, helpButton, doneButton};
