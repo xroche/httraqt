@@ -8,10 +8,6 @@
 void announce(QObject *source, const QString &text, bool urgent)
 {
 #if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
-    if (source == nullptr || text.trimmed().isEmpty()) {
-        return;
-    }
-
     QAccessibleAnnouncementEvent event(source, text);
     event.setPoliteness(urgent ? QAccessible::AnnouncementPoliteness::Assertive : QAccessible::AnnouncementPoliteness::Polite);
     QAccessible::updateAccessibility(&event);

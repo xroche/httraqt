@@ -144,8 +144,12 @@ void ProgressTab::hideEvent(QHideEvent *event)
 {
     QWidget::hideEvent(event);
     pauseEmphasis->stop();
-    heardState = HeardState::Running;
-    heardErrors = false;
+
+    // Hiding the window to the tray or minimizing it does not end the mirror.
+    if (!event->spontaneous() && !window()->isHidden()) {
+        heardState = HeardState::Running;
+        heardErrors = false;
+    }
 }
 
 

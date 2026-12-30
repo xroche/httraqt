@@ -4,6 +4,7 @@
 // Screen readers are told each pause, resume and stop, the first error, the end of a mirror,
 // and the options dialog's hints, but never a refresh that changes nothing.
 
+#include <algorithm>
 #include <QAccessible>
 #include <QApplication>
 #include <QComboBox>
@@ -23,6 +24,7 @@
 namespace
 {
 QStringList heardTexts;
+QList<QObject *> heardFrom;
 
 void listen(QAccessibleEvent *event)
 {
@@ -30,20 +32,25 @@ void listen(QAccessibleEvent *event)
         const auto *a = static_cast<QAccessibleAnnouncementEvent *>(event);
         const bool urgent = a->politeness() == QAccessible::AnnouncementPoliteness::Assertive;
         heardTexts << a->message() + (urgent ? " [urgent]" : "");
+        heardFrom << event->object();
     }
 }
 
-// Did screen readers hear exactly @p want since the last call? Several texts are joined by " | ".
-void heard(const QString &want, const char *what)
+// Did screen readers hear exactly @p want from @p from since the last call? Several texts are joined by " | ".
+void expectHeard(const QString &want, const char *what, const QObject *from = nullptr)
 {
     const QString got = heardTexts.join(" | ");
+    const bool fromRight = std::all_of(heardFrom.cbegin(), heardFrom.cend(), [from](const QObject * o) {
+        return o == from;
+    });
     heardTexts.clear();
+    heardFrom.clear();
 
     if (got != want) {
         std::printf("  heard \"%s\", want \"%s\"\n", qPrintable(got), qPrintable(want));
     }
 
-    expect(got == want, what);
+    expect(got == want && fromRight, what);
 }
 }
 #endif
@@ -61,7 +68,7 @@ int main(int argc, char **argv)
     QAccessible::setActive(true);
     QAccessible::installUpdateHandler(listen);
     HTTraQt app(0, Qt::Window);
-    ProgressTab *progress = static_cast<ProgressTab *>(app.widgets[HTTraQt::ProgressPage]);
+    ProgressTab *progress = app.progressTab();
     const QString paused = app.translate(_PAUSED);
     const QString receiving = app.translate(_RECFILES);
     const QString stopping = app.translate(_STOPPING);
@@ -78,11 +85,11 @@ int main(int argc, char **argv)
         progress->inProcessRefresh();
     }
 
-    heard("", "a running mirror's refreshes");
+    expectHeard("", "a running mirror's refreshes");
     app.global_opt->state._hts_in_html_parsing = 1;
     progress->inProcessRefresh();
     expect(progress->inforun->text() != receiving, "the parse changes the status line");
-    heard("", "a new phase of a running mirror");
+    expectHeard("", "a new phase of a running mirror");
     app.global_opt->state._hts_in_html_parsing = 0;
 
     hts_setpause(app.global_opt, 1);
@@ -91,33 +98,43 @@ int main(int argc, char **argv)
         progress->inProcessRefresh();
     }
 
-    heard(paused, "a pause, once over three refreshes");
+    expectHeard(paused, "a pause, once over three refreshes", progress->inforun);
     hts_setpause(app.global_opt, 0);
     progress->inProcessRefresh();
     progress->inProcessRefresh();
-    heard(receiving, "the resume, once");
+    expectHeard(receiving, "the resume, once", progress->inforun);
 
     app.SInfo.stat_errors = 1;
     progress->inProcessRefresh();
-    heard(app.translate(_ERRORS) + " 1", "the first error");
+    expectHeard(app.translate(_ERRORS) + " 1", "the first error", progress->i5);
     app.SInfo.stat_errors = 2;
     progress->inProcessRefresh();
-    heard("", "a second error");
+    expectHeard("", "a second error");
 
+    hts_setpause(app.global_opt, 1);
+    progress->inProcessRefresh();
+    expectHeard(paused, "a second pause", progress->inforun);
     app.soft_term_requested = 1;
 
     for (int i = 0; i < 3; i++) {
         progress->inProcessRefresh();
     }
 
-    heard(stopping, "Stop, once over three refreshes");
+    expectHeard(stopping, "Stop of a paused mirror, once over three refreshes", progress->inforun);
+    app.hide(); // to the tray
+    app.show();
+    app.showMinimized();
+    app.showNormal();
+    progress->inProcessRefresh();
+    expectHeard("", "a window hidden to the tray or minimized, then restored");
     app.soft_term_requested = 0;
+    hts_setpause(app.global_opt, 0);
 
     // The page hides when a mirror ends, so the next mirror starts afresh.
     progress->hide();
     progress->show();
     progress->inProcessRefresh();
-    heard(app.translate(_ERRORS) + " 2", "the next mirror's first error, and no state change");
+    expectHeard(app.translate(_ERRORS) + " 2", "the next mirror's first error, and no state change", progress->i5);
 
     // The options dialog during a mirror: a greyed page and refused rules.
     {
@@ -138,16 +155,16 @@ int main(int argc, char **argv)
         }
 
         expect(!locked.isEmpty(), "a mirror greys some pages");
-        heard(locked.join(" | "), "each greyed page, and no other");
+        expectHeard(locked.join(" | "), "each greyed page, and no other", line);
 
         QTextEdit *rules = d.findChild<QTextEdit *>("scanList");
-        rules->setPlainText("+*.png\n\"+*.jpg\"");
-        heardTexts.clear();
+        rules->setPlainText("+*.png\n\"+*.jpg\""); // the quoted rule is refused
         d.findChild<QPushButton *>("buttonOk")->click();
-        heard(app.translate(_LIVE_RULES_BAD) + "\n\"+*.jpg\" [urgent]", "a refused rule, at once");
+        expectHeard(app.translate(_LIVE_RULES_BAD) + "\n\"+*.jpg\" [urgent]", "a refused rule, at once",
+                    d.findChild<QLabel *>("labelExt"));
     }
 
-    // Clean URLs greyed by the structure.
+    // No mirror runs, so no page is greyed and Clean URLs is tested alone.
     hts_free_opt(app.global_opt);
     app.global_opt = nullptr;
     {
@@ -156,24 +173,22 @@ int main(int argc, char **argv)
         structure->setCurrentIndex(1); // before the dialog shows
         d.show();
         QCoreApplication::processEvents();
-        heard("", "a dialog that opens with Clean URLs greyed");
+        expectHeard("", "a dialog that opens with Clean URLs greyed");
         structure->setCurrentIndex(0);
-        heardTexts.clear();
         structure->setCurrentIndex(1);
-        heard(app.translate(_CLEAN_URLS_BLOCKED), "Clean URLs greyed by the structure");
+        expectHeard(app.translate(_CLEAN_URLS_BLOCKED), "Clean URLs greyed by the structure", d.findChild<QLabel *>("labelCleanUrlsBlocked"));
         structure->setCurrentIndex(2);
-        heard("", "a second structure that also greys Clean URLs");
+        expectHeard("", "a second structure that also greys Clean URLs");
     }
 
     // The end of the mirror.
     app.global_opt = hts_create_opt();
     app.currentTab = HTTraQt::ProgressPage;
     const MirrorEnd end = readMirrorEnd(app.global_opt);
-    heardTexts.clear();
     QMetaObject::invokeMethod(&app, "threadFinished");
     const QString outcome = app.finalTab()->label1176->text();
     expect(!outcome.isEmpty(), "the end page shows the outcome");
-    heard(app.translate(mirrorEndTitleId(end)) + "\n" + outcome, "the end of the mirror, with its outcome");
+    expectHeard(app.translate(mirrorEndTitleId(end)) + "\n" + outcome, "the end of the mirror, with its outcome", app.finalTab()->label1176);
 
     return exitCode();
 #endif

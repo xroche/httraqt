@@ -832,7 +832,7 @@ bool OptionsDialog::liveRulesRefused()
 
     QLabel *why = pRulez->findChild<QLabel *>("labelExt");
     why->setText(translate(_LIVE_RULES_BAD) + (bad.isEmpty() ? QString() : "\n" + bad));
-    announce(why, why->text(), true);
+    announce(why, why->text(), /*urgent=*/true);
     pageList->setCurrentRow(std::find(pages.begin(), pages.end(), pRulez) - pages.begin());
     rules->setFocus();
     QApplication::beep();
