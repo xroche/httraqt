@@ -186,6 +186,15 @@ class DirModel : public QFileSystemModel
 class BrowserLoginHost;
 struct LoginSessionEnd;
 
+/// The quit command's text: "Exit" on Windows, as in WinHTTrack, and "Quit" elsewhere.
+#ifdef Q_OS_WIN
+inline constexpr int quitCommandText = _EXIT;
+inline constexpr char quitCommandLetter = 'x';
+#else
+inline constexpr int quitCommandText = _QUIT_VERB;
+inline constexpr char quitCommandLetter = 'Q';
+#endif
+
 class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, public cOptions
 {
         Q_OBJECT
@@ -255,6 +264,10 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         void showEndTitle(MirrorEnd end);
         /// Empties the wizard pages, loads the default options and shows the welcome page, as WinHTTrack's new wizard does.
         void restartWizard();
+        /// Do the wizard's URLs or options differ from those it loaded, so that leaving the wizard loses them?
+        bool wizardInputChanged();
+        /// Asks before Quit or Cancel drops changed wizard input. Returns true when nothing changed or the user discards.
+        bool discardWizardInput();
         /// Returns the first line of the translated text @p textId.
         static QString endLine(int textId);
         /// Returns the value of @p key saved in the profile of the project folder @p dir, or "" if it has none.
@@ -491,6 +504,12 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         bool wizardRestarted = false;
         /// The project folder whose saved action the URL page last showed.
         QString actionProject;
+        /// Holds the URLs and options as the wizard loaded them, for wizardInputChanged().
+        QString savedWizardUrls;
+        QMap<QString, QVariant> savedWizardOptions;
+        void saveWizardInput(); // takes that snapshot
+        /// Must the URL page take a new snapshot? Set when the wizard restarts or loads a project's options.
+        bool wizardInputLoaded = true;
         httrackp *global_opt;
         int currentTab;
         QSystemTrayIcon* trayIcon = nullptr;

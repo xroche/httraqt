@@ -413,6 +413,30 @@ void HTTraQt::restartWizard()
 
     activatePage(0);
     showProjectTitle();
+    saveWizardInput();
+    wizardInputLoaded = true;
+}
+
+
+void HTTraQt::saveWizardInput()
+{
+    savedWizardUrls = optionsTab()->textEdit->toPlainText();
+    savedWizardOptions = prOptions;
+}
+
+
+bool HTTraQt::wizardInputChanged()
+{
+    return currentTab >= 1 && currentTab <= 3
+           && (optionsTab()->textEdit->toPlainText() != savedWizardUrls || prOptions != savedWizardOptions);
+}
+
+
+bool HTTraQt::discardWizardInput()
+{
+    return !wizardInputChanged()
+           || MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), translate(_DISCARD_CHANGES), QMessageBox::Question, QMessageBox::No,
+                               translate(_DISCARD)) == QMessageBox::Yes;
 }
 
 

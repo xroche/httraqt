@@ -45,6 +45,7 @@
 #include "includes/httraqt.h"
 #include "includes/ProgressTab.h"
 #include "includes/TransferDialog.h"
+#include "includes/resourcedirs.h"
 #include "includes/transferrow.h"
 #include "includes/progresstext.h"
 #include "includes/droppedurls.h"
@@ -237,6 +238,7 @@ void ProgressTab::showTransfer(int row, int column)
     }
 
     TransferDialog *dialog = new TransferDialog(activeRows, key, this);
+    mainWindow->addHelpKey(dialog, guideUrl(mainWindow->helpDirs, wizardHelpTopic(HTTraQt::ProgressPage)));
     dialog->setAttribute(Qt::WA_DeleteOnClose);
     dialog->show();
 }

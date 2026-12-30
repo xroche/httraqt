@@ -189,7 +189,7 @@ void tick(const QString &, const QString &dir)
             }
 
             expectCancel("the URL page has no Cancel");
-            click(buttons->stopButton);
+            cancelAndDiscard();
             next();
         }
 
@@ -198,6 +198,10 @@ void tick(const QString &, const QString &dir)
     case CheckCancelled:
         if (app->currentTab == Start) {
             checkFresh("Cancel kept the options");
+
+            if (!discardAsked) {
+                fail("Cancel with typed URLs did not ask to discard them");
+            }
 
             if (saved("abandoned")) {
                 fail("Cancel left a saved project");
@@ -263,6 +267,10 @@ void tick(const QString &, const QString &dir)
                 fail("renaming a new project lost its URLs or options");
             }
 
+            if (!app->wizardInputChanged()) {
+                fail("renaming a new project hid its changes from Cancel");
+            }
+
             click(buttons->backButton);
             next();
         }
@@ -288,6 +296,10 @@ void tick(const QString &, const QString &dir)
                 fail("the old project's action was not restored");
             }
 
+            if (app->wizardInputChanged()) {
+                fail("a project just loaded counts as changed");
+            }
+
             action()->setCurrentIndex(2);
             urlBox()->setText(abandonedUrl);
             openOptions();
@@ -298,7 +310,7 @@ void tick(const QString &, const QString &dir)
 
     case OldOptionsOk:
         if (pressOptionsOk()) {
-            click(buttons->stopButton);
+            cancelAndDiscard();
             next();
         }
 
@@ -306,6 +318,10 @@ void tick(const QString &, const QString &dir)
 
     case CheckOldCancelled:
         if (app->currentTab == Start) {
+            if (!discardAsked) {
+                fail("Cancel with changed options did not ask to discard them");
+            }
+
             if (oldProfileText() != oldProfile) {
                 fail("the options dialog saved the old project before Finish");
             }
@@ -346,9 +362,8 @@ void tick(const QString &, const QString &dir)
         if (app->currentTab == Confirm) {
             expectCancel("the confirm page has no Cancel");
 
-            // _ADJ on this page says "press FINISH", as in WinHTTrack.
-            if (noAlt(buttons->nextButton->text()) != cTranslator::translate(_FINISH)) {
-                fail("the confirm page's button is not Finish");
+            if (noAlt(buttons->nextButton->text()) != cTranslator::translate(_START)) {
+                fail("the confirm page's button is not Start");
             }
 
             if (QFile::exists(base + "/old.whtt") || oldProfileText().contains(savedUrl.toUtf8())) {
@@ -356,6 +371,11 @@ void tick(const QString &, const QString &dir)
             }
 
             app->widgets[Confirm]->findChild<QRadioButton *>("radioSave")->setChecked(true);
+
+            if (noAlt(buttons->nextButton->text()) != cTranslator::translate(_FINISH)) {
+                fail("saving only does not turn the button into Finish");
+            }
+
             click(buttons->nextButton);
             next();
         }

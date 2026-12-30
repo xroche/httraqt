@@ -80,7 +80,11 @@ int mirrorEndTextId(MirrorEnd end)
 {
     switch (end) {
         case MirrorEnd::Complete:
+#ifdef Q_OS_WIN
             return _F22;
+#else
+            return _F22_QUIT; // no "Click Exit" line, because the button says Quit here
+#endif
 
         case MirrorEnd::Capped:
             return _MIRROR_CAPPED;

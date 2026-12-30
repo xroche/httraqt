@@ -95,12 +95,12 @@ int main(int argc, char **argv)
     QPushButton *help = app.buttonsWidget->helpButton;
     const QString cancelText = cancel->text();
     const QString helpText = help->text();
-    expect(QString(cancelText).remove('&') == "Abbrechen", "the German catalog is loaded");
+    expect(QString(cancelText).remove('&') == "Stopp", "the German catalog is loaded");
     expect(reads(button, "Anhalten"), "the German button reads Anhalten, with no Alt letter");
     pause->trigger();
     expect(reads(button, "Fortsetzen"), "the paused German button reads Fortsetzen, with no Alt letter");
-    expect(cancel->text() == cancelText && help->text() == helpText, "pausing keeps Cancel's and Help's Alt letters");
+    expect(cancel->text() == cancelText && help->text() == helpText, "pausing keeps Stop's and Help's Alt letters");
     pause->trigger();
-    expect(cancel->text() == cancelText && help->text() == helpText, "resuming keeps Cancel's and Help's Alt letters");
+    expect(cancel->text() == cancelText && help->text() == helpText, "resuming keeps Stop's and Help's Alt letters");
     return exitCode();
 }

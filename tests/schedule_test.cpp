@@ -97,12 +97,16 @@ void tick(const QString &url, const QString &base)
             fail("Back then Next lost the start time");
         }
 
-        QTimer::singleShot(0, app->buttonsWidget->stopButton, &QAbstractButton::click);
+        cancelAndDiscard();
         next();
         break;
 
     case CheckCleared:
         if (app->currentTab == Start) {
+            if (!discardAsked) {
+                fail("Cancel with typed URLs did not ask to discard them");
+            }
+
             if (!confirm()->labelHH->text().isEmpty() || !confirm()->labelMM->text().isEmpty()
                     || !confirm()->labelSS->text().isEmpty()) {
                 fail("Cancel kept the start time");

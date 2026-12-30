@@ -323,7 +323,7 @@ void HTTraQt::translateActions()
     translateActions(browseAct, _P23);
     browsProjAct->setStatusTip ( translate ( _BROWSEEXISTS ) );
 
-    translateActions(exitAct, _EXIT);
+    translateActions(exitAct, quitCommandText);
 
     menuPreferences->setTitle(translate(_PREF));
     translateActions(loadDefOptAct, _LOADDEF);
@@ -357,7 +357,7 @@ void HTTraQt::translateActions()
     zoomAct->setText(QCoreApplication::translate("QShortcut", "Zoom"));
     translateActions(hideAct, _HIDE);
     translateActions(restAct, _OPEN);
-    translateActions(trayExitAct, _EXIT);
+    translateActions(trayExitAct, quitCommandText);
     translateActions(trayAboutAct, _ABOUTPROG);
 
     menuHelp->setTitle(translate(_HELP));
@@ -375,7 +375,7 @@ void HTTraQt::translateActions()
     // WinHTTrack's letters, which other languages replace with free ones.
     addMnemonics(menuBar()->actions(), {{menuFile->menuAction(), 'F'}, {menuPreferences->menuAction(), 'P'},
         {menuMirror->menuAction(), 'M'}, {menuLog->menuAction(), 'L'}, {menuWindow->menuAction(), 'W'}, {menuHelp->menuAction(), 'H'}});
-    addMnemonics(menuFile->actions(), {{newProjAct, 'N'}, {openProjAct, 'O'}, {delProjAct, 'D'}, {browseAct, 'B'}, {exitAct, 'x'}});
+    addMnemonics(menuFile->actions(), {{newProjAct, 'N'}, {openProjAct, 'O'}, {delProjAct, 'D'}, {browseAct, 'B'}, {exitAct, quitCommandLetter}});
     addMnemonics(menuPreferences->actions(), {});
     addMnemonics(menuMirror->actions(), {{modifyOptAct, 'M'}});
     addMnemonics(menuLog->actions(), {{viewLogAct, 'V'}});
@@ -394,7 +394,7 @@ void HTTraQt::translateActions()
     saveOptAct->setStatusTip(tip(_SAVEDEF));
     resetOptToDefAct->setStatusTip(tip(_RESETTODEF));
     loadOptAct->setStatusTip(tip(_LOADOPT));
-    exitAct->setStatusTip(tip(_EXIT));
+    exitAct->setStatusTip(tip(quitCommandText));
     saveOptAsAct->setStatusTip(tip(_SAVEOPTAS));
     langPrefAct->setStatusTip(tip(_LANGPREF));
     modifyOptAct->setStatusTip(tip(_MODIFYOPT));

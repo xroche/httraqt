@@ -22,6 +22,7 @@
 #include "includes/OptionsDialog.h"
 #include "includes/optionsbuild.h"
 #include "../main/includes/httraqt.h"
+#include "../main/includes/resourcedirs.h"
 
 optionsBuild::optionsBuild(QWidget* parent, Qt::WindowFlags fl)
     : OptionsPage(parent, fl), Ui::buildForm()
@@ -160,6 +161,7 @@ void optionsBuild::confirmUserStructure(int row)
 void optionsBuild::callBuildStringDialog()
 {
     BuildStringDialog buildDialog(this, buildString);
+    dialog->mainWindow->addHelpKey(&buildDialog, guideUrl(dialog->mainWindow->helpDirs, "opt-build"));
 
     if (buildDialog.exec() != QDialog::Accepted) {
         return;

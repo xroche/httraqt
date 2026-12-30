@@ -15,6 +15,7 @@
 #include <QDir>
 #include <QElapsedTimer>
 #include <QLineEdit>
+#include <QMessageBox>
 #include <QTcpServer>
 #include <QTcpSocket>
 #include <QTextEdit>
@@ -50,6 +51,27 @@ inline void clickNext()
 {
     QTimer::singleShot(0, app->buttonsWidget->nextButton, &QAbstractButton::click);
     next();
+}
+
+inline bool discardAsked = false; // set by cancelAndDiscard()
+
+/// Presses Cancel on changed input and answers Discard. discardAsked then says whether the question came.
+inline void cancelAndDiscard()
+{
+    discardAsked = false;
+    QTimer::singleShot(0, app->buttonsWidget->stopButton, &QAbstractButton::click);
+    auto *answer = new QTimer(app);
+    QObject::connect(answer, &QTimer::timeout, answer, [answer, tries = 0]() mutable {
+        if (QMessageBox *q = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
+            discardAsked = q->text() == cTranslator::translate(_DISCARD_CHANGES);
+            q->button(QMessageBox::Yes)->click();
+        } else if (++tries < 300) {
+            return;
+        }
+
+        answer->deleteLater();
+    });
+    answer->start(10);
 }
 
 /// Runs the wizard steps up to MirrorStarted; @p setup tunes the Options and Confirm pages before they are left.

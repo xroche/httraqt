@@ -232,7 +232,7 @@ void OptionsTab::translateTab()
 void OptionsTab::onAddURL()
 {
     InsertUrlDialog dUrl(mainWindow);
-    mainWindow->addHelpKey(&dUrl, helpUrl(mainWindow->helpDirs, helpContentsPage));
+    mainWindow->addHelpKey(&dUrl, guideUrl(mainWindow->helpDirs, wizardHelpTopic(HTTraQt::OptionsPage)));
 
     if (dUrl.exec() == QDialog::Accepted && !dUrl.m_url.isEmpty()) {
         appendUrls({dUrl.m_url});

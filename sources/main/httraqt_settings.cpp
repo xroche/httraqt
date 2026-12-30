@@ -161,11 +161,13 @@ void HTTraQt::getOptions()
         SetProfile("CurrentURLList", QString());
         SetProfile("CurrentAction", 0);
         optionsFromProject = urlPageFromProject = false;
+        wizardInputLoaded = true;
     }
 
     if (currentOptionsFile.length() > 0) {
         readSettings(false); // project
         optionsFromProject = urlPageFromProject = true;
+        wizardInputLoaded = true;
     }
 }
 
