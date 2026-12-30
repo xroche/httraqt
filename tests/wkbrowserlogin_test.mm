@@ -10,6 +10,7 @@
 #include "check.h"
 
 #include <arpa/inet.h>
+#include <objc/message.h>
 #include <netinet/in.h>
 #include <signal.h>
 #include <spawn.h>
@@ -1254,6 +1255,19 @@ void testHistoryWhileLoading()
            ("a history change in a page still loading at Done is the final URL, got " + loading).c_str());
 }
 
+/// Runs SCRIPT in session SID and waits for its answer.
+void runScript(hts_browser_login_id sid, NSString *script)
+{
+    Session *s = findSession(sid);
+    __block bool answered = false;
+    [s->view evaluateJavaScript:script completionHandler:^(id, NSError *) {
+        answered = true;
+    }];
+    expect(pumpUntil(waitMs, ^{
+        return answered;
+    }), ("control: the page runs " + std::string(script.UTF8String)).c_str());
+}
+
 /// A page that committed but still loads an image at Done is the final URL.
 void testCommittedWhileLoading()
 {
@@ -1274,6 +1288,8 @@ void testCommittedWhileLoading()
         c = acceptRequest(fd, &head);
         // WebKit asks for an image only once its page has committed.
         expect(head.rfind("GET /img ", 0) == 0, ("control: the committed page asks for its image, got " + head).c_str());
+        // The image request can reach us before the app hears of the commit, but a script answer cannot.
+        runScript(sid, @"1");
         expect(findSession(sid) != nullptr && findSession(sid)->view.loading, "control: the image still loads at Done");
     }
 
@@ -1330,6 +1346,155 @@ void testFailedLoadFinalUrl()
     expect(gone == refused.UTF8String, ("a refused load is the final URL, got " + gone).c_str());
     const std::string scheme = finalAfterFailure("wkscheme", @"htsnosuchscheme://cb");
     expect(scheme == "http://wk.test/shown", ("a scheme WebKit cannot show is not the final URL, got " + scheme).c_str());
+}
+
+/// Answers connection C with a page holding EXTRA, then closes it.
+void answerPage(int c, const std::string &extra = "")
+{
+    const std::string body = "<html><body>ok" + extra + "</body></html>";
+    // Without no-store, going back reads /a from the HTTP cache.
+    const std::string answer = "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nCache-Control: no-store\r\nContent-Length: "
+                               + std::to_string(body.size()) + "\r\nConnection: close\r\n\r\n" + body;
+    answerAndClose(c, answer.c_str());
+}
+
+/// Loads PATH from PORT in session SID, answers it with EXTRA in its page if ANSWER, and returns the connection
+/// otherwise.
+int loadFrom(hts_browser_login_id sid, int fd, int port, const char *path, bool answer, const std::string &extra = "")
+{
+    Session *s = findSession(sid);
+
+    if (s == nullptr || fd < 0) {
+        return -1;
+    }
+
+    NSString *url = [NSString stringWithFormat:@"http://127.0.0.1:%d%s", port, path];
+    [s->view loadRequest:[NSURLRequest requestWithURL:[NSURL URLWithString:url]]];
+    std::string head;
+    const int c = acceptRequest(fd, &head);
+    expect(head.rfind(std::string("GET ") + path + " ", 0) == 0, ("control: " + std::string(path) + " was requested").c_str());
+
+    if (!answer) {
+        return c;
+    }
+
+    answerPage(c, extra);
+    expect(pumpUntil(waitMs, ^{
+        Session *t = findSession(sid);
+        return t != nullptr && [t->committed.path isEqualToString:@(path)];
+    }), ("control: " + std::string(path) + " commits").c_str());
+    return -1;
+}
+
+/// Turns off the back-forward cache of S, so that going back or forward loads from the network.
+void noBackForwardCache(Session *s)
+{
+    // WebKit keeps a page in that cache even while it still loads, and only a private setter turns it off.
+    WKPreferences *prefs = s == nullptr ? nil : s->view.configuration.preferences;
+    const SEL off = NSSelectorFromString(@"_setUsesPageCache:");
+    expect([prefs respondsToSelector:off], "control: the back-forward cache can be turned off");
+
+    if ([prefs respondsToSelector:off]) {
+        reinterpret_cast<void (*)(id, SEL, BOOL)>(objc_msgSend)(prefs, off, NO);
+    }
+}
+
+/// A pending load of a page already in the history is not the final URL.
+void testPendingHistoryFinalUrl()
+{
+    int port = 0;
+    const int fd = listenLoopback(&port);
+    expect(fd >= 0, "a server for the pending history checks listens");
+    const std::string urlA = "http://127.0.0.1:" + std::to_string(port) + "/a";
+    const std::string urlB = "http://127.0.0.1:" + std::to_string(port) + "/b";
+    std::string head;
+
+    Run backRun;
+    Run *r = &backRun;
+    expect(openRun(r, HTS_BL_PROFILE_MEMORY, "wkback") == HTS_BL_RESULT_OK, "open() for the pending back check");
+    noBackForwardCache(findSession(r->sid));
+    loadFrom(r->sid, fd, port, "/a", /*answer=*/true);
+    loadFrom(r->sid, fd, port, "/b", /*answer=*/true);
+    runScript(r->sid, @"history.back()");
+    int pageConn = acceptRequest(fd, &head);
+    expect(head.rfind("GET /a ", 0) == 0, ("control: going back fetches /a again, got " + head.substr(0, head.find('\r'))).c_str());
+    expect(closeRun(r, HTS_BL_CLOSE_HARVEST) == HTS_BL_RESULT_DONE_HOST, "the pending back session harvests");
+    expect(r->finalUrl == urlB, ("a pending back is not the final URL, got " + r->finalUrl).c_str());
+    ::close(pageConn);
+
+    Run forwardRun;
+    r = &forwardRun;
+    expect(openRun(r, HTS_BL_PROFILE_MEMORY, "wkforward") == HTS_BL_RESULT_OK, "open() for the pending forward check");
+    noBackForwardCache(findSession(r->sid));
+    loadFrom(r->sid, fd, port, "/a", /*answer=*/true);
+    loadFrom(r->sid, fd, port, "/b", /*answer=*/true);
+    const hts_browser_login_id forwardSid = r->sid;
+    runScript(r->sid, @"history.back()");
+    answerPage(acceptRequest(fd, &head));
+    expect(pumpUntil(waitMs, ^{
+        Session *t = findSession(forwardSid);
+        return t != nullptr && [t->committed.path isEqualToString:@"/a"];
+    }), "control: going back commits /a");
+    runScript(r->sid, @"history.forward()");
+    pageConn = acceptRequest(fd, &head);
+    expect(head.rfind("GET /b ", 0) == 0, ("control: going forward fetches /b again, got " + head.substr(0, head.find('\r'))).c_str());
+    expect(closeRun(r, HTS_BL_CLOSE_HARVEST) == HTS_BL_RESULT_DONE_HOST, "the pending forward session harvests");
+    expect(r->finalUrl == urlA, ("a pending forward is not the final URL, got " + r->finalUrl).c_str());
+    ::close(pageConn);
+
+    // Going back inside one document loads nothing, so it counts even while an image of the page still loads.
+    int imagePort = 0;
+    const int imageFd = listenLoopback(&imagePort);
+    Run sameRun;
+    r = &sameRun;
+    expect(openRun(r, HTS_BL_PROFILE_MEMORY, "wksame") == HTS_BL_RESULT_OK, "open() for the same-document back check");
+    loadFrom(r->sid, fd, port, "/a", /*answer=*/true, "<img src=\"http://127.0.0.1:" + std::to_string(imagePort) + "/img\">");
+    const hts_browser_login_id sameSid = r->sid;
+    const int imageConn = acceptRequest(imageFd, &head);
+    expect(head.rfind("GET /img ", 0) == 0, "control: /a waits for its image");
+    runScript(r->sid, @"history.pushState(null, '', '/a2')");
+    runScript(r->sid, @"history.back()");
+    expect(pumpUntil(waitMs, ^{
+        Session *t = findSession(sameSid);
+        return t != nullptr && [t->view.URL.path isEqualToString:@"/a"] && t->view.loading;
+    }), "control: going back shows /a while its image still loads");
+    answerAndClose(imageConn, "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+    expect(pumpUntil(waitMs, ^{
+        Session *t = findSession(sameSid);
+        return t != nullptr && !t->view.loading;
+    }), "control: /a ends loading");
+    expect(closeRun(r, HTS_BL_CLOSE_HARVEST) == HTS_BL_RESULT_DONE_HOST, "the same-document back session harvests");
+    expect(r->finalUrl == urlA, ("a same-document back is the final URL, got " + r->finalUrl).c_str());
+    ::close(imageFd);
+
+    int refusedPort = 0;
+    ::close(listenLoopback(&refusedPort));
+    NSString *refused = [NSString stringWithFormat:@"http://127.0.0.1:%d/gone", refusedPort];
+    Run revisitRun;
+    r = &revisitRun;
+    expect(openRun(r, HTS_BL_PROFILE_MEMORY, "wkagain") == HTS_BL_RESULT_OK, "open() for the pending reload check");
+    loadFrom(r->sid, fd, port, "/a", /*answer=*/true);
+    Session *s = findSession(r->sid);
+
+    if (s != nullptr) {
+        navDone.clear();
+        bk().trace = traceNavDone;
+        [s->view loadRequest:[NSURLRequest requestWithURL:[NSURL URLWithString:refused]]];
+        expect(navEnded(refused.UTF8String), "control: the refused load fails");
+        bk().trace = nullptr;
+    }
+
+    const int hangConn = loadFrom(r->sid, fd, port, "/hang", /*answer=*/false);
+    pageConn = loadFrom(r->sid, fd, port, "/a", /*answer=*/false);
+    expect(closeRun(r, HTS_BL_CLOSE_HARVEST) == HTS_BL_RESULT_DONE_HOST, "the pending reload session harvests");
+    expect(r->finalUrl == refused.UTF8String,
+           ("a pending load of an earlier page is not the final URL, got " + r->finalUrl).c_str());
+
+    for (const int k : {hangConn, pageConn, fd}) {
+        if (k >= 0) {
+            ::close(k);
+        }
+    }
 }
 
 /// Shows our TLS error page after a page, reloads it, directly or through reloadAll (CLEAR), then returns the
@@ -1500,6 +1665,9 @@ int main(int argc, char **argv)
         }
         @autoreleasepool {
             testFailedLoadFinalUrl();
+        }
+        @autoreleasepool {
+            testPendingHistoryFinalUrl();
         }
         @autoreleasepool {
             testBlankFinalUrl();

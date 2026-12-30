@@ -119,6 +119,8 @@ struct Session {
     NSTextField *status = nil;
     WKNavigation *errorNav = nil; // our own TLS error page
     NSURL *provisional = nil;
+    NSArray<WKBackForwardListItem *> *otherItems = nil; // back and forward items when the page was shown
+    NSURL *committed = nil; // the page shown, whose URL WebKit restores after a failure
     int32_t navStatus = noHttpStatus;
     std::vector<std::string> sites;
     NSString *finalUrl = @"";
@@ -970,6 +972,7 @@ void destroyView(Session *s)
 
     s->view = nil;
     [v removeObserver:(id) s->delegate forKeyPath:@"URL"];
+    [v removeObserver:(id) s->delegate forKeyPath:@"loading"];
     [v.configuration.userContentController removeScriptMessageHandlerForName:closeHandlerName];
     v.navigationDelegate = nil;
     v.UIDelegate = nil;
@@ -999,6 +1002,15 @@ void noteFinal(Session *s, NSURL *u)
     if (s->state == State::Open && !siteOf(u).empty()) {
         s->finalUrl = u.absoluteString;
     }
+}
+
+/// Records the page S shows now as its final URL.
+void notePage(Session *s)
+{
+    WKBackForwardList *list = s->view.backForwardList;
+    s->committed = s->view.URL;
+    s->otherItems = [list.backList arrayByAddingObjectsFromArray:list.forwardList];
+    noteFinal(s, s->view.URL);
 }
 
 void captureEnd(Session *s)
@@ -1456,17 +1468,21 @@ bool testPinned(SecTrustRef trust)
                         change:(NSDictionary<NSKeyValueChangeKey, id> *)change
                        context:(void *)context
 {
-    (void) keyPath;
     (void) change;
     (void) context;
     Session *s = findSession(self.sid);
 
     if (s != nullptr && s->view == object && s->errorNav == nil && s->view.URL != nil) {
-        s->address.stringValue = s->view.URL.absoluteString;
+        if ([keyPath isEqualToString:@"URL"]) {
+            s->address.stringValue = s->view.URL.absoluteString;
+        }
 
-        // A pending load is not in the history yet.
-        if (!s->view.loading || [s->view.URL isEqual:s->view.backForwardList.currentItem.URL]) {
-            noteFinal(s, s->view.URL);
+        // A pending back or forward is already the current item, so a same-document one counts once loading ends.
+        // A failed load restores the shown URL.
+        WKBackForwardListItem *item = s->view.backForwardList.currentItem;
+        if ((!s->view.loading || ([s->view.URL isEqual:item.URL] && ![s->otherItems containsObject:item]))
+                && ![s->view.URL isEqual:s->committed]) {
+            notePage(s);
         }
     }
 }
@@ -1544,11 +1560,11 @@ bool testPinned(SecTrustRef trust)
 
 - (void)webView:(WKWebView *)webView didCommitNavigation:(WKNavigation *)navigation
 {
-    (void) navigation;
+    (void) webView;
     Session *s = findSession(self.sid);
 
-    if (s != nullptr) {
-        noteFinal(s, webView.URL);
+    if (s != nullptr && navigation != s->errorNav) {
+        notePage(s);
     }
 }
 
@@ -1674,6 +1690,7 @@ void buildView(Session *s, NSURL *url)
         [v.bottomAnchor constraintEqualToAnchor:s->webBox.bottomAnchor],
     ]];
     [v addObserver:s->delegate forKeyPath:@"URL" options:NSKeyValueObservingOptionNew context:nullptr];
+    [v addObserver:s->delegate forKeyPath:@"loading" options:NSKeyValueObservingOptionNew context:nullptr];
     s->view = v;
     [v loadRequest:[NSURLRequest requestWithURL:url ?: [NSURL URLWithString:@"about:blank"]]];
 }
