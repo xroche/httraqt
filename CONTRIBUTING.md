@@ -6,6 +6,6 @@ Bug reports and pull requests are welcome. Open a pull request against `master`.
 - **License.** The program is GPL version 3 only. The files Eduard Kalinowski wrote keep his GPL-3.0-only copyright header unchanged. A new file may carry `SPDX-License-Identifier: GPL-3.0-or-later`.
 - **Build out of source** against a current libhttrack, as [README.md](README.md) and `.github/workflows/build.yml` show. Add a test under `tests/` when you change behavior.
 - **Style:** match the options in `astyle.sh` (K&R, 4 spaces) on the lines you touch. Do not run it, because it rewrites all of `sources/`.
-- **Accessibility:** a change to the interface follows [ACCESSIBILITY.md](ACCESSIBILITY.md).
+- **Accessibility:** follow [ACCESSIBILITY.md](ACCESSIBILITY.md) for interface changes.
 - **Engine bugs go to [HTTrack](https://github.com/xroche/httrack).**
 - **Security problems:** follow [SECURITY.md](SECURITY.md), not a public issue.

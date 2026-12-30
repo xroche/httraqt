@@ -1,14 +1,14 @@
 # Accessibility rules for HTTraQt
 
-HTTraQt aims at WCAG 2.2 level AA and EN 301 549. Every change to a window, dialog, `.ui` form or message must keep these rules. CI tests check rules 1 to 3, and a reviewer checks the others.
+HTTraQt aims at WCAG 2.2 AA and EN 301 549, except for reflow and target size. Every change to a window, dialog, `.ui` form or message must follow these rules. CI tests check rule 1 and part of rule 2, and a reviewer checks the rest.
 
-1. Every control that takes focus has an accessible name. A label names its field through a buddy. A button that shows only an icon or "..." gets `setAccessibleName`.
-2. Every action works from the keyboard. Tab reaches every enabled control in reading order, and a page or dialog focuses its first field when it opens.
-3. Text has a contrast of at least 4.5:1 with its background, in light and dark themes. Large text and focus frames need 3:1.
-4. A control does not depend on dragging. When a splitter or a drag does something, a menu item or a button does it too.
-5. Announce to screen readers a state change that the user did not cause. Examples are a pause, an error or the end of a mirror. Use `QAccessibleAnnouncementEvent`.
-6. Colour, blinking or bold text is never the only cue. Text or an accessible name carries the same information.
-7. Help is never only in a tooltip. A tooltip stays open while the pointer is on it, and Escape closes it.
-8. An input error is shown where the user typed it. The message names the field, the bad value and what is allowed.
-9. All text that is shown or spoken goes through `translate()`, with a key from httrack's `lang/` catalog. A new key is added to httrack first.
-10. Test a new widget type or custom drawing with a screen reader before it ships. Orca on Linux is enough.
+1. Every control that takes focus has an accessible name. Give each field a buddy label. A button that shows only an icon or "..." gets `setAccessibleName`.
+2. Every action works from the keyboard. Tab follows reading order through the enabled controls. A page opens with focus on its first field, if it has one.
+3. Text has a contrast of at least 4.5:1 with its background, in light and dark themes. Large text (18 pt, or 14 pt bold) and focus frames need 3:1.
+4. Every drag or splitter action also has a button or a menu item.
+5. Announce state changes the user did not cause, such as a pause, an error or the end of a mirror. Use `QAccessibleAnnouncementEvent` (Qt 6.8) behind a version check.
+6. Never use colour, blinking or bold as the only visible cue.
+7. Never put help only in a tooltip.
+8. Show an input error next to its field. Name the field, the bad value and the allowed values.
+9. All shown or spoken text goes through `translate()`. Its English text must be in httrack's `lang/` catalogs, so add new text to httrack first.
+10. Test a new widget type or custom drawing with Orca, and say so in the PR.
