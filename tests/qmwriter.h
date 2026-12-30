@@ -28,9 +28,9 @@ inline void putSection(QByteArray &b, char tag, const QByteArray &data)
     b.append(data);
 }
 
-/// Writes a .qm file at @p path that translates @p source to @p translation in the QPlatformTheme context.
+/// Writes a .qm file at @p path that translates @p source to @p translation in context @p ctx.
 /// Returns false when the file cannot be written.
-inline bool write(const QString &path, const QByteArray &source, const QString &translation)
+inline bool write(const QString &path, const QByteArray &source, const QString &translation, const QByteArray &ctx = context)
 {
     enum : char { TagEnd = 1, TagTranslation = 3, TagSource = 6, TagContext = 7, SectionHashes = 0x42, SectionMessages = 0x69 };
     QByteArray msg;
@@ -48,8 +48,8 @@ inline bool write(const QString &path, const QByteArray &source, const QString &
     put32(msg, quint32(source.size()));
     msg.append(source);
     msg.append(TagContext);
-    put32(msg, quint32(sizeof(context) - 1));
-    msg.append(context);
+    put32(msg, quint32(ctx.size()));
+    msg.append(ctx);
     msg.append(TagEnd);
 
     // Qt's elfHash of the source text and the empty comment.

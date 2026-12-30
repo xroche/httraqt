@@ -200,6 +200,9 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         void chooseLanguage();
         /// The Preferences item, which only the macOS menus show.
         QAction *macPrefsAct = nullptr;
+        /// Only the macOS Window menu shows Minimize and Zoom.
+        QAction *minimizeAct = nullptr;
+        QAction *zoomAct = nullptr;
         void setLangGUI();
         void translateActions();
         void translateActions(QAction* act, int id);
