@@ -35,7 +35,7 @@ class optionsLog : public OptionsPage, private Ui::logForm
         Q_OBJECT
 
     public:
-        optionsLog(QWidget* parent = 0, Qt::WindowFlags fl = Qt::WindowType::Widget);
+        optionsLog(QWidget* parent = nullptr, Qt::WindowFlags fl = Qt::WindowType::Widget);
     private:
         void initTextPoints();
 

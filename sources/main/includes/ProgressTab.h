@@ -51,7 +51,7 @@ class ProgressTab: public QWidget, public Ui::ProgressTab, public cTranslator
 {
         Q_OBJECT
     public:
-        ProgressTab(QWidget *parent = 0, Qt::WindowFlags fl = Qt::WindowType::Widget);
+        ProgressTab(QWidget *parent = nullptr, Qt::WindowFlags fl = Qt::WindowType::Widget);
         void translateTab();
         void inProcessRefresh();
         /// Shows the log lines and failed links the engine queued since the last call.

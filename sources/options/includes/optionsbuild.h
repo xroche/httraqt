@@ -34,7 +34,7 @@ class optionsBuild : public OptionsPage, private Ui::buildForm
         Q_OBJECT
 
     public:
-        optionsBuild(QWidget* parent = 0, Qt::WindowFlags fl = Qt::WindowType::Widget);
+        optionsBuild(QWidget* parent = nullptr, Qt::WindowFlags fl = Qt::WindowType::Widget);
         void loadBuildString(); // call after setToGUI()
         void saveBuildString(); // call after getFromGUI()
         /// Connects the boxes on other pages that Clean URLs cannot go with. Call once, after every page exists.

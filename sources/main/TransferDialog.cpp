@@ -12,13 +12,15 @@
 #include <QTimer>
 #include <QVBoxLayout>
 
+#include <utility>
+
 #include "includes/TransferDialog.h"
 #include "includes/mnemonic.h"
 #include "includes/transferrow.h"
 #include "includes/translator.h"
 
 TransferDialog::TransferDialog(std::function<QVector<t_StatsBuffer>()> source, const QString &rowKey, QWidget *parent)
-    : QDialog(parent), rows(source), key(rowKey)
+    : QDialog(parent), rows(std::move(source)), key(rowKey)
 {
     setWindowTitle(cTranslator::translate(_TRANSFER_INFO));
     list = new QComboBox(this);

@@ -71,7 +71,7 @@ NewProjTab::NewProjTab(QWidget* parent, Qt::WindowFlags fl)
 }
 
 
-void NewProjTab::translateTab(void)
+void NewProjTab::translateTab()
 {
     labelInstruction->setText(translate(_TYPENEWPROJ).simplified());
     label01->setText(translate(_PROJNAME));
@@ -418,7 +418,7 @@ void NewProjTab::projectInfoSelected()
     changeProjname(fileName);
 }
 
-void NewProjTab::changeProjname(QString stl)      //kompletter name
+void NewProjTab::changeProjname(const QString &stl)      //kompletter name
 {
     bool found = false;
     QString tempName;

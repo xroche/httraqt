@@ -34,7 +34,7 @@ class optionsBrowser : public OptionsPage, private Ui::browserForm
         Q_OBJECT
 
     public:
-        optionsBrowser(QWidget* parent = 0, Qt::WindowFlags fl = Qt::WindowType::Widget);
+        optionsBrowser(QWidget* parent = nullptr, Qt::WindowFlags fl = Qt::WindowType::Widget);
         void loadAccept(); // from the profile, with setToGUI()
         void saveAccept(); // to the profile, with getFromGUI()
     private:

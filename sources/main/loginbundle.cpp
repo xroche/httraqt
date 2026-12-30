@@ -137,7 +137,7 @@ QString loginLandedUrl(const QString &landed)
         return QString();
     }
 
-    const QString kept = landed.left(landed.indexOf('#'));
+    QString kept = landed.left(landed.indexOf('#'));
     const QString rest = kept.mid(scheme + 3);
     const QString authority = rest.left(rest.indexOf('/'));
 

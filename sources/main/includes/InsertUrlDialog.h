@@ -31,7 +31,7 @@ class InsertUrlDialog: public QDialog, public Ui::InsertUrlDialog, public cTrans
 {
         Q_OBJECT
     public:
-        InsertUrlDialog(QWidget *parent = 0);
+        InsertUrlDialog(QWidget *parent = nullptr);
 
     public slots:
         void onOk();

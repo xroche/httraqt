@@ -332,6 +332,7 @@ X(_NOHELP, "Unable to find Help files!")
 X(_NOINDEXFILE, "No 'index.html' file in %s!")
 X(_NOLOGFILES, "No log files in %s!")
 X(_NOPROJ, "No project")
+// NOLINTNEXTLINE(bugprone-suspicious-missing-comma): one string on three lines
 X(_NOTIFY, "\n(Please notify us of any bug or problem)\n\nDevelopment:\n"
   "Engine and interfaces: Xavier Roche\nCode, documentation and packaging: many contributors\n\n"
   "(C) Xavier Roche and other contributors\nMANY THANKS for English translations to:\nXavier Roche, Robert Lagadec")

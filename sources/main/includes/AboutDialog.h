@@ -34,7 +34,7 @@ class AboutDialog: public QDialog, public Ui::AboutDialog, public cTranslator
 {
         Q_OBJECT
     public:
-        AboutDialog(QWidget *parent = 0, Qt::WindowFlags fl = Qt::WindowType::Widget);
+        AboutDialog(QWidget *parent = nullptr, Qt::WindowFlags fl = Qt::WindowType::Widget);
 
         QPushButton *pushButton; ///< Close
 

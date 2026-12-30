@@ -36,7 +36,7 @@ class OptionsTab: public QWidget, public Ui::OptionsTab, public cTranslator
     public:
         /// Shows the button if there is a backend, and enables it if a login can start. Otherwise its tooltip says why.
         void updateLoginButton();
-        OptionsTab(QWidget *parent = 0, Qt::WindowFlags fl = Qt::WindowType::Widget);
+        OptionsTab(QWidget *parent = nullptr, Qt::WindowFlags fl = Qt::WindowType::Widget);
         bool testIt();
         void translateTab();
         void updateLastAction();

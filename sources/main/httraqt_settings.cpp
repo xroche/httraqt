@@ -172,7 +172,7 @@ void HTTraQt::getOptions()
 }
 
 
-void HTTraQt::writeGUISettings(void)
+void HTTraQt::writeGUISettings()
 {
     QSettings s = userSettings();
     s.setValue("geometry", saveGeometry());

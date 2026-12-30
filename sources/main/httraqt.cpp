@@ -438,7 +438,7 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
 }
 
 
-void HTTraQt::clearStatsBuffer(void)
+void HTTraQt::clearStatsBuffer()
 {
     // SInfo.refresh
     for (int i = 0; i < NStatsBuffer; i++) {
@@ -454,7 +454,7 @@ void HTTraQt::clearStatsBuffer(void)
 }
 
 
-void HTTraQt::threadFinished(void)
+void HTTraQt::threadFinished()
 {
     const MirrorEnd end = readMirrorEnd(global_opt);
     const QString message = readMirrorError(global_opt);

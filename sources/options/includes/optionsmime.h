@@ -35,7 +35,7 @@ class optionsMime : public OptionsPage, private Ui::mimeForm
         Q_OBJECT
 
     public:
-        optionsMime(QWidget* parent = 0, Qt::WindowFlags fl = Qt::WindowType::Widget);
+        optionsMime(QWidget* parent = nullptr, Qt::WindowFlags fl = Qt::WindowType::Widget);
     private:
         void initTextPoints();
 

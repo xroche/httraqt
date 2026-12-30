@@ -125,7 +125,7 @@ QString withoutRules(const QString &box, const QStringList &rules)
 
 QString applyRulePreset(const QString &box, const QString &preset, bool checked)
 {
-    const QString kept = withoutRules(box, engineWords(preset));
+    QString kept = withoutRules(box, engineWords(preset));
 
     if (!checked) {
         return kept;

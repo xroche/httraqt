@@ -32,7 +32,7 @@ class ConfirmTab: public QWidget, public Ui::ConfirmTab, public cTranslator
 {
         Q_OBJECT
     public:
-        ConfirmTab(QWidget *parent = 0, Qt::WindowFlags fl = Qt::WindowType::Widget);
+        ConfirmTab(QWidget *parent = nullptr, Qt::WindowFlags fl = Qt::WindowType::Widget);
         void translateTab();
         /// Returns "-#u<seconds>" when HH holds a value, as WinHTTrack does, else an empty string.
         QString scheduleArgument() const;

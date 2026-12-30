@@ -241,7 +241,7 @@ QList<QPair<QString, QString> > cOptions::profileEntries(bool gl)
     entries << qMakePair(QString("ProfileFormat"), QString("1"));
 
     for (QMap<QString, QVariant>::const_iterator iopt = prOptions.constBegin(); iopt != prOptions.constEnd(); ++iopt) {
-        const QString key = iopt.key();
+        const QString &key = iopt.key();
         QString v;
 
         if ((gl == true && (key == "CurrentUrl" || key == "CurrentURLList" || key == "CurrentAction")) || key == "ISO9660") {

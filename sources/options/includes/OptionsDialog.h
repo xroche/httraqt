@@ -98,8 +98,8 @@ class OptionsDialog: public QDialog, public Ui::OptionsDialog, public cTranslato
 {
         Q_OBJECT
     public:
-        OptionsDialog(QWidget * parent = 0, Qt::WindowFlags f = Qt::WindowType::Widget);
-        ~OptionsDialog();
+        OptionsDialog(QWidget * parent = nullptr, Qt::WindowFlags f = Qt::WindowType::Widget);
+        ~OptionsDialog() override;
 
         void setToGUI();
         void getFromGUI();
