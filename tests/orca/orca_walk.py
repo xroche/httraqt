@@ -129,6 +129,8 @@ class Walk:
             elif time.monotonic() - last > quiet:
                 break
             time.sleep(0.05)
+        if "SPEECH: Not available" in text:
+            raise RuntimeError("Orca has no speech server, so it can say nothing")
         self.track(text)
 
     def press(self, key, quiet=0.6, idle=4.0, busy_quiet=2.5, limit=20.0):
@@ -308,6 +310,8 @@ def run(args):
             start([sys.executable, "-I", SERVE, "8099", "3"], report("serve.log"))
         )
         orca_log = report("orca-debug.log")
+        if os.path.exists(orca_log):
+            os.remove(orca_log)  # a reader past its end would miss what Orca writes
         shim = [sys.executable, os.path.abspath(__file__), "--orca-shim", orca_log]
         procs.append(start(shim, report("orca.log")))
         orca = OrcaLog(orca_log)
