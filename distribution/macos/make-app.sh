@@ -3,13 +3,14 @@
 # Copyright (C) 2026 Xavier Roche
 #
 # Make <build dir>/HTTraQt.app self-contained, then pack it as <build dir>/HTTraQt.dmg.
-# Usage: make-app.sh <build dir> <libhttrack lib dir>
+# Usage: make-app.sh <build dir> <libhttrack lib dir> <Qt translations dir>
 # The httrack command line comes from the bin directory next to the lib dir.
 # Set MACDEPLOYQT when macdeployqt is not in PATH.
 set -euo pipefail
 
 bld=$1
 libdir=$2
+qm_src=$3
 src_dir=$(cd "$(dirname "$0")/../.." && pwd)
 app="$bld/HTTraQt.app"
 fw="$app/Contents/Frameworks"
@@ -17,6 +18,10 @@ cli_src="$(dirname "$libdir")/bin/httrack"
 cli="$app/Contents/MacOS/httrack"
 [ -f "$cli_src" ] || {
     echo "make-app.sh: no httrack command line at $cli_src" >&2
+    exit 1
+}
+[ -f "$qm_src/qtbase_fr.qm" ] || {
+    echo "make-app.sh: no Qt translations at $qm_src" >&2
     exit 1
 }
 
@@ -34,7 +39,13 @@ rm -rf "$fw/QtPdf.framework" "$fw/QtSerialPort.framework"
 webres="$fw/QtWebEngineCore.framework/Versions/A/Resources"
 # The login window has no developer tools.
 rm -f "$webres/qtwebengine_devtools_resources.pak"
-python3 -I "$src_dir/distribution/prune-locales.py" --lang "$app/Contents/Resources/engine-lang" --pak "$webres/qtwebengine_locales"
+# Qt's own texts, such as Cancel, follow the GUI language through these catalogs.
+qm="$app/Contents/Resources/translations"
+mkdir -p "$qm"
+# Qt has no qtbase catalog for some languages, such as pt_PT, and only an older qt_<locale>.qm.
+find "$qm_src" -maxdepth 1 \( -name 'qtbase_*.qm' -o -name 'qt_*.qm' ! -name 'qt_help_*' \) -exec cp {} "$qm/" \;
+printf 'Translations = Resources/translations\n' >>"$app/Contents/Resources/qt.conf"
+python3 -I "$src_dir/distribution/prune-locales.py" --lang "$app/Contents/Resources/engine-lang" --pak "$webres/qtwebengine_locales" --qm "$qm"
 
 # The browser-login backend on WKWebView, built when the engine has the browser-login API. It is signed below with the app, because library validation loads only a library signed like the app.
 wk="$bld/libhtsbrowserlogin-wk.dylib"

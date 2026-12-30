@@ -22,6 +22,14 @@
 #include "qmwriter.h"
 
 static int failures = 0;
+static QStringList warnings;
+
+static void keepWarnings(QtMsgType type, const QMessageLogContext &, const QString &msg)
+{
+    if (type == QtWarningMsg) {
+        warnings << msg;
+    }
+}
 
 static void expectQt(const QString &want, int translators, const char *when)
 {
@@ -169,12 +177,25 @@ int main(int argc, char *argv[])
         failures++;
     }
 
+    // Only a language without a Qt catalog warns.
+    qInstallMessageHandler(keepWarnings);
+    pick(app, "Deutsch");
+    pick(app, "English");
+    const QStringList quiet = warnings;
+    pick(app, "Francais");
+
     for (auto &c : app->catalogs) {
         c.engineFile = tmp.filePath("missing.txt");
     }
 
     app->getLangTable();
     expectQt("Cancel", 0, "a failed engine load");
+    qInstallMessageHandler(nullptr);
+
+    if (!quiet.isEmpty() || warnings != QStringList() << "httraqt: no Qt catalog for fr, so Qt's own texts stay in English") {
+        std::printf("FAIL: the Qt catalog warnings are '%s'\n", qPrintable(warnings.join("' '")));
+        failures++;
+    }
 
     delete app;
 
