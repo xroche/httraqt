@@ -226,7 +226,11 @@ bool HTTraQt::getLangTable()
 
     // A failed load leaves the English texts.
     selectedLang = loaded ? catalogs[at].iso : QString("en");
-    setQtTranslation(selectedLang);
+
+    if (!setQtTranslation(selectedLang) && selectedLang != "en") {
+        qWarning("httraqt: no Qt catalog for %s, so Qt's own texts stay in English", qPrintable(selectedLang));
+    }
+
     return loaded;
 }
 

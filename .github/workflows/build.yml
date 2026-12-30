@@ -237,7 +237,7 @@ jobs:
         run: |
           set -euo pipefail
           echo "INST=$RUNNER_TEMP/httrack-inst" >> "$GITHUB_ENV"
-          brew install autoconf automake libtool autoconf-archive brotli zstd qtbase qtwebengine ccache
+          brew install autoconf automake libtool autoconf-archive brotli zstd qtbase qtwebengine qttranslations ccache
           echo "CCACHE_DIR=$RUNNER_TEMP/ccache" >> "$GITHUB_ENV"
           echo "CCACHE_MAXSIZE=300M" >> "$GITHUB_ENV"
           echo "$(brew --prefix ccache)/libexec" >> "$GITHUB_PATH"
@@ -332,7 +332,7 @@ jobs:
             || { otool -l "$bin" | grep -A2 LC_RPATH; exit 1; }
 
       - name: Make the app self-contained
-        run: MACDEPLOYQT="$(brew --prefix qtbase)/bin/macdeployqt" bash distribution/macos/make-app.sh "$RUNNER_TEMP/bld" "$INST/lib"
+        run: MACDEPLOYQT="$(brew --prefix qtbase)/bin/macdeployqt" bash distribution/macos/make-app.sh "$RUNNER_TEMP/bld" "$INST/lib" "$(brew --prefix qttranslations)/share/qt/translations"
 
       - name: Check the third-party notices in the app
         run: |
@@ -443,6 +443,21 @@ jobs:
               || { cat "$RUNNER_TEMP/app-nolang.log"; echo "::error::the control run did not log '$m'"; exit 1; }
           done
           run_app 10 "$RUNNER_TEMP/app.log"
+          # Qt's texts follow French only through the bundled catalogs, and the control run proves the warning shows.
+          defaults write com.httrack.HTTraQt LANGUAGE -string Francais
+          mv "$app/Contents/Resources/translations" "$RUNNER_TEMP/qm.hidden"
+          run_app 5 "$RUNNER_TEMP/app-noqm.log"
+          mv "$RUNNER_TEMP/qm.hidden" "$app/Contents/Resources/translations"
+          grep -F "no Qt catalog for fr" "$RUNNER_TEMP/app-noqm.log" \
+            || { cat "$RUNNER_TEMP/app-noqm.log"; echo "::error::the control run did not log the missing Qt catalog"; exit 1; }
+          run_app 5 "$RUNNER_TEMP/app-fr.log"
+          if grep -F "no Qt catalog" "$RUNNER_TEMP/app-fr.log"; then
+            echo "::error::the app did not load its French Qt catalog"
+            exit 1
+          fi
+          python3 -c 'import sys; sys.exit("Annuler".encode("utf-16-be") not in open(sys.argv[1], "rb").read())' \
+            "$app/Contents/Resources/translations/qtbase_fr.qm" || { echo "::error::the French Qt catalog has no Annuler"; exit 1; }
+          defaults write com.httrack.HTTraQt LANGUAGE -string English
 
       - name: Check the app used only its own libraries and resources
         run: |
