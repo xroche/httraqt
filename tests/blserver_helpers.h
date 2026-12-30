@@ -14,8 +14,9 @@
 #include <cstdio>
 
 /// Starts blserver.py from DIR with PYTHON in SERVER, on free ports, with its ready file at READYFILE.
-/// With DETACH, a launcher that exits at once starts it with no output, so it is not this process's child: kill it by the
-/// ready line's "pid". Returns the ready line, or an empty object when the server did not start within 20 seconds.
+/// With DETACH, a launcher that exits at once starts the server without output, so the server is not our child and
+/// SERVER cannot stop it. The caller kills it by the PID the launcher prints on SERVER's output.
+/// Returns the ready line, or an empty object when the server did not start within 20 seconds.
 inline QJsonObject startBlserver(QProcess &server, const QString &python, const QString &dir, const QString &readyFile,
                                  bool detach = false)
 {
@@ -23,7 +24,7 @@ inline QJsonObject startBlserver(QProcess &server, const QString &python, const 
 
     if (detach) {
         const char *launcher = "import subprocess as s, sys\n"
-                               "s.Popen(sys.argv[1:], stdin=s.DEVNULL, stdout=s.DEVNULL, stderr=s.DEVNULL)";
+                               "print(s.Popen(sys.argv[1:], stdout=s.DEVNULL, stderr=s.DEVNULL).pid)";
         args = QStringList{"-c", launcher, python} + args;
     }
 

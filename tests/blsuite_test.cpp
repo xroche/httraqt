@@ -101,8 +101,7 @@ void reportLine(void *ctx, blsuite_verdict verdict, const char *caseName, const 
     std::fflush(stdout);
 }
 
-/// Kills blserver.py by its PID, then ends the process at once with CODE, so a WebEngine teardown crash cannot change
-/// the verdict.
+/// Kills blserver.py, then exits with CODE at once, so a WebEngine teardown crash cannot change the verdict.
 [[noreturn]] void quitNow(QProcess &server, qint64 serverPid, int code)
 {
     server.kill();
@@ -110,12 +109,12 @@ void reportLine(void *ctx, blsuite_verdict verdict, const char *caseName, const 
 
     if (serverPid > 0) {
 #ifdef Q_OS_WIN
-        if (HANDLE h = OpenProcess(PROCESS_TERMINATE, FALSE, DWORD(serverPid))) {
+        if (HANDLE h = OpenProcess(PROCESS_TERMINATE, FALSE, static_cast<DWORD>(serverPid))) {
             TerminateProcess(h, 1);
             CloseHandle(h);
         }
 #else
-        ::kill(pid_t(serverPid), SIGKILL);
+        ::kill(static_cast<pid_t>(serverPid), SIGKILL);
 #endif
     }
 
@@ -170,8 +169,9 @@ int main(int argc, char **argv)
     QProcess server;
     const QString readyFile = scratch + "/ready.json";
     // The browser-gone case kills every child of this process, so blserver.py must not be one.
-    const QJsonObject ready = startBlserver(server, python, blserverDir, readyFile, true);
-    const qint64 serverPid = ready.value("pid").toInteger();
+    const QJsonObject ready = startBlserver(server, python, blserverDir, readyFile, /*detach=*/true);
+    server.waitForFinished(5000);
+    const qint64 serverPid = server.readAllStandardOutput().trimmed().toLongLong();
 
     if (ready.isEmpty()) {
         std::printf("FAIL: blserver.py did not start\n");
