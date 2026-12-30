@@ -1819,9 +1819,10 @@ static void optionsCentred(HTTraQt *app)
         const QPoint off = d.pos() - qtPlaced.pos();
         expect(qAbs(off.x()) <= 4 && qAbs(off.y()) <= 4, "with no saved place, Qt places the options dialog",
                QString("%1,%2 != %3,%4").arg(d.x()).arg(d.y()).arg(qtPlaced.x()).arg(qtPlaced.y()));
-        // Qt keeps a wide dialog on the screen, so the saved place must leave room for it.
+        // Qt keeps a large dialog on the screen, so the saved place must leave room for it.
         const QRect screen = d.screen()->availableGeometry();
-        saved = screen.topLeft() + QPoint(qBound(0, screen.width() - d.frameGeometry().width(), 40), 60);
+        saved = screen.topLeft() + QPoint(qBound(0, screen.width() - d.frameGeometry().width(), 40),
+                                          qBound(0, screen.height() - d.frameGeometry().height(), 60));
         d.move(saved);
     }
     {
