@@ -54,6 +54,7 @@
 #include <type_traits>
 #include <vector>
 #include "check.h"
+#include "tabstop.h"
 #include "qtbrowserlogin.h"
 
 static const hts_browser_login_api *api = nullptr;
@@ -328,18 +329,6 @@ static bool viewFocused(QDialog *w)
     QWebEngineView *view = w == nullptr ? nullptr : w->findChild<QWebEngineView *>();
     QWidget *f = w == nullptr ? nullptr : w->focusWidget();
     return view != nullptr && f != nullptr && (f == view || view->isAncestorOf(f));
-}
-
-// The widget Tab moves to from @p from, as QWidget::focusNextPrevChild picks it.
-static QWidget *nextTabStop(QWidget *from)
-{
-    for (QWidget *w = from->nextInFocusChain(); w != nullptr && w != from; w = w->nextInFocusChain()) {
-        if (w->isVisibleTo(from->window()) && w->isEnabled() && (w->focusPolicy() & Qt::TabFocus)) {
-            return w;
-        }
-    }
-
-    return nullptr;
 }
 
 // Names the focus chain after @p from, for a failed focus check.

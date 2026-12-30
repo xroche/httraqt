@@ -392,7 +392,7 @@ HTTRAQT_ADD_TEST(acceptdialog FORMS LIBS obj_AcceptDialog obj_mnemonic obj_fitsc
 HTTRAQT_ADD_TEST(transferrow FORMS LIBS obj_transferrow obj_translator Qt6::Widgets Httrack::httrack)
 HTTRAQT_ADD_TEST(transferdialog FORMS LIBS obj_TransferDialog obj_mnemonic obj_transferrow obj_translator Qt6::Widgets Httrack::httrack
     ENV QT_QPA_PLATFORM=offscreen)
-HTTRAQT_ADD_TEST(logdialog FORMS LIBS obj_LogDialog obj_mnemonic obj_translator Qt6::Widgets Httrack::httrack ENV QT_QPA_PLATFORM=offscreen)
+HTTRAQT_ADD_TEST(logdialog FORMS LIBS obj_LogDialog obj_mnemonic obj_translator Qt6::Widgets Qt6::Test Httrack::httrack ENV QT_QPA_PLATFORM=offscreen)
 HTTRAQT_ADD_TEST(linkdialog FORMS LIBS obj_LinkDialog obj_mnemonic obj_translator obj_fitscreen Qt6::Widgets Httrack::httrack
     ENV QT_QPA_PLATFORM=offscreen)
 HTTRAQT_ADD_TEST(stoprequest LIBS obj_stoprequest Httrack::httrack)
@@ -544,6 +544,8 @@ FOREACH(m escape tray)
 ENDFOREACH()
 TARGET_LINK_LIBRARIES(treepane_test Qt6::Test) # real key presses
 TARGET_LINK_LIBRARIES(mainwindow_test Qt6::Test)
+TARGET_LINK_LIBRARIES(menus_test Qt6::Test)
+TARGET_LINK_LIBRARIES(treeopen_test Qt6::Test)
 TARGET_LINK_LIBRARIES(dialogfocus_test Qt6::Test)
 TARGET_LINK_LIBRARIES(urlbox_plaintext_test Qt6::Test)
 IF(WIN32)

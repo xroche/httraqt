@@ -38,6 +38,10 @@ class AboutDialog: public QDialog, public Ui::AboutDialog, public cTranslator
 
         QPushButton *pushButton; ///< Close
 
+    protected:
+        /// Enter on the focused banner opens the site, rather than closing the dialog.
+        void keyPressEvent(QKeyEvent *event) override;
+
     private:
         void translateDialog();
 

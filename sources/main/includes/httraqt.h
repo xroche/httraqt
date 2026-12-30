@@ -50,6 +50,7 @@
 #include <QVector>
 #include <QGroupBox>
 #include <QLabel>
+#include <QToolButton>
 #include <QDesktopServices>
 
 using namespace std;
@@ -284,8 +285,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         void openHelp(const QUrl &url, QWidget *parent = nullptr);
         /// Makes F1 in @p dialog open help page @p url, as WinHTTrack's dialogs do.
         void addHelpKey(QWidget *dialog, const QUrl &url);
-        /// Makes a click on @p banner open www.httrack.com, as WinHTTrack's banner does.
-        void linkBanner(QLabel *banner);
+        /// Shows the HTTrack logo on @p banner, and makes a click on it open www.httrack.com, as WinHTTrack's banner does.
+        void linkBanner(QToolButton *banner);
         bool eventFilter(QObject *watched, QEvent *event) override;
 
     public slots:
