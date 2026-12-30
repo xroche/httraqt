@@ -35,6 +35,7 @@ Files: .flake8
        sources/browserlogin-wk/*
        sources/main/acceptrows.cpp
        sources/main/addurls.cpp
+       sources/main/announce.cpp
        sources/main/attention.cpp
        sources/main/browserlogin.cpp
        sources/main/catalogs.cpp
@@ -71,6 +72,7 @@ Files: .flake8
        sources/main/usersettings.cpp
        sources/main/includes/acceptrows.h
        sources/main/includes/addurls.h
+       sources/main/includes/announce.h
        sources/main/includes/attention.h
        sources/main/includes/browserlogin.h
        sources/main/includes/catalogs.h
