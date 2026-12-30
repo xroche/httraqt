@@ -1,4 +1,5 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2012-2017 Eduard Kalinowski
 // Copyright (C) 2026 Xavier Roche
 
 #include "includes/optionspage.h"

@@ -107,11 +107,9 @@ Files: .flake8
        sources/main/includes/usersettings.h
        sources/options/AcceptDialog.cpp
        sources/options/limitfield.cpp
-       sources/options/optionspage.cpp
        sources/options/includes/AcceptDialog.h
        sources/options/includes/limitfield.h
        sources/options/includes/onewordfield.h
-       sources/options/includes/optionspage.h
        sources/options/includes/textlines.h
        tests/*.c
        tests/*.cmake
