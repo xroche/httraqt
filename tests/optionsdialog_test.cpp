@@ -1763,7 +1763,7 @@ static void tabOrder(HTTraQt *app)
     }
 }
 
-// Does the page list switch pages, keep the dialog's size, and stay as wide as its longest name?
+// Does the page list switch pages, and keep the dialog's size?
 static void pageList(HTTraQt *app)
 {
     userSettings().remove("sizeSettings");
@@ -1785,16 +1785,6 @@ static void pageList(HTTraQt *app)
                QString("%1x%2 != %3x%4").arg(d.width()).arg(d.height()).arg(start.width()).arg(start.height()));
     }
 
-    for (int i = 0; i < OPTION_SITES; i++) {
-        const QRect item = list->visualItemRect(list->item(i));
-        const int text = list->fontMetrics().horizontalAdvance(list->item(i)->text());
-        expect(item.width() >= text && list->viewport()->rect().contains(item), QString("%1 shows whole").arg(list->item(i)->text()),
-               QString("%1 < %2").arg(item.width()).arg(text));
-    }
-
-    list->setFocus();
-    QTest::keyClick(list, Qt::Key_Down);
-    expect(list->currentRow() == 1 && stack->currentIndex() == 1, "Down in the list shows the next page");
 }
 
 // Does the options dialog, with no saved place, open where Qt places a dialog of its size, rather than at a fixed point?

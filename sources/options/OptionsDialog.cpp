@@ -111,15 +111,6 @@ class PageList : public QListWidget
             QListWidget::keyPressEvent(e);
         }
 
-        void changeEvent(QEvent *e) override
-        {
-            QListWidget::changeEvent(e);
-
-            if (e->type() == QEvent::FontChange || e->type() == QEvent::StyleChange) {
-                updateGeometry();
-            }
-        }
-
     private:
         bool &keyed;
 };
@@ -153,7 +144,6 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WindowFlags fl)
     connect(pageList, &QListWidget::currentRowChanged, this, &OptionsDialog::switchPages);
 
     labelLocked->setText(translate(_OPTIONS_LOCKED));
-    labelLocked->hide();
 
     buttonOk = buttonBox->button(QDialogButtonBox::Ok);
     buttonCancel = buttonBox->button(QDialogButtonBox::Cancel);
@@ -168,7 +158,6 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WindowFlags fl)
     buttonCancel->setObjectName("buttonCancel");
     buttonHelp->setObjectName("buttonHelp");
     pushDefault->setObjectName("pushDefault");
-    buttonOk->setDefault(true);
 
     pBuild = new optionsBuild(this);
     pBrowser = new optionsBrowser(this);
