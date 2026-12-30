@@ -11,6 +11,13 @@
 #include "testperms.h"
 #include "check.h"
 
+#ifdef Q_OS_LINUX
+#include <sched.h>
+#include <sys/mount.h>
+#include <sys/wait.h>
+#include <unistd.h>
+#endif
+
 static bool touch(const QString &path)
 {
     QFile f(path);
@@ -36,19 +43,80 @@ static QString swapAt;
 static QString swapTo;
 static bool swapped = false;
 
-static void swapForLink(const QString &path, quint64 *)
+static void swapForLink(const QString &path, MountId *)
 {
     if (path == swapAt && !swapped) {
         swapped = QDir(path).removeRecursively() && QFile::link(swapTo, path);
     }
 }
 
+// Puts the real folder swapTo where swapAt was.
+static void swapForFolder(const QString &path, MountId *)
+{
+    if (path == swapAt && !swapped) {
+        swapped = QDir().rename(path, path + ".away") && QDir().rename(swapTo, path);
+    }
+}
+
+// Swaps swapAt for a link once its content is being removed.
+static void swapAncestor(const QString &path, MountId *)
+{
+    if (path == swapAt + "/x" && !swapped) {
+        swapped = QDir().rename(swapAt, swapAt + ".away") && QFile::link(swapTo, swapAt);
+    }
+}
+
+// Whichever of swapAt and swapTo comes first removes the other.
+static void removeSibling(const QString &path, MountId *)
+{
+    if ((path == swapAt || path == swapTo) && !swapped) {
+        swapped = QFile::remove(path == swapAt ? swapTo : swapAt);
+    }
+}
+
 // Acts as if another file system were mounted at swapAt.
-static void otherDevice(const QString &path, quint64 *device)
+static void otherMount(const QString &path, MountId *mount)
 {
     if (path == swapAt) {
-        ++*device;
+        ++*mount;
     }
+}
+
+static bool runHooked(void (*hook)(const QString &, MountId *), const ProjectRef &project, QString *failed)
+{
+    swapped = false;
+    failed->clear();
+    removeStepHook = hook;
+    const bool ok = removeProject(project, failed);
+    removeStepHook = nullptr;
+    return ok;
+}
+#endif
+
+#ifdef Q_OS_LINUX
+static bool writeText(const char *path, const QByteArray &text)
+{
+    QFile f(path);
+    return f.open(QIODevice::WriteOnly) && f.write(text) == text.size();
+}
+
+// Runs in a child: 0 if the delete stopped at the bind mount, 1 if not, 2 if this system refuses the mount.
+static int deleteOverBindMount(const ProjectRef &project, const QString &outside)
+{
+    const QByteArray uid = QByteArray::number(getuid());
+    const QByteArray gid = QByteArray::number(getgid());
+
+    const bool mapped = unshare(CLONE_NEWUSER | CLONE_NEWNS) == 0 && writeText("/proc/self/setgroups", "deny")
+                        && writeText("/proc/self/uid_map", "0 " + uid + " 1") && writeText("/proc/self/gid_map", "0 " + gid + " 1");
+    const QByteArray source = QFile::encodeName(outside);
+    const QByteArray target = QFile::encodeName(project.dir() + "/m");
+
+    if (!mapped || mount(source.constData(), target.constData(), nullptr, MS_BIND, nullptr) != 0) {
+        return 2;
+    }
+
+    QString failed;
+    return !removeProject(project, &failed) && failed == project.dir() + "/m" ? 0 : 1;
 }
 #endif
 
@@ -284,19 +352,86 @@ int main()
     expect(QDir().mkpath(raced.dir() + "/hts-cache") && QDir().mkpath(raced.dir() + "/d") && touch(raced.dir() + "/d/x"), "raced project");
     swapAt = raced.dir() + "/d";
     swapTo = outside;
-    removeStepHook = swapForLink;
-    failed.clear();
-    expect(!removeProject(raced, &failed) && swapped, "a swapped folder fails the delete");
+    expect(!runHooked(swapForLink, raced, &failed) && swapped, "a swapped folder fails the delete");
     expect(failed == swapAt && QFile::exists(outside + "/keep.txt") && QFile::exists(outside + "/sub/keep.txt"), "its target is kept");
+
+    // So does another real folder put in its place.
+    const ProjectRef refolder{base, "refolder"};
+    expect(QDir().mkpath(refolder.dir() + "/hts-cache") && QDir().mkpath(refolder.dir() + "/d") && QDir().mkpath(base + "/victim"), "refolder");
+    expect(touch(base + "/victim/keep.txt"), "victim file");
+    swapAt = refolder.dir() + "/d";
+    swapTo = base + "/victim";
+    expect(!runHooked(swapForFolder, refolder, &failed) && swapped, "a folder swapped for another fails the delete");
+    expect(failed == swapAt && QFile::exists(swapAt + "/keep.txt"), "the other folder is kept");
+
+    // A folder swapped for a link while it is emptied: what is left is removed through the open folder, not the link.
+    const ProjectRef ancestor{base, "ancestor"};
+    expect(QDir().mkpath(ancestor.dir() + "/hts-cache") && QDir().mkpath(ancestor.dir() + "/d") && touch(ancestor.dir() + "/d/x"), "ancestor");
+    expect(touch(outside + "/x"), "outside x");
+    swapAt = ancestor.dir() + "/d";
+    swapTo = outside;
+    expect(!runHooked(swapAncestor, ancestor, &failed) && swapped, "an emptied folder swapped for a link fails the delete");
+    expect(failed == swapAt && QFile::exists(outside + "/x") && !QFile::exists(swapAt + ".away/x"), "the link target is kept");
+
+    // An entry removed by someone else during the delete is fine.
+    const ProjectRef sibling{base, "sibling"};
+    expect(QDir().mkpath(sibling.dir() + "/hts-cache") && touch(sibling.dir() + "/a") && touch(sibling.dir() + "/b"), "sibling");
+    swapAt = sibling.dir() + "/a";
+    swapTo = sibling.dir() + "/b";
+    expect(runHooked(removeSibling, sibling, &failed) && swapped && !QFileInfo::exists(sibling.dir()), "a vanished entry is skipped");
 
     // A mount point inside the project is never entered.
     const ProjectRef mounted{base, "mounted"};
     expect(QDir().mkpath(mounted.dir() + "/hts-cache") && QDir().mkpath(mounted.dir() + "/m") && touch(mounted.dir() + "/m/f"), "mounted project");
     swapAt = mounted.dir() + "/m";
-    removeStepHook = otherDevice;
+    expect(!runHooked(otherMount, mounted, &failed) && failed == swapAt && QFile::exists(swapAt + "/f"), "the mount is kept");
+
+    // An unreadable empty folder goes, an unreadable full one stops the delete.
+    const ProjectRef closed{base, "closed"};
+    expect(QDir().mkpath(closed.dir() + "/hts-cache") && QDir().mkpath(closed.dir() + "/empty"), "closed project");
+    expect(QFile::setPermissions(closed.dir() + "/empty", {}), "lock empty");
+    expect(removeProject(closed, &failed) && !QFileInfo::exists(closed.dir()), "an unreadable empty folder is removed");
+    expect(QDir().mkpath(closed.dir() + "/hts-cache/full") && touch(closed.dir() + "/hts-cache/full/f"), "closed again");
+    expect(QFile::setPermissions(closed.dir() + "/hts-cache/full", QFile::WriteOwner | QFile::ExeOwner), "lock full");
     failed.clear();
-    expect(!removeProject(mounted, &failed) && failed == swapAt && QFile::exists(swapAt + "/f"), "the mount is kept");
-    removeStepHook = nullptr;
+    expect(!removeProject(closed, &failed) && failed == closed.dir() + "/hts-cache/full", "an unreadable full folder is named");
+    QFile::setPermissions(closed.dir() + "/hts-cache/full", QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
+
+    // A base folder others may only write and enter still allows the delete.
+    const ProjectRef writeOnly{base + "/wo", "p"};
+    expect(QDir().mkpath(writeOnly.dir() + "/hts-cache") && touch(writeOnly.whtt()), "write-only base");
+    expect(QFile::setPermissions(writeOnly.baseDir, QFile::WriteOwner | QFile::ExeOwner), "lock base");
+    expect(removeProject(writeOnly, &failed), "a write-only base folder allows the delete");
+    QFile::setPermissions(writeOnly.baseDir, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
+    expect(!QFileInfo::exists(writeOnly.dir()), "the project in a write-only base is gone");
+
+    // A hostile, very deep tree stops the delete.
+    const ProjectRef deep{base, "deep"};
+    const QString bottom = deep.dir() + QString("/d").repeated(300);
+    expect(QDir().mkpath(deep.dir() + "/hts-cache") && QDir().mkpath(bottom) && touch(bottom + "/f"), "deep project");
+    expect(!removeProject(deep, &failed) && QFile::exists(bottom + "/f"), "a too deep tree is refused");
+#endif
+
+#ifdef Q_OS_LINUX
+    // A bind mount keeps the file system's device, so only a real mount shows that it is not entered.
+    const ProjectRef bound{base, "bound"};
+    expect(QDir().mkpath(bound.dir() + "/hts-cache") && QDir().mkpath(bound.dir() + "/m") && QDir().mkpath(base + "/bindsrc"), "bound");
+    expect(touch(base + "/bindsrc/f"), "bind source file");
+    const pid_t child = fork();
+
+    if (child == 0) {
+        _exit(deleteOverBindMount(bound, base + "/bindsrc"));
+    }
+
+    int status = 0;
+    expect(child > 0 && waitpid(child, &status, 0) == child && WIFEXITED(status), "bind mount child");
+
+    if (WEXITSTATUS(status) == 2) {
+        printf("SKIP: this system refuses an unprivileged bind mount\n");
+    } else {
+        expect(WEXITSTATUS(status) == 0 && QFile::exists(base + "/bindsrc/f"), "a bind mount inside the project is never entered");
+    }
+
 #endif
 
     expect(!droppedProject({QUrl::fromLocalFile(base + "/gone.whtt")}), "a dropped missing .whtt");

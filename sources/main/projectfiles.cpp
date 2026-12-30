@@ -9,12 +9,8 @@
 #include <QFileInfo>
 #include "projectfiles.h"
 
-#ifdef Q_OS_WIN
-#include <windows.h>
-#else
+#ifndef Q_OS_WIN
 #include <cerrno>
-#include <cstring>
-#include <dirent.h>
 #include <fcntl.h>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -392,31 +388,6 @@ bool writeProjectFile(const ProjectRef &project)
 }
 
 #ifdef Q_OS_WIN
-// Without delete sharing, nobody can rename the folder or swap it for a link while it is emptied.
-static HANDLE holdFolder(const QString &path)
-{
-    QString native = QDir::toNativeSeparators(path);
-    native = native.startsWith("\\\\") ? "\\\\?\\UNC\\" + native.mid(2) : "\\\\?\\" + native;
-    HANDLE h = CreateFileW(reinterpret_cast<const wchar_t *>(native.utf16()), FILE_READ_ATTRIBUTES,
-                           FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING,
-                           FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT, nullptr);
-    BY_HANDLE_FILE_INFORMATION info;
-
-    if (h == INVALID_HANDLE_VALUE) {
-        return h;
-    }
-
-    const DWORD attributes = GetFileInformationByHandle(h, &info) ? info.dwFileAttributes : FILE_ATTRIBUTE_REPARSE_POINT;
-
-    if ((attributes & FILE_ATTRIBUTE_REPARSE_POINT) || !(attributes & FILE_ATTRIBUTE_DIRECTORY)) {
-        CloseHandle(h);
-        return INVALID_HANDLE_VALUE;
-    }
-
-    return h;
-}
-
-// A junction or a mounted volume is a reparse point, so it is removed and never entered.
 static bool removeEntry(const QFileInfo &fi, QString *failed)
 {
     const QString path = fi.absoluteFilePath();
@@ -426,24 +397,19 @@ static bool removeEntry(const QFileInfo &fi, QString *failed)
         // Windows removes a directory link as a folder.
         ok = QFile::remove(path) || (fi.isDir() && QDir().rmdir(path));
     } else if (fi.isDir()) {
-        const HANDLE held = holdFolder(path);
-        ok = held != INVALID_HANDLE_VALUE;
+        ok = true;
         QDirIterator it(path, QDir::AllEntries | QDir::NoDotAndDotDot | QDir::Hidden | QDir::System);
 
         while (ok && it.hasNext()) {
             it.next();
-
-            if (!removeEntry(it.fileInfo(), failed)) {
-                CloseHandle(held);
-                return false;
-            }
+            ok = removeEntry(it.fileInfo(), failed);
         }
 
-        if (held != INVALID_HANDLE_VALUE) {
-            CloseHandle(held);
+        if (!ok) {
+            return false;
         }
 
-        ok = ok && QDir().rmdir(path);
+        ok = QDir().rmdir(path);
     } else {
         ok = QFile::remove(path);
     }
@@ -460,143 +426,125 @@ static bool removeTree(const QString &path, QString *failed)
     return removeEntry(QFileInfo(path), failed);
 }
 #else
-void (*removeStepHook)(const QString &path, quint64 *device) = nullptr;
+void (*removeStepHook)(const QString &path, MountId *mount) = nullptr;
 
-static bool removeAt(int dirFd, const QByteArray &name, dev_t device, const QString &path, QString *failed);
+// A deeper folder stops the delete, so a hostile tree cannot use up descriptors or the stack.
+static const int maxRemoveDepth = 256;
 
-// Empties the open folder @p dirFd, never leaving the file system @p device.
-static bool removeChildren(int dirFd, dev_t device, const QString &dirPath, QString *failed)
+// These descriptors only anchor *at calls, so a folder needs no read right to be opened.
+#if defined(O_PATH)
+static const int folderFlags = O_PATH | O_DIRECTORY | O_CLOEXEC;
+#elif defined(O_SEARCH)
+static const int folderFlags = O_SEARCH | O_DIRECTORY | O_CLOEXEC;
+#else
+static const int folderFlags = O_RDONLY | O_DIRECTORY | O_CLOEXEC;
+#endif
+
+static bool failAt(const QString &path, QString *failed)
 {
-    // fdopendir takes the descriptor, and the names are read first because deleting while reading may skip some.
-    const int listFd = dup(dirFd);
-    DIR *d = listFd < 0 ? nullptr : fdopendir(listFd);
+    *failed = path;
+    return false;
+}
 
-    if (d == nullptr) {
-        if (listFd >= 0) {
-            close(listFd);
-        }
+// A bind mount keeps st_dev, so Linux compares mount ids.
+static MountId mountOf(int dirFd, const char *name, const struct stat &st)
+{
+#ifdef STATX_MNT_ID
+    struct statx stx;
 
-        *failed = dirPath;
-        return false;
+    if (statx(dirFd, name, AT_SYMLINK_NOFOLLOW | AT_NO_AUTOMOUNT, STATX_MNT_ID, &stx) == 0 && (stx.stx_mask & STATX_MNT_ID)) {
+        return stx.stx_mnt_id;
     }
 
-    QList<QByteArray> names;
-    const dirent *e;
-    errno = 0;
-
-    while ((e = readdir(d)) != nullptr) {
-        if (strcmp(e->d_name, ".") != 0 && strcmp(e->d_name, "..") != 0) {
-            names.append(QByteArray(e->d_name));
-        }
-
-        errno = 0;
-    }
-
-    const bool listed = errno == 0;
-    closedir(d);
-
-    if (!listed) {
-        *failed = dirPath;
-        return false;
-    }
-
-    for (const QByteArray &name : names) {
-        if (!removeAt(dirFd, name, device, dirPath + "/" + QFile::decodeName(name), failed)) {
-            return false;
-        }
-    }
-
-    return true;
+#endif
+    return static_cast<MountId>(st.st_dev);
 }
 
 // Opens @p name below @p dirFd as the folder @p st describes, or fails if it became something else.
 static int openSameFolder(int dirFd, const char *name, const struct stat &st)
 {
-    const int fd = openat(dirFd, name, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+    const int fd = openat(dirFd, name, folderFlags | O_NOFOLLOW);
     struct stat opened;
 
-    if (fd >= 0 && (fstat(fd, &opened) != 0 || opened.st_dev != st.st_dev || opened.st_ino != st.st_ino)) {
-        close(fd);
-        return -1;
+    if (fd < 0 || (fstat(fd, &opened) == 0 && opened.st_dev == st.st_dev && opened.st_ino == st.st_ino)) {
+        return fd;
     }
 
-    return fd;
+    close(fd);
+    errno = ESTALE;
+    return -1;
 }
 
-static bool removeAt(int dirFd, const QByteArray &name, dev_t device, const QString &path, QString *failed)
+static bool removeAt(int dirFd, const QByteArray &name, MountId root, const QString &path, QString *failed, int depth);
+
+// A name listed by path but gone from @p dirFd is skipped, and a name missed makes the final rmdir fail.
+static bool removeChildren(int dirFd, MountId root, const QString &dirPath, QString *failed, int depth)
+{
+    const QStringList names = QDir(dirPath).entryList(QDir::AllEntries | QDir::NoDotAndDotDot | QDir::Hidden | QDir::System);
+
+    for (const QString &name : names) {
+        if (!removeAt(dirFd, QFile::encodeName(name), root, dirPath + "/" + name, failed, depth)) {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+static bool removeAt(int dirFd, const QByteArray &name, MountId root, const QString &path, QString *failed, int depth)
 {
     struct stat st;
 
     if (fstatat(dirFd, name.constData(), &st, AT_SYMLINK_NOFOLLOW) != 0) {
-        if (errno == ENOENT) {
-            return true;
-        }
-
-        *failed = path;
-        return false;
+        // Another process removed it first.
+        return errno == ENOENT || failAt(path, failed);
     }
 
-    quint64 seen = st.st_dev;
+    MountId mount = mountOf(dirFd, name.constData(), st);
 
     if (removeStepHook != nullptr) {
-        removeStepHook(path, &seen);
+        removeStepHook(path, &mount);
     }
 
     if (!S_ISDIR(st.st_mode)) {
-        if (unlinkat(dirFd, name.constData(), 0) != 0) {
-            *failed = path;
+        return unlinkat(dirFd, name.constData(), 0) == 0 || failAt(path, failed);
+    }
+
+    // Delete never leaves the project folder's file system.
+    if ((depth > 0 && mount != root) || depth >= maxRemoveDepth) {
+        return failAt(path, failed);
+    }
+
+    const int fd = openSameFolder(dirFd, name.constData(), st);
+
+    // An unreadable empty folder still goes, because rmdir needs no right on the folder itself.
+    if (fd < 0 && errno != EACCES) {
+        return failAt(path, failed);
+    }
+
+    if (fd >= 0) {
+        const bool emptied = removeChildren(fd, mount, path, failed, depth + 1);
+        close(fd);
+
+        if (!emptied) {
             return false;
         }
-
-        return true;
     }
 
-    // A mount point under the project is another file system, which Delete never enters.
-    const int fd = seen == static_cast<quint64>(device) ? openSameFolder(dirFd, name.constData(), st) : -1;
-
-    if (fd < 0) {
-        *failed = path;
-        return false;
-    }
-
-    const bool emptied = removeChildren(fd, device, path, failed);
-    close(fd);
-
-    if (!emptied) {
-        return false;
-    }
-
-    if (unlinkat(dirFd, name.constData(), AT_REMOVEDIR) != 0) {
-        *failed = path;
-        return false;
-    }
-
-    return true;
+    return unlinkat(dirFd, name.constData(), AT_REMOVEDIR) == 0 || failAt(path, failed);
 }
 
 // Walks by descriptor, so a folder swapped for a link during the delete fails instead of being followed.
 static bool removeTree(const QString &path, QString *failed)
 {
     const QFileInfo fi(path);
-    const QString parent = fi.absolutePath();
-    const int parentFd = open(QFile::encodeName(parent).constData(), O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+    const int parentFd = open(QFile::encodeName(fi.absolutePath()).constData(), folderFlags);
 
     if (parentFd < 0) {
-        *failed = fi.absoluteFilePath();
-        return false;
+        return failAt(fi.absoluteFilePath(), failed);
     }
 
-    const QByteArray name = QFile::encodeName(fi.fileName());
-    struct stat st;
-
-    bool ok = fstatat(parentFd, name.constData(), &st, AT_SYMLINK_NOFOLLOW) == 0;
-
-    if (!ok) {
-        *failed = fi.absoluteFilePath();
-    }
-
-    // The project folder's own file system is the one the delete stays on.
-    ok = ok && removeAt(parentFd, name, st.st_dev, fi.absoluteFilePath(), failed);
+    const bool ok = removeAt(parentFd, QFile::encodeName(fi.fileName()), 0, fi.absoluteFilePath(), failed, 0);
     close(parentFd);
     return ok;
 }
