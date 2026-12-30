@@ -710,7 +710,7 @@ void HTTraQt::createActions()
 #endif
     connect(modifyOptAct, &QAction::triggered, this, &HTTraQt::modifyOptions);
 
-    pauseOptAct->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_P)); // the progress page's Pause button shares it
+    pauseOptAct->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_P));
     connect(pauseOptAct, &QAction::triggered, this, &HTTraQt::pauseTransfer);
 
     connect(viewLogAct, &QAction::triggered, this, &HTTraQt::viewLog);

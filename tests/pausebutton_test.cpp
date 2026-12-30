@@ -3,31 +3,20 @@
 
 // The progress page's Pause button and Mirror > Pause transfer show and change one state.
 
-#include <cstdio>
+#include <QActionGroup>
 #include <QApplication>
 #include <QShortcut>
 #include <QStandardPaths>
 #include "httraqt.h"
 #include "buttonPanel.h"
+#include "check.h"
 
 namespace
 {
-int failures = 0;
-
-void expect(bool ok, const char *what)
-{
-    if (!ok) {
-        std::printf("FAIL: %s\n", what);
-        failures++;
-    }
-}
-
-// Does @p b read @p text, with an Alt letter, and give the same accessible name?
+// Does @p b read @p text, with no Alt letter?
 bool reads(const QPushButton *b, const QString &text)
 {
-    QString plain = b->text();
-    plain.remove('&');
-    return plain == text && !QKeySequence::mnemonic(b->text()).isEmpty() && b->accessibleName() == text;
+    return b->text() == text;
 }
 }
 
@@ -39,16 +28,17 @@ int main(int argc, char **argv)
     QPushButton *button = app.buttonsWidget->pauseButton;
     QAction *pause = app.pauseOptAct;
 
-    expect(!button->isVisibleTo(&app) && button->text().isEmpty(), "the start page has no Pause button and no letter for it");
+    expect(!button->isVisibleTo(&app), "the start page has no Pause button");
 
-    // The progress page as activatePage() sets it, without starting a mirror.
+    // Set up the progress page without starting a mirror.
     app.currentTab = HTTraQt::ProgressPage;
     app.buttonsWidget->onButtons(HTTraQt::ProgressPage);
     app.wizardMnemonics();
-    pause->setEnabled(true);
+    expect(!button->isEnabled(), "Pause is disabled before a mirror runs");
+    pause->setEnabled(true); // as a running mirror sets it
     expect(button->isVisibleTo(&app), "the progress page shows the Pause button");
     expect(reads(button, "Pause"), "a running mirror shows Pause");
-    expect(button->isEnabled(), "Pause is enabled with the menu item");
+    expect(button->toolTip().contains(pause->shortcut().toString(QKeySequence::NativeText)), "the tooltip names Ctrl+P");
 
     pause->trigger(); // as the engine's own pause and the menu do
     expect(pause->isChecked() && app.pauseHeld, "the menu item pauses");
@@ -60,14 +50,17 @@ int main(int argc, char **argv)
 
     button->click();
     expect(pause->isChecked() && app.pauseHeld, "the button pauses through the menu item");
+    pause->setChecked(false);
+    expect(reads(button, "Pause"), "the button follows a state set without a trigger");
     pause->trigger();
+    pause->trigger(); // running again
 
     pause->setEnabled(false);
     expect(!button->isEnabled(), "Pause is disabled with the menu item");
     pause->setEnabled(true);
     expect(button->isEnabled(), "Pause is enabled again with the menu item");
 
-    // One shortcut, on the menu item, which the main window handles on every page.
+    // A second Ctrl+P binding would be ambiguous.
     expect(pause->shortcut() == QKeySequence(Qt::CTRL | Qt::Key_P) && pause->shortcutContext() == Qt::WindowShortcut
            && app.menuMirror->actions().contains(pause), "Pause transfer has Ctrl+P");
     int bound = 0;
@@ -84,11 +77,30 @@ int main(int argc, char **argv)
 
     app.currentTab = HTTraQt::FinalPage;
     app.buttonsWidget->onButtons(HTTraQt::FinalPage);
-    expect(!button->isVisibleTo(&app) && button->text().isEmpty(), "the final page has no Pause button");
+    expect(!button->isVisibleTo(&app), "the final page has no Pause button");
 
-    if (failures == 0) {
-        std::printf("pausebutton: all checks passed\n");
+    // In German, Pause's letter was Cancel's next choice.
+    for (QActionGroup *group : app.findChildren<QActionGroup *>()) {
+        for (QAction *a : group->actions()) {
+            if (a->data().toString() == "Deutsch") {
+                a->trigger();
+            }
+        }
     }
 
-    return failures != 0;
+    app.currentTab = HTTraQt::ProgressPage;
+    app.buttonsWidget->onButtons(HTTraQt::ProgressPage);
+    app.wizardMnemonics();
+    QPushButton *cancel = app.buttonsWidget->stopButton;
+    QPushButton *help = app.buttonsWidget->helpButton;
+    const QString cancelText = cancel->text();
+    const QString helpText = help->text();
+    expect(QString(cancelText).remove('&') == "Abbrechen", "the German catalog is loaded");
+    expect(reads(button, "Anhalten"), "the German button reads Anhalten, with no Alt letter");
+    pause->trigger();
+    expect(reads(button, "Fortsetzen"), "the paused German button reads Fortsetzen, with no Alt letter");
+    expect(cancel->text() == cancelText && help->text() == helpText, "pausing keeps Cancel's and Help's Alt letters");
+    pause->trigger();
+    expect(cancel->text() == cancelText && help->text() == helpText, "resuming keeps Cancel's and Help's Alt letters");
+    return exitCode();
 }

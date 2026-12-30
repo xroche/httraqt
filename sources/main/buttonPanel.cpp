@@ -37,12 +37,13 @@ buttonPanel::buttonPanel(QWidget *parent, Qt::WindowFlags fl)
     connect(stopButton, &QPushButton::clicked, this, &buttonPanel::onStop);
     connect(helpButton, &QPushButton::clicked, this, &buttonPanel::onHelp);
 
-    // The button is a second face of Mirror > Pause transfer, which keeps the state.
+    // Mirror > Pause transfer keeps the state.
     QAction *pause = mainWindow->pauseOptAct;
     connect(pauseButton, &QPushButton::clicked, pause, &QAction::trigger);
-    connect(pause, &QAction::toggled, this, &buttonPanel::updatePause);
+    connect(pause, &QAction::toggled, this, &buttonPanel::setPauseText);
     connect(pause, &QAction::enabledChanged, pauseButton, &QWidget::setEnabled);
-    pauseButton->setEnabled(pause->isEnabled());
+    // Ctrl+P is its key: a letter that changes with its text would move the other buttons' letters.
+    pauseButton->setProperty("noMnemonic", true);
 
     // As in WinHTTrack, Escape presses Cancel on the progress page.
     escape = new QShortcut(QKeySequence(Qt::Key_Escape), this);
@@ -77,6 +78,7 @@ void buttonPanel::translateButtons()
     helpButton->setToolTip(translate(_HELP_TIP));
 
     setPauseText();
+    pauseButton->setToolTip(translate(_PAUSETRANSF) + " (" + mainWindow->pauseOptAct->shortcut().toString(QKeySequence::NativeText) + ")");
 
     switch (mainWindow->currentTab) {
         case 0: { // start tab
@@ -123,18 +125,7 @@ void buttonPanel::translateButtons()
 
 void buttonPanel::setPauseText()
 {
-    // Empty off the progress page, so the hidden button takes no Alt letter there.
-    const QString text = mainWindow->currentTab != HTTraQt::ProgressPage ? QString()
-                         : translate(mainWindow->pauseOptAct->isChecked() ? _RESUME : _PAUSE);
-    pauseButton->setText(text);
-    pauseButton->setAccessibleName(text);
-}
-
-
-void buttonPanel::updatePause()
-{
-    setPauseText();
-    mainWindow->wizardMnemonics();
+    pauseButton->setText(translate(mainWindow->pauseOptAct->isChecked() ? _RESUME : _PAUSE));
 }
 
 
@@ -155,7 +146,7 @@ void buttonPanel::onButtons(int n)
     backButton->setEnabled((m & 0x01));
     stopButton->setEnabled((m & 0x02));
     pauseButton->setVisible(n == HTTraQt::ProgressPage);
-    escape->setEnabled(n == 4);
+    escape->setEnabled(n == HTTraQt::ProgressPage);
     nextButton->setEnabled((m & 0x04));
 }
 
