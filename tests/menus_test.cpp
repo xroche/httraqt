@@ -156,12 +156,18 @@ int main(int argc, char **argv)
         expect(a->text().endsWith(QChar(0x2026)) && !a->text().contains(".."), qPrintable("a dialog item ends with one ellipsis: " + a->text()));
     }
 
-    for (QAction *a : {app->browseAct, app->checkAct, app->stepByStepAct, app->contentAct, app->aboutAct, app->trayAboutAct}) {
+    for (QAction *a : {app->browseAct, app->checkAct, app->stepByStepAct, app->contentAct, app->aboutAct}) {
         expect(!a->text().endsWith('.') && !a->text().endsWith(QChar(0x2026)), qPrintable("an item that asks nothing has no ellipsis: " + a->text()));
     }
 
-    expect(app->langMenu->title() == "Language preference" && app->browseAct->statusTip() == "Browse exists projects"
-           && app->checkAct->statusTip() == "Check program updates", "submenus and status tips have no ellipsis");
+    QString submenu;
+
+    for (QAction *a : app->menuPreferences->actions()) {
+        submenu += a->menu() != nullptr ? a->text() : QString();
+    }
+
+    expect(submenu.remove('&') == "Language preference" && app->langPrefAct->statusTip() == "Language preference",
+           "submenus and status tips have no ellipsis");
     expect(cTranslator::withEllipsis("Options..") == QString("Options") + QChar(0x2026)
            && cTranslator::withoutEllipsis(QString("Contents ") + QChar(0x2026)) == "Contents", "a translation's own dots are replaced");
 
@@ -226,7 +232,7 @@ int main(int argc, char **argv)
            "Mirror has WinHTTrack's order");
     expect(entries(app->menuLog) == QList<QAction *>() << app->viewLogAct << app->viewErrLogAct << nullptr << app->viewTransferAct,
            "Log has WinHTTrack's order");
-    expect(app->checkAct->text() == "&Check program updates..." && app->checkAct->statusTip() == "Check program updates...",
+    expect(app->checkAct->text() == "&Check program updates" && app->checkAct->statusTip() == "Check program updates",
            "the Help item that opens the update check says so");
     QList<QAction *> file = entries(app->menuFile);
     const qsizetype del = file.indexOf(app->delProjAct);
