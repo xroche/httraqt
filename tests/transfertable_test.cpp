@@ -4,6 +4,8 @@
 // A screen reader reads every cell of a transfer row, the Skip button names its file, the bar draws its state, and the columns fit the table.
 
 #include <cstdio>
+#include <cstring>
+#include <new>
 #include <QAccessible>
 #include <QAction>
 #include <QActionGroup>
@@ -95,6 +97,15 @@ int main(int argc, char **argv)
 {
     QStandardPaths::setTestModeEnabled(true); // a run outside ctest must not touch the real settings
     QApplication qapp(argc, argv);
+    {
+        // A new row must not keep leftover memory: a non-zero actived hid a Skip button on Debian's -O2 build.
+        alignas(t_StatsBuffer) unsigned char raw[sizeof(t_StatsBuffer)];
+        memset(raw, 0xff, sizeof raw);
+        t_StatsBuffer *row = new (raw) t_StatsBuffer;
+        expect(row->actived == 0 && row->slot == -1, "a new transfer row starts inactive", QString::number(row->actived));
+        row->~t_StatsBuffer();
+    }
+
     HTTraQt app(0, Qt::Window);
     ProgressTab *progress = static_cast<ProgressTab *>(app.widgets[4]);
     QTableWidget *sheet = progress->progressSheet;

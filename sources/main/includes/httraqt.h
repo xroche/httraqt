@@ -140,14 +140,14 @@ typedef struct {
     QString name;
     QString file;
     QString strStatus;
-    int slot;           // slot and id: cancel key for httrack master
-    unsigned int id;
+    int slot = -1;      // slot and id: cancel key for httrack master
+    unsigned int id = 0;
     QString url_adr;
     QString url_fil;
-    qint64 size;
-    qint64 sizeTotal;   // -1: busy bar (receiving, length unknown); 0: nothing to show
-    int offset;
-    int actived;    // pour disabled
+    qint64 size = 0;
+    qint64 sizeTotal = 0; // -1: busy bar (receiving, length unknown); 0: nothing to show
+    int offset = 0;
+    int actived = 0;    // the Skip button state the refresh last set
     QString details; // the text of the transfer details window
 } t_StatsBuffer;
 
