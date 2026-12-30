@@ -14,6 +14,8 @@
 #ifdef Q_OS_LINUX
 #include <sched.h>
 #include <sys/mount.h>
+#include <sys/stat.h>
+#include <sys/syscall.h>
 #include <sys/wait.h>
 #include <unistd.h>
 #endif
@@ -43,7 +45,7 @@ static QString swapAt;
 static QString swapTo;
 static bool swapped = false;
 
-static void swapForLink(const QString &path, MountId *)
+static void swapForLink(const QString &path)
 {
     if (path == swapAt && !swapped) {
         swapped = QDir(path).removeRecursively() && QFile::link(swapTo, path);
@@ -51,7 +53,7 @@ static void swapForLink(const QString &path, MountId *)
 }
 
 // Puts the real folder swapTo where swapAt was.
-static void swapForFolder(const QString &path, MountId *)
+static void swapForFolder(const QString &path)
 {
     if (path == swapAt && !swapped) {
         swapped = QDir().rename(path, path + ".away") && QDir().rename(swapTo, path);
@@ -59,7 +61,7 @@ static void swapForFolder(const QString &path, MountId *)
 }
 
 // Swaps swapAt for a link once its content is being removed.
-static void swapAncestor(const QString &path, MountId *)
+static void swapAncestor(const QString &path)
 {
     if (path == swapAt + "/x" && !swapped) {
         swapped = QDir().rename(swapAt, swapAt + ".away") && QFile::link(swapTo, swapAt);
@@ -67,7 +69,7 @@ static void swapAncestor(const QString &path, MountId *)
 }
 
 // Moves swapAt away and leaves a link to it, so only the link's own inode differs.
-static void swapForSelfLink(const QString &path, MountId *)
+static void swapForSelfLink(const QString &path)
 {
     if (path == swapAt && !swapped) {
         swapped = QDir().rename(path, path + ".away") && QFile::link(path + ".away", path);
@@ -75,7 +77,7 @@ static void swapForSelfLink(const QString &path, MountId *)
 }
 
 // Whichever of swapAt and swapTo comes first removes the other.
-static void removeSibling(const QString &path, MountId *)
+static void removeSibling(const QString &path)
 {
     if ((path == swapAt || path == swapTo) && !swapped) {
         swapped = QFile::remove(path == swapAt ? swapTo : swapAt);
@@ -90,7 +92,7 @@ static void otherMount(const QString &path, MountId *mount)
     }
 }
 
-static bool runHooked(void (*hook)(const QString &, MountId *), const ProjectRef &project, QString *failed)
+static bool runHooked(void (*hook)(const QString &), const ProjectRef &project, QString *failed)
 {
     swapped = false;
     failed->clear();
@@ -108,23 +110,53 @@ static bool writeText(const char *path, const QByteArray &text)
     return f.open(QIODevice::WriteOnly) && f.write(text) == text.size();
 }
 
+static QByteArray bindSource;
+static QByteArray bindTarget;
+static bool bound = false;
+static bool unmounted = false;
+
+static void bindMount(const QString &)
+{
+    bound = mount(bindSource.constData(), bindTarget.constData(), nullptr, MS_BIND, nullptr) == 0;
+}
+
+// Mounts the folder again, after a statx by name saw it unmounted.
+static void remount(const QString &path)
+{
+    if (unmounted && QFile::encodeName(path) == bindTarget) {
+        bindMount(path);
+    }
+}
+
+// Unmounts the folder whenever the delete reads its mount by name, so only a read on the opened folder sees the mount.
+extern "C" int statx(int dirFd, const char *name, int flags, unsigned int mask, struct statx *stx)
+{
+    if (removeStepHook == remount && *name != '\0' && bindTarget.endsWith(QByteArray("/").append(name))) {
+        unmounted = umount2(bindTarget.constData(), MNT_DETACH) == 0;
+    }
+
+    return static_cast<int>(syscall(SYS_statx, dirFd, name, flags, mask, stx));
+}
+
 // Runs in a child: 0 if the delete stopped at the bind mount, 1 if not, 2 if this system refuses the mount.
-static int deleteOverBindMount(const ProjectRef &project, const QString &outside)
+static int deleteOverBindMount(const ProjectRef &project, const QString &outside, bool race)
 {
     const QByteArray uid = QByteArray::number(getuid());
     const QByteArray gid = QByteArray::number(getgid());
-
     const bool mapped = unshare(CLONE_NEWUSER | CLONE_NEWNS) == 0 && writeText("/proc/self/setgroups", "deny")
                         && writeText("/proc/self/uid_map", "0 " + uid + " 1") && writeText("/proc/self/gid_map", "0 " + gid + " 1");
-    const QByteArray source = QFile::encodeName(outside);
-    const QByteArray target = QFile::encodeName(project.dir() + "/m");
+    bindSource = QFile::encodeName(outside);
+    bindTarget = QFile::encodeName(project.dir() + "/m");
 
-    if (!mapped || mount(source.constData(), target.constData(), nullptr, MS_BIND, nullptr) != 0) {
+    if (!mapped) {
         return 2;
     }
 
+    bindMount(QString());
+    removeStepHook = race ? remount : nullptr;
     QString failed;
-    return !removeProject(project, &failed) && failed == project.dir() + "/m" ? 0 : 1;
+    const bool removed = removeProject(project, &failed);
+    return !bound ? 2 : !removed && failed == project.dir() + "/m" ? 0 : 1;
 }
 #endif
 
@@ -399,7 +431,10 @@ int main()
     const ProjectRef mounted{base, "mounted"};
     expect(QDir().mkpath(mounted.dir() + "/hts-cache") && QDir().mkpath(mounted.dir() + "/m") && touch(mounted.dir() + "/m/f"), "mounted project");
     swapAt = mounted.dir() + "/m";
-    expect(!runHooked(otherMount, mounted, &failed) && failed == swapAt && QFile::exists(swapAt + "/f"), "the mount is kept");
+    mountIdHook = otherMount;
+    failed.clear();
+    expect(!removeProject(mounted, &failed) && failed == swapAt && QFile::exists(swapAt + "/f"), "the mount is kept");
+    mountIdHook = nullptr;
 
     // An unreadable empty folder goes, an unreadable full one stops the delete.
     const ProjectRef closed{base, "closed"};
@@ -437,22 +472,28 @@ int main()
 
 #ifdef Q_OS_LINUX
     // A bind mount keeps the file system's device, so only a real mount shows that it is not entered.
-    const ProjectRef bound{base, "bound"};
-    expect(QDir().mkpath(bound.dir() + "/hts-cache") && QDir().mkpath(bound.dir() + "/m") && QDir().mkpath(base + "/bindsrc"), "bound");
-    expect(touch(base + "/bindsrc/f"), "bind source file");
-    const pid_t child = fork();
+    const bool raceModes[] = {false, true};
 
-    if (child == 0) {
-        _exit(deleteOverBindMount(bound, base + "/bindsrc"));
-    }
+    for (const bool race : raceModes) {
+        const ProjectRef bindProject{base, race ? "boundrace" : "bound"};
+        const QString source = bindProject.dir() + "src";
+        expect(QDir().mkpath(bindProject.dir() + "/hts-cache") && QDir().mkpath(bindProject.dir() + "/m") && QDir().mkpath(source), "bound");
+        expect(touch(source + "/f"), "bind source file");
+        const pid_t child = fork();
 
-    int status = 0;
-    expect(child > 0 && waitpid(child, &status, 0) == child && WIFEXITED(status), "bind mount child");
+        if (child == 0) {
+            _exit(deleteOverBindMount(bindProject, source, race));
+        }
 
-    if (WEXITSTATUS(status) == 2) {
-        printf("SKIP: this system refuses an unprivileged bind mount\n");
-    } else {
-        expect(WEXITSTATUS(status) == 0 && QFile::exists(base + "/bindsrc/f"), "a bind mount inside the project is never entered");
+        int status = 0;
+        expect(child > 0 && waitpid(child, &status, 0) == child && WIFEXITED(status), "bind mount child");
+
+        if (WEXITSTATUS(status) == 2) {
+            printf("SKIP: this system refuses an unprivileged bind mount\n");
+        } else {
+            expect(WEXITSTATUS(status) == 0 && QFile::exists(source + "/f"), race ? "a mount is read from the opened folder, not by name"
+                   : "a bind mount inside the project is never entered");
+        }
     }
 
 #endif

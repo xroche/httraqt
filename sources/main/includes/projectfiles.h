@@ -115,8 +115,11 @@ bool removeProject(const ProjectRef &project, QString *failed);
 /// MountId names the mounted file system of an entry: the Linux mount id, else st_dev.
 using MountId = quint64;
 
-/// Tests set this seam. It gets each entry's path after its lstat and before its removal, and may change its @p mount.
-extern void (*removeStepHook)(const QString &path, MountId *mount);
+/// Tests set this seam. It gets each entry's path after its lstat and before its removal.
+extern void (*removeStepHook)(const QString &path);
+
+/// Tests set this seam. It gets each opened folder's path and may change the @p mount read from it.
+extern void (*mountIdHook)(const QString &path, MountId *mount);
 #endif
 
 /// Declares --help, --version and the optional project path on @p parser.
