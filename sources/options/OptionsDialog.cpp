@@ -86,7 +86,7 @@ class PageList : public QListWidget
     public:
         PageList(bool &keyedFlag, QWidget *parent) : QListWidget(parent), keyed(keyedFlag) {}
 
-        // As wide as the longest page name, and as tall as all the names.
+        // Fits the longest name and every row.
         QSize sizeHint() const override
         {
             int height = 2 * frameWidth();
@@ -98,7 +98,7 @@ class PageList : public QListWidget
             return QSize(sizeHintForColumn(0) + 2 * frameWidth(), height);
         }
 
-        // Pages too wide for the screen shorten the names rather than scroll, as the tabs did.
+        // On a narrow screen, shorten the names rather than scroll.
         QSize minimumSizeHint() const override
         {
             return QSize(4 * fontMetrics().averageCharWidth() + 2 * frameWidth(), sizeHint().height());
@@ -135,7 +135,7 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WindowFlags fl)
 
     this->mainWindow = static_cast<HTTraQt*>(parent);
     pagesScroll = wrapInScrollArea(widgetOptions);
-    pagesScroll->setFocusPolicy(Qt::NoFocus); // Tab goes from the tabs straight into the page
+    pagesScroll->setFocusPolicy(Qt::NoFocus); // Tab skips the scroll area
 
     _tabTextInfos.clear();
 
@@ -297,12 +297,12 @@ void OptionsDialog::fitPages()
 {
     fitScrollArea(pagesScroll);
 
-    if (openHeightSet) {
+    if (openSizeSet) {
         return;
     }
 
     // Open as wide as the widest page and as tall as the tallest, so the size stays the same from page to page.
-    openHeightSet = true;
+    openSizeSet = true;
     QTimer::singleShot(0, this, [this]() {
         if (!isVisible()) {
             return;
@@ -657,7 +657,7 @@ void OptionsDialog::switchPages(int n)
 
     // As in WinHTTrack, the Scan Rules page cannot be left while it holds rules the mirror would refuse.
     if (shownPage >= 0 && pages[shownPage] == pRulez && pages[n] != pRulez && liveRulesRefused()) {
-        // liveRulesRefused() selected the page again, but a mouse click selects its row once this returns.
+        // A mouse click selects its row after this returns, so reselect later.
         QTimer::singleShot(0, pageList, [this] {
             pageList->setCurrentRow(shownPage);
         });

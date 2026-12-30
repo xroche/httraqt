@@ -116,7 +116,7 @@ class OptionsDialog: public QDialog, public Ui::OptionsDialog, public cTranslato
 
     private:
         void fitPages();
-        // Focuses the first enabled field of @p page in Tab order, or the selected tab when there is none.
+        // Focuses the first enabled field of @p page in Tab order, or the page list when there is none.
         void focusFirstField(QWidget *page);
         // Greys every input a running mirror does not receive.
         void greyNonLivePages();
@@ -147,7 +147,7 @@ class OptionsDialog: public QDialog, public Ui::OptionsDialog, public cTranslato
         // max OPTION_SITES
         std::array<QWidget *, OPTION_SITES> pages;
         QScrollArea*    pagesScroll;
-        bool            openHeightSet = false;
+        bool            openSizeSet = false;
         static int      headers[OPTION_SITES];
         // Is the page list handling a key? Then a page switch keeps the focus on the list.
         bool            pageListKey = false;

@@ -55,7 +55,7 @@ static void open(OptionsDialog &d)
 }
 
 // Clicks page @p n in the page list, as a mouse does.
-static void clickTab(OptionsDialog &d, int n)
+static void clickPage(OptionsDialog &d, int n)
 {
     QListWidget *list = d.findChild<QListWidget *>("pageList");
     QTest::mouseClick(list->viewport(), Qt::LeftButton, Qt::NoModifier, list->visualItemRect(list->item(n)).center());
@@ -77,7 +77,7 @@ static QStringList buttonsInView(OptionsDialog &d)
     return names;
 }
 
-// Does the dialog open with the first field focused, and does each tab click focus its page's first field?
+// Does the dialog open with the first field focused, and does each page click focus its page's first field?
 static void firstField(HTTraQt *app)
 {
     app->initOptions();
@@ -86,7 +86,7 @@ static void firstField(HTTraQt *app)
     expect(focusName() == "editProxy", "the dialog opens in the proxy address", focusName());
 
     for (int n : {2, 0, 3, 1, 4, 5, 6, 7, 8, 9, 10, 3}) {
-        clickTab(d, n);
+        clickPage(d, n);
         QApplication::processEvents();
         expect(d.findChild<QListWidget *>("pageList")->currentRow() == n, QString("the click selects tab %1").arg(n));
         expect(focusName() == firstFields[n], QString("a click on tab %1 focuses %2").arg(n).arg(firstFields[n]), focusName());
@@ -95,20 +95,20 @@ static void firstField(HTTraQt *app)
     // A click on a page name, made while the list has the focus, still focuses the page.
     QListWidget *list = d.findChild<QListWidget *>("pageList");
     list->setFocus(Qt::TabFocusReason);
-    clickTab(d, 2);
+    clickPage(d, 2);
     expect(focusName() == "comboMaxDep", "a click from the focused page list focuses the page's first field", focusName());
 
     // Arrow keys on the list keep the focus there, so the next arrow moves on.
-    clickTab(d, 1);
+    clickPage(d, 1);
     list->setFocus(Qt::TabFocusReason);
     QTest::keyClick(list, Qt::Key_Down);
     expect(list->currentRow() == 2 && QApplication::focusWidget() == list,
            "Down on the page list selects the next page and keeps the focus on the list", focusName());
-    clickTab(d, 3);
+    clickPage(d, 3);
     expect(focusName() == "labelConn", "a click after an arrow key still focuses the page's first field", focusName());
 }
 
-// Does Tab go through each page in the order the fields show, then the buttons and the tabs, and skip the scroll area?
+// Does Tab go through each page in the order the fields show, then the buttons and the page list, and skip the scroll area?
 static void tabOrder(HTTraQt *app)
 {
     const QMap<int, QStringList> want = {
@@ -176,7 +176,7 @@ static void pageKeys(HTTraQt *app)
     app->initOptions();
     OptionsDialog d(app);
     open(d);
-    QListWidget *tabs = d.findChild<QListWidget *>("pageList");
+    QListWidget *list = d.findChild<QListWidget *>("pageList");
     const struct {
         int key;
         Qt::KeyboardModifiers mods;
@@ -199,8 +199,8 @@ static void pageKeys(HTTraQt *app)
         }
 
         QTest::keyClick(QApplication::focusWidget(), Qt::Key(s.key), s.mods);
-        expect(tabs->currentRow() == s.page && focusName() == firstFields[s.page], QString("%1 shows page %2 with its first field focused").arg(s.name).arg(s.page),
-               QString::number(tabs->currentRow()) + " " + focusName());
+        expect(list->currentRow() == s.page && focusName() == firstFields[s.page], QString("%1 shows page %2 with its first field focused").arg(s.name).arg(s.page),
+               QString::number(list->currentRow()) + " " + focusName());
     }
 }
 
@@ -301,7 +301,7 @@ static void enterOnButton(HTTraQt *app)
     expect(!d.isVisible() && d.result() == QDialog::Rejected, "Enter on Cancel cancels");
 }
 
-// During a mirror, does a page with no live field focus its tab, and do clicks and page keys still reach later fields?
+// During a mirror, does a page with no live field focus the page list, and do clicks and page keys still reach later fields?
 static void mirrorFocus(HTTraQt *app)
 {
     app->global_opt = hts_create_opt(); // as during a mirror
@@ -310,13 +310,13 @@ static void mirrorFocus(HTTraQt *app)
         OptionsDialog d(app);
         open(d);
         expect(focusName() == "pageList", "a greyed proxy page leaves the focus on the page list", focusName());
-        clickTab(d, 3);
+        clickPage(d, 3);
         expect(focusName() == "labelConn", "a click on the Flow tab focuses its first live field", focusName());
-        clickTab(d, 6);
+        clickPage(d, 6);
         expect(focusName() == "pageList", "a greyed Spider page leaves the focus on the page list", focusName());
         QTest::keyClick(d.windowHandle(), Qt::Key_PageUp, Qt::ControlModifier);
         expect(focusName() == "label1034", "Ctrl+PgUp from the page list focuses the Build page's first live field", focusName());
-        clickTab(d, 7);
+        clickPage(d, 7);
         expect(focusName() == "pageList", "a greyed MIME page leaves the focus on the page list", focusName());
     }
     hts_free_opt(app->global_opt);

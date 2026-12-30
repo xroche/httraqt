@@ -1,7 +1,7 @@
 # Documentation screenshots
 
 `httraqt-shots` is the app with `shoot.cpp` in place of `main()`. It walks the
-wizard on a demo site, opens each options tab, and saves one PNG per screen.
+wizard on a demo site, opens each options page, and saves one PNG per screen.
 The names follow the other GUI sets, so the engine's `tools/doc-images.py` in
 xroche/httrack can map them to `html/img/guide-qt-*.png` once it has a `qt`
 column.
@@ -40,6 +40,6 @@ the sizes, so publish only the CI set.
   that waits over 2 minutes, or on a failed mirror.
 - The progress shot is taken 5 seconds into the crawl. `serve.py` takes 1 second
   per page, so the crawl lasts longer than that.
-- `optionTabs` in `shoot.cpp` lists the options tabs by their English names, and
-  the walk fails when the dialog's tabs differ. A new tab also needs a row in
+- `optionTabs` in `shoot.cpp` lists the options pages by their English names, and
+  the walk fails when the dialog's pages differ. A new page also needs a row in
   `SCREENS` in `doc-images.py`.

@@ -557,7 +557,7 @@ int main(int argc, char *argv[])
     checkModal("messagebox");
     MessageBox::exec(app, "Title", "Some text", QMessageBox::Question);
 
-    // At a common desktop size nothing scrolls, and the options keep one size from tab to tab.
+    // At a common desktop size nothing scrolls, and the options keep one size from page to page.
     setPointSize(9);
 
     for (int i = 0; i < 6; i++) {
@@ -617,9 +617,7 @@ int main(int argc, char *argv[])
             expect(dialog.size() == start, where + " size", sizeText(dialog.size()) + " != " + sizeText(start));
 
             // The page, not the buttons, takes the spare height.
-            for (QWidget *w : {static_cast<QWidget *>(dialog.buttonOk)}) {
-                expect(w->height() <= w->sizeHint().height(), where + "/" + w->objectName() + " grows", sizeText(w->size()));
-            }
+            expect(dialog.buttonOk->height() <= dialog.buttonOk->sizeHint().height(), where + "/buttonOk grows", sizeText(dialog.buttonOk->size()));
         }
     }
 

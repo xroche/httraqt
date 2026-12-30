@@ -122,7 +122,7 @@ void addDialogShot(const char *cls, const QString &stem)
 
 void buildWalk()
 {
-    // OptionsDialog tabs in order. A file's number is not its tab position.
+    // OptionsDialog pages in order. A file's number is not its page position.
     static const struct {
         int name;
         const char *stem;

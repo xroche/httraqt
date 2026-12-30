@@ -1723,7 +1723,7 @@ static void mimePresets(HTTraQt *app)
     expect(cOptions::prOptions["MIMEDefsExt1"].toString().isEmpty() && cOptions::prOptions["MIMEDefsMime1"].toString().isEmpty(), "empty row stays empty");
 }
 
-// Each tab needs its own guide section for Help.
+// Each page needs its own guide section for Help.
 static void helpTopicPerTab()
 {
     for (int tab = 0; tab < OPTION_SITES; ++tab) {
@@ -1740,11 +1740,11 @@ static void clickPage(QListWidget *list, int n)
     QCoreApplication::processEvents();
 }
 
-// Do the tabs follow WinHTTrack's order, each with its own page and guide section, opening on Proxy?
+// Do the pages follow WinHTTrack's order, each with its own page and guide section, opening on Proxy?
 static void tabOrder(HTTraQt *app)
 {
     OptionsDialog d(app);
-    QListWidget *tabs = d.findChild<QListWidget *>("pageList");
+    QListWidget *list = d.findChild<QListWidget *>("pageList");
     const struct {
         int header;
         const char *form, *topic;
@@ -1754,12 +1754,12 @@ static void tabOrder(HTTraQt *app)
         {_LOGINDEX, "logForm", "opt-log-index-cache"}, {_EXPERTS, "expertsForm", "opt-experts-only"}
     };
     static_assert(std::size(want) == OPTION_SITES, "one entry per tab");
-    expect(tabs->currentRow() == 0, "the dialog opens on the first tab");
+    expect(list->currentRow() == 0, "the dialog opens on the first page");
 
     for (int i = 0; i < OPTION_SITES; i++) {
-        tabs->setCurrentRow(i);
-        expect(tabs->item(i)->text() == cTranslator::translate(want[i].header) && d.findChild<QWidget *>(want[i].form)->isVisibleTo(&d)
-               && optionsHelpTopic(i) == want[i].topic, QString("tab %1 is %2").arg(i).arg(want[i].form), tabs->item(i)->text());
+        list->setCurrentRow(i);
+        expect(list->item(i)->text() == cTranslator::translate(want[i].header) && d.findChild<QWidget *>(want[i].form)->isVisibleTo(&d)
+               && optionsHelpTopic(i) == want[i].topic, QString("page %1 is %2").arg(i).arg(want[i].form), list->item(i)->text());
     }
 }
 
@@ -2475,24 +2475,24 @@ int main(int argc, char *argv[])
     }
     {
         OptionsDialog d(app);
-        QListWidget *tabs = d.findChild<QListWidget *>("pageList");
+        QListWidget *list = d.findChild<QListWidget *>("pageList");
         d.show();
-        tabs->setCurrentRow(1);
+        list->setCurrentRow(1);
         QTextEdit *box = d.findChild<QTextEdit *>("scanList");
         box->setPlainText("+*.png\n\"+*.jpg\"");
-        clickPage(tabs, 2); // Limits
-        expect(tabs->currentRow() == 1 && tabs->selectedItems() == QList<QListWidgetItem *> {tabs->item(1)} && d.findChild<QWidget *>("rulezForm")->isVisible(),
-               "the Scan Rules page cannot be left over a rule the mirror refuses, and stays the selected name", QString::number(tabs->currentRow()));
+        clickPage(list, 2); // Limits
+        expect(list->currentRow() == 1 && list->selectedItems() == QList<QListWidgetItem *> {list->item(1)} && d.findChild<QWidget *>("rulezForm")->isVisible(),
+               "the Scan Rules page cannot be left over a rule the mirror refuses, and stays the selected name", QString::number(list->currentRow()));
         expect(d.findChild<QLabel *>("labelExt")->text() == cTranslator::translate(_LIVE_RULES_BAD) + "\n\"+*.jpg\"", "leaving the page names the refused rule");
         box->setPlainText("+*.png");
-        clickPage(tabs, 2);
-        tabs->setCurrentRow(1);
+        clickPage(list, 2);
+        list->setCurrentRow(1);
         expect(d.findChild<QLabel *>("labelExt")->text() == cTranslator::translate(_LIVE_RULES), "fixed rules bring the usual live tip back");
         box->setPlainText("+*.png\n\"+*.jpg\"");
         box->setFocus();
-        tabs->setCurrentRow(9); // a page chosen by code
-        expect(tabs->currentRow() == 1 && d.focusWidget() == box, "a page chosen by code cannot take the page either, and the box keeps the focus",
-               QString::number(tabs->currentRow()));
+        list->setCurrentRow(9); // a page chosen by code
+        expect(list->currentRow() == 1 && d.focusWidget() == box, "a page chosen by code cannot take the page either, and the box keeps the focus",
+               QString::number(list->currentRow()));
         QStringList boxes;
         QTimer closer;
         QObject::connect(&closer, &QTimer::timeout, &closer, [&boxes] {
@@ -2504,22 +2504,22 @@ int main(int argc, char *argv[])
         closer.start(20);
         d.findChild<QLineEdit *>("editPause")->setText("99999999999999999999"); // too large in any build
         d.findChild<QPushButton *>("pushDefault")->click();
-        expect(boxes.isEmpty() && tabs->currentRow() == 1, "a bad number elsewhere does not pull the page off a refused rule", boxes.join(" | "));
+        expect(boxes.isEmpty() && list->currentRow() == 1, "a bad number elsewhere does not pull the page off a refused rule", boxes.join(" | "));
         d.findChild<QLineEdit *>("editPause")->clear();
         box->setPlainText("+*.png");
-        clickPage(tabs, 2);
-        expect(tabs->currentRow() == 2, "the page can be left once the rules are fixed", QString::number(tabs->currentRow()));
+        clickPage(list, 2);
+        expect(list->currentRow() == 2, "the page can be left once the rules are fixed", QString::number(list->currentRow()));
     }
     {
         OptionsDialog d(app);
-        QListWidget *tabs = d.findChild<QListWidget *>("pageList");
-        tabs->setCurrentRow(1);
+        QListWidget *list = d.findChild<QListWidget *>("pageList");
+        list->setCurrentRow(1);
         d.findChild<QTextEdit *>("scanList")->setPlainText("+*.png\n\"+*.jpg\"");
         httrackp *running = app->global_opt;
         app->global_opt = NULL; // the mirror ended
-        tabs->setCurrentRow(2);
+        list->setCurrentRow(2);
         app->global_opt = running;
-        expect(tabs->currentRow() == 2, "once the mirror ends, the page can be left", QString::number(tabs->currentRow()));
+        expect(list->currentRow() == 2, "once the mirror ends, the page can be left", QString::number(list->currentRow()));
     }
     hts_free_opt(app->global_opt);
     mirrorEndsUnderWarning(app);
