@@ -23,9 +23,9 @@
 #include "../main/includes/httraqt.h"
 #include "../main/includes/proxyfield.h"
 #include "../main/includes/systemproxy.h"
-#include <QAction>
 #include <QRegularExpressionValidator>
 #include <QStyle>
+#include <QToolButton>
 
 optionsProxy::optionsProxy(QWidget* parent, Qt::WindowFlags fl)
     : OptionsPage(parent, fl), Ui::proxyForm()
@@ -62,16 +62,20 @@ optionsProxy::optionsProxy(QWidget* parent, Qt::WindowFlags fl)
 
 void optionsProxy::offerSystemProxy(const SystemProxy &sys)
 {
+    // As in WinHTTrack, the system proxy is offered, never filled in by itself.
+    QToolButton *offer = proxyForm::systemProxyButton;
+    offer->setVisible(!sys.isEmpty());
+
     if (sys.isEmpty()) {
         return;
     }
 
-    // As in WinHTTrack, the system proxy is offered, never filled in by itself.
-    QAction *act = proxyForm::editProxy->addAction(style()->standardIcon(QStyle::SP_ArrowDown), QLineEdit::TrailingPosition);
-    act->setObjectName("systemProxyAct");
     const ProxyParts p = splitProxy(sys.proxy);
-    act->setToolTip(dialog->translate(_SYSTEM_PROXY).arg(sys.port.isEmpty() ? p.host : p.host + ":" + sys.port));
-    connect(act, &QAction::triggered, this, [this, p, sys] {
+    offer->setIcon(style()->standardIcon(QStyle::SP_ArrowBack));
+    offer->setMinimumSize(24, 24);
+    offer->setToolTip(dialog->translate(_SYSTEM_PROXY).arg(sys.port.isEmpty() ? p.host : p.host + ":" + sys.port));
+    offer->setAccessibleName(offer->toolTip());
+    connect(offer, &QToolButton::clicked, this, [this, p, sys] {
         proxyForm::editLogin->setText(p.login);
         proxyForm::editPass->setText(p.pass);
         maskIfLogin(p);

@@ -43,19 +43,6 @@
      </item>
      <item row="1" column="0">
       <layout class="QGridLayout" name="gridLayout_2">
-       <item row="0" column="3">
-        <spacer name="horizontalSpacer_4">
-         <property name="orientation">
-          <enum>Qt::Horizontal</enum>
-         </property>
-         <property name="sizeHint" stdset="0">
-          <size>
-           <width>40</width>
-           <height>20</height>
-          </size>
-         </property>
-        </spacer>
-       </item>
        <item row="1" column="2">
         <spacer name="horizontalSpacer_3">
          <property name="orientation">
@@ -71,6 +58,9 @@
        </item>
        <item row="0" column="1" colspan="2">
         <widget class="QLineEdit" name="editProxy"/>
+       </item>
+       <item row="0" column="3" alignment="Qt::AlignLeft">
+        <widget class="QToolButton" name="systemProxyButton"/>
        </item>
        <item row="0" column="0">
         <widget class="QLabel" name="labelProxy">
@@ -274,6 +264,7 @@
  </widget>
  <tabstops>
   <tabstop>editProxy</tabstop>
+  <tabstop>systemProxyButton</tabstop>
   <tabstop>editPort</tabstop>
   <tabstop>comboProxyType</tabstop>
   <tabstop>editLogin</tabstop>
