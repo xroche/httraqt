@@ -919,7 +919,7 @@ void HTTraQt::pauseTransfer()
 
 void HTTraQt::onStopAll()
 {
-    // Stop first, so the engine sees it before a resume below lets it fetch again.
+    // Request the stop first, because the calls below can resume the engine.
     requestStop(global_opt, soft_term_requested, termine_requested);
     pauseOptAct->setChecked(false);
     pauseHeld = false; // Stop also ends an engine pause

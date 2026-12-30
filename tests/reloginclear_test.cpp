@@ -7,8 +7,8 @@
 #include <QPointer>
 #include <QRegularExpression>
 #include <QTemporaryDir>
-#include <QWebEngineProfile>
 #include <QThread>
+#include <QWebEngineProfile>
 #include "check.h"
 #include "LinkDialog.h"
 #include "loginbundle.h"
