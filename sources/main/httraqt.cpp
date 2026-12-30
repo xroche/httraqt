@@ -18,6 +18,7 @@
  * License along with HTTraQt. If not, see  http://www.gnu.org/licenses    *
  ***************************************************************************/
 
+#include <QThread>
 #include <utility>
 #include <QSystemTrayIcon>
 #include <QApplication>
@@ -919,6 +920,8 @@ void HTTraQt::pauseTransfer()
 
 void HTTraQt::onStopAll()
 {
+    // Stop first, so the engine sees it before a resume below lets it fetch again.
+    requestStop(global_opt, soft_term_requested, termine_requested);
     pauseOptAct->setChecked(false);
     pauseHeld = false; // Stop also ends an engine pause
     abortRelogin();
@@ -927,8 +930,6 @@ void HTTraQt::onStopAll()
     for (LinkDialog *d : findChildren<LinkDialog *>()) {
         d->reject();
     }
-
-    requestStop(global_opt, soft_term_requested, termine_requested);
 }
 
 
