@@ -126,12 +126,32 @@ static void answer(QTcpSocket *s)
     } else if (path == "/missing") {
         head = "HTTP/1.1 404 Not Found\r\nContent-Type: text/html\r\n";
     } else if (path == "/opener") {
+        // The popup is on another host, and opens a popup of its own.
+        body = "<html><body><script>window.open(location.protocol + '//localhost:' + location.port + '/nest');</script></body></html>";
+    } else if (path == "/nest") {
         body = "<html><body><script>window.open('/popped');</script></body></html>";
+    } else if (path == "/signin") {
+        // The page waits for the popup's answer, as a popup sign-in does.
+        body = "<html><body><script>window.addEventListener('message', function(e) {"
+               " location = '/home?' + e.data; }); window.open('/auth', 'auth', 'width=300,height=200');</script></body></html>";
+    } else if (path == "/blanksignin") {
+        // As msal-browser does, the popup opens blank and gets its address after an await.
+        body = "<html><body><script>window.addEventListener('message', function(e) {"
+               " location = '/home?' + e.data; }); var w = window.open('about:blank', 'auth', 'width=300,height=200');"
+               " setTimeout(function() { w.location = '/auth'; }, 300);</script></body></html>";
+    } else if (path == "/auth") {
+        body = "<html><body><script>if (window.opener) { window.opener.postMessage('signed', '*'); }"
+               " window.close();</script></body></html>";
+    } else if (path == "/popnav") {
+        // The popup tries to go to the address in its query, then names the page it is on.
+        body = "<html><body><script>location = location.search.substring(1);"
+               " setTimeout(function() { document.title = 'stayed'; }, 1000);</script></body></html>";
+    } else if (path == "/navopener") {
+        body = "<html><body><script>window.open('/popnav?data:text/html,pwn');</script></body></html>";
     } else if (path == "/badopener") {
-        // A loaded data: popup replaces the page, so the last popup arrives only if it was refused.
-        // Chromium turns the javascript: popup into about:blank, which still reaches the hook.
+        // No bad popup shows a window. Chromium hands the javascript: one over as about:blank.
         body = "<html><head><title>ok</title></head><body><script>window.open('data:text/html,<title>pwn</title>');"
-               " window.open(\"javascript:document.title='pwn'\");"
+               " window.open(\"javascript:document.title='pwn'\"); window.open('about:blank');"
                " setTimeout(function() { window.open('/popped?' + document.title); }, 1000);</script></body></html>";
     } else if (path == "/storage") {
         // The title is "QUERY:empty" on a first visit, then "QUERY:set".
@@ -882,6 +902,39 @@ static void testStatusKeepsViewSize(QWidget *parent)
     api->forget("statussize", HTS_BL_PROFILE_MEMORY, 0);
 }
 
+/// Returns the views of the popup windows that W shows.
+static QList<QWebEngineView *> shownPopups(QWidget *w)
+{
+    QList<QWebEngineView *> views;
+
+    for (QWidget *p : w == nullptr ? QList<QWidget *>() : w->findChildren<QWidget *>("BrowserLoginPopup")) {
+        if (p->isVisible()) {
+            views << p->findChild<QWebEngineView *>();
+        }
+    }
+
+    return views;
+}
+
+/// Returns the view of the first popup window that W shows, or null.
+static QWebEngineView *popupView(QWidget *w)
+{
+    const QList<QWebEngineView *> views = shownPopups(w);
+    return views.isEmpty() ? nullptr : views.first();
+}
+
+/// Returns the shown popup view of W on PATH, or null.
+static QWebEngineView *popupOn(QWidget *w, const QString &path)
+{
+    for (QWebEngineView *v : shownPopups(w)) {
+        if (v != nullptr && v->url().path() == path) {
+            return v;
+        }
+    }
+
+    return nullptr;
+}
+
 static void testPopup(QWidget *parent)
 {
     Host h;
@@ -890,14 +943,79 @@ static void testPopup(QWidget *parent)
     api->open(&r, nullptr);
     QDialog *w = windowOf(parent);
     expect(w != nullptr && waitFor([&]() {
-        return w->findChild<QLineEdit *>()->text().endsWith("/popped");
-    }), "the popup loads in the login window");
-    expect(parent->findChildren<QDialog *>("BrowserLoginWindow").size() == 1, "a popup opens no second window");
-    api->close(h.id, HTS_BL_CLOSE_DISCARD);
-    expect(finishedWith(h, HTS_BL_RESULT_DISCARDED), "the popup session ends");
+        return popupOn(w, "/nest") != nullptr && popupOn(w, "/popped") != nullptr;
+    }), "the popup and its own popup load in windows of their own");
+    expect(shownPopups(w).size() == 2, qPrintable(QString("two popup windows show, got %1").arg(shownPopups(w).size())));
+    expect(w != nullptr && !w->findChild<QLineEdit *>()->text().endsWith("/popped"), "the login page stays in place");
+    expect(parent->findChildren<QDialog *>("BrowserLoginWindow").size() == 1, "a popup opens no second login window");
+    // Clear deletes the profile's pages, so it must take the popup's page too.
+    button(w, "Clear login")->click();
+    expect(waitFor([&]() {
+        return w->findChildren<QWidget *>("BrowserLoginPopup").isEmpty();
+    }, 10000), "Clear closes the popup window");
+    expect(waitFor([&]() {
+        QWebEngineView *n = popupOn(w, "/nest");
+        return w->findChild<QLineEdit *>()->text().endsWith("/opener") && n != nullptr && !n->page()->isLoading()
+               && popupOn(w, "/popped") != nullptr;
+    }), "the reloaded login page opens its popup again");
+    api->close(h.id, HTS_BL_CLOSE_HARVEST);
+    expect(finishedWith(h, HTS_BL_RESULT_DONE_HOST), "the popup session ends");
+    const QString other = QString(base).replace("127.0.0.1", "localhost");
+    expect(h.events.contains("page:" + other),
+           qPrintable("the popup's host is reported, got " + h.events.filter("page:").join(',')));
+    expect(parent->findChildren<QWidget *>("BrowserLoginPopup").isEmpty(), "the popup window ends with the session");
 }
 
-/// A popup to anything but a web page leaves the login page in place.
+/// A sign-in popup from PATH answers its opener through window.opener, then closes itself.
+static void testPopupSignIn(QWidget *parent, const char *path)
+{
+    Host h;
+    h.parent = parent;
+    hts_browser_login_request r = request(&h, "popsign", path);
+    api->open(&r, nullptr);
+    QDialog *w = windowOf(parent);
+    QPointer<QWidget> popup;
+    bool seen = false;
+    expect(w != nullptr && waitFor([&]() {
+        const QList<QWidget *> all = w->findChildren<QWidget *>("BrowserLoginPopup");
+
+        if (!seen && !all.isEmpty() && all.first()->isVisible()) {
+            popup = all.first();
+            seen = true;
+        }
+
+        return w->findChild<QLineEdit *>()->text().endsWith("/home?signed");
+    }), "the opener gets the popup's answer");
+    expect(waitFor([&]() {
+        return popup.isNull() && w->findChildren<QWidget *>("BrowserLoginPopup").isEmpty();
+    }, 10000), "window.close() closes the popup");
+    expect(seen, qPrintable(QString("control: the sign-in page opened a popup window, from ") + path));
+    api->close(h.id, HTS_BL_CLOSE_DISCARD);
+    expect(finishedWith(h, HTS_BL_RESULT_DISCARDED), "the sign-in session ends");
+    api->forget("popsign", HTS_BL_PROFILE_MEMORY, 0);
+}
+
+/// A popup cannot later navigate away from web pages. This checks that Chromium itself refuses it.
+static void testPopupStaysOnWeb(QWidget *parent)
+{
+    Host h;
+    h.parent = parent;
+    hts_browser_login_request r = request(&h, "popnav", "/navopener");
+    api->open(&r, nullptr);
+    QDialog *w = windowOf(parent);
+    expect(w != nullptr && waitFor([&]() {
+        QWebEngineView *v = popupView(w);
+        return v != nullptr && v->title() == "stayed";
+    }), "control: the popup page runs");
+    QWebEngineView *v = popupView(w);
+    expect(v != nullptr && v->url().path() == "/popnav",
+           qPrintable("the popup stays on its web page, got " + (v != nullptr ? v->url().toString() : QString())));
+    api->close(h.id, HTS_BL_CLOSE_DISCARD);
+    expect(finishedWith(h, HTS_BL_RESULT_DISCARDED), "the popnav session ends");
+    api->forget("popnav", HTS_BL_PROFILE_MEMORY, 0);
+}
+
+/// A popup to anything but a web page shows no window.
 static void testBadPopup(QWidget *parent)
 {
     Host h;
@@ -905,13 +1023,25 @@ static void testBadPopup(QWidget *parent)
     hts_browser_login_request r = request(&h, "badpopup", "/badopener");
     api->open(&r, nullptr);
     QDialog *w = windowOf(parent);
-    QLineEdit *address = w != nullptr ? w->findChild<QLineEdit *>() : nullptr;
     // The page title rides in the last popup's query, so "ok" means the javascript: popup ran nothing.
-    expect(address != nullptr && waitFor([&]() {
-        return address->text().contains("/popped?");
-    }), "control: a web popup still loads after the refused ones");
-    expect(address != nullptr && address->text().endsWith("/popped?ok"),
-           qPrintable("a javascript: popup runs nothing in the login page, got " + (address ? address->text() : QString())));
+    expect(w != nullptr && waitFor([&]() {
+        QWebEngineView *v = popupView(w);
+        return v != nullptr && v->url().path() == "/popped";
+    }), "control: a web popup still opens after the refused ones");
+    QWebEngineView *v = popupView(w);
+    expect(v != nullptr && v->url().query() == "ok",
+           qPrintable("a javascript: popup runs nothing in the login page, got " + (v != nullptr ? v->url().toString() : QString())));
+    const QList<QWidget *> all = w != nullptr ? w->findChildren<QWidget *>("BrowserLoginPopup") : QList<QWidget *>();
+    const qsizetype shown = shownPopups(w).size();
+    expect(shown == 1, qPrintable(QString("only the web popup shows a window, got %1").arg(shown)));
+    expect(all.size() > shown, "control: a refused popup exists but stays hidden");
+
+    for (QWidget *p : all) {
+        QWebEngineView *pv = p->findChild<QWebEngineView *>();
+        const QUrl u = pv != nullptr ? pv->url() : QUrl();
+        expect(u.isEmpty() || u.toString() == "about:blank" || u.scheme() == "http",
+               qPrintable("a popup holds only a web or blank page, got " + u.toString()));
+    }
 
     api->close(h.id, HTS_BL_CLOSE_DISCARD);
     expect(finishedWith(h, HTS_BL_RESULT_DISCARDED), "the bad popup session ends");
@@ -3014,6 +3144,9 @@ int main(int argc, char **argv)
     testViewSizeAndCloseMode(parent);
     testStatusKeepsViewSize(parent);
     testPopup(parent);
+    testPopupSignIn(parent, "/signin");
+    testPopupSignIn(parent, "/blanksignin");
+    testPopupStaysOnWeb(parent);
     testBadPopup(parent);
     testClear(parent);
     testForget(parent);
