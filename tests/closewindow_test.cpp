@@ -60,7 +60,7 @@ QMessageBox *question()
 {
     QMessageBox *q = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
 
-    if (q != nullptr && escape && q->text() != cTranslator::translate(_STOPPROG)) {
+    if (q != nullptr && escape && q->text() != cTranslator::translate(_STOP_MIRROR)) {
         fail("the stop did not ask to stop the mirror");
     }
 

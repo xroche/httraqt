@@ -30,7 +30,7 @@
 
 
 int MessageBox::exec(QWidget *parent, const QString &title, const QString &text, QMessageBox::Icon icon,
-                     QMessageBox::StandardButton defaultButton)
+                     QMessageBox::StandardButton defaultButton, const QString &verb, const QString &keep)
 {
     QMessageBox msgBox(parent);
     msgBox.setIcon(icon);
@@ -40,8 +40,13 @@ int MessageBox::exec(QWidget *parent, const QString &title, const QString &text,
 
     if (icon == QMessageBox::Question) {
         msgBox.setStandardButtons(QMessageBox::Yes | QMessageBox::No);
-        msgBox.button(QMessageBox::Yes)->setText(translate(_YES));
-        msgBox.button(QMessageBox::No)->setText(translate(_NO));
+#ifdef Q_OS_WIN
+        const bool verbs = false; // Windows keeps Yes and No, as WinHTTrack does.
+#else
+        const bool verbs = !verb.isEmpty();
+#endif
+        msgBox.button(QMessageBox::Yes)->setText(verbs ? verb : translate(_YES));
+        msgBox.button(QMessageBox::No)->setText(!verbs ? translate(_NO) : keep.isEmpty() ? translate(_CANCEL) : keep);
         msgBox.setDefaultButton(defaultButton);
     } else {
         msgBox.setStandardButtons(QMessageBox::Yes);

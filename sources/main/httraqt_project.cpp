@@ -67,7 +67,7 @@ static std::optional<ProjectRef> findProjectOrWarn(QWidget *parent, const QStrin
     const std::optional<ProjectRef> project = projectFromPath(path);
 
     if (!project || (!QFileInfo::exists(project->whtt()) && !isProjectDir(*project))) {
-        MessageBox::exec(parent, cTranslator::translate(_ERR), cTranslator::translate(_FILENOTFOUND) + "\n" + QDir::toNativeSeparators(path), QMessageBox::Warning);
+        MessageBox::exec(parent, QStringLiteral(PROGRAM_NAME), cTranslator::translate(_FILENOTFOUND) + "\n" + QDir::toNativeSeparators(path), QMessageBox::Warning);
         return std::nullopt;
     }
 
@@ -246,7 +246,7 @@ void HTTraQt::deleteProjectPath(const QString &path)
     if (deleteRefused(*project)) {
         // _DELETE_OPEN carries its own %1.
         const QString text = projectInUse(*project) ? QString(translate(_DELETE_OPEN)) : translate(_DELETEERR) + "\n%1";
-        MessageBox::exec(this, translate(_ERR), text.arg(QDir::toNativeSeparators(project->dir())), QMessageBox::Warning);
+        MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), text.arg(QDir::toNativeSeparators(project->dir())), QMessageBox::Warning);
         return;
     }
 
@@ -255,13 +255,13 @@ void HTTraQt::deleteProjectPath(const QString &path)
     const QString shown = QDir::toNativeSeparators(takes ? project->dir() : project->whtt());
     const QString error = translate(_DELETEERR) + "\n";
 
-    if (!MessageBox::confirm(this, translate(_QUEST), translate(_TRASHCONF) + "\n" + shown, translate(_TRASH))) {
+    if (!MessageBox::confirm(this, QStringLiteral(PROGRAM_NAME), translate(_TRASHCONF) + "\n" + shown, translate(_TRASH))) {
         return;
     }
 
     // The folder can change while the question is open.
     if (!deleteStillAllowed(*project, takes)) {
-        MessageBox::exec(this, translate(_ERR), error + shown, QMessageBox::Warning);
+        MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), error + shown, QMessageBox::Warning);
         return;
     }
 
@@ -269,12 +269,12 @@ void HTTraQt::deleteProjectPath(const QString &path)
     forgetProjectLogin(project->dir());
     bool taken = trashProject(*project);
 
-    if (!taken && MessageBox::confirm(this, translate(_QUEST), translate(_DELETE_FOREVER) + "\n" + shown, translate(_DELETE))) {
+    if (!taken && MessageBox::confirm(this, QStringLiteral(PROGRAM_NAME), translate(_DELETE_FOREVER) + "\n" + shown, translate(_DELETE))) {
         QString failed = shown;
         taken = deleteStillAllowed(*project, takes) && removeProject(*project, &failed);
 
         if (!taken) {
-            MessageBox::exec(this, translate(_ERR), error + QDir::toNativeSeparators(failed), QMessageBox::Warning);
+            MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), error + QDir::toNativeSeparators(failed), QMessageBox::Warning);
         }
     }
 
@@ -317,7 +317,7 @@ void HTTraQt::deleteProjectPaths(const QStringList &paths)
         askedShown << asked.last().shown;
     }
 
-    if (!asked.isEmpty() && !MessageBox::confirmWords(this, translate(_QUEST), translate(_TRASH_MANY), askedShown.join('\n'), translate(_TRASH))) {
+    if (!asked.isEmpty() && !MessageBox::confirmWords(this, QStringLiteral(PROGRAM_NAME), translate(_TRASH_MANY), askedShown.join('\n'), translate(_TRASH))) {
         return;
     }
 
@@ -343,7 +343,7 @@ void HTTraQt::deleteProjectPaths(const QStringList &paths)
     }
 
     if (!noTrash.isEmpty()
-        && MessageBox::confirmWords(this, translate(_QUEST), translate(_DELETE_FOREVER_MANY), noTrashShown.join('\n'), translate(_DELETE))) {
+        && MessageBox::confirmWords(this, QStringLiteral(PROGRAM_NAME), translate(_DELETE_FOREVER_MANY), noTrashShown.join('\n'), translate(_DELETE))) {
         for (const Asked &a : noTrash) {
             QString failedPath;
 
@@ -359,7 +359,7 @@ void HTTraQt::deleteProjectPaths(const QStringList &paths)
     rebuildTopIndexes(bases);
 
     if (!failed.isEmpty()) {
-        MessageBox::execWords(this, translate(_ERR), translate(_NOT_DELETED) + "\n%1", failed.join('\n'));
+        MessageBox::execWords(this, QStringLiteral(PROGRAM_NAME), translate(_NOT_DELETED) + "\n%1", failed.join('\n'));
     }
 
     rebuildRecentMenu();
@@ -501,8 +501,8 @@ void HTTraQt::openTreeItem(const QModelIndex &index)
     if (info.suffix().compare("whtt", Qt::CaseInsensitive) == 0) {
         openProjectPath(info.filePath());
     } else if (opensWithoutAsking(info)
-               || MessageBox::exec(this, translate(_QUEST), translate(_OPENFILEQ).arg(shown), QMessageBox::Question,
-                                   QMessageBox::No) == QMessageBox::Yes) {
+               || MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), translate(_OPENFILEQ).arg(shown), QMessageBox::Question,
+                                   QMessageBox::No, translate(_OPEN)) == QMessageBox::Yes) {
         openInBrowser(QUrl::fromLocalFile(info.filePath()));
     }
 }

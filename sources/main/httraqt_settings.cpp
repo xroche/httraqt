@@ -51,7 +51,7 @@ QString HTTraQt::profileValue(const QString &dir, const QString &key)
 
 void HTTraQt::loadDefaultOptions()
 {
-    int ans = MessageBox::exec(this, translate(_QUEST), translate(_LOADDEFAULT), QMessageBox::Question, QMessageBox::No);
+    int ans = MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), translate(_LOADDEFAULT), QMessageBox::Question, QMessageBox::No);
 
     if (ans == QMessageBox::Yes) {
         readSettings(true);
@@ -62,7 +62,7 @@ void HTTraQt::loadDefaultOptions()
 
 void HTTraQt::saveDefaultOptions()
 {
-    int ans = MessageBox::exec(this, translate(_QUEST), translate(_SAVEDEFAULT), QMessageBox::Question, QMessageBox::No);
+    int ans = MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), translate(_SAVEDEFAULT), QMessageBox::Question, QMessageBox::No);
 
     if (ans == QMessageBox::Yes) {
         writeSettings(true); // global options
@@ -72,7 +72,7 @@ void HTTraQt::saveDefaultOptions()
 
 void HTTraQt::resetToDefault()
 {
-    int ans = MessageBox::exec(this, translate(_QUEST), translate(_RESETDEFAULT), QMessageBox::Question, QMessageBox::No);
+    int ans = MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), translate(_RESETDEFAULT), QMessageBox::Question, QMessageBox::No);
 
     if (ans == QMessageBox::Yes) {
         initOptions();
@@ -125,7 +125,7 @@ void HTTraQt::saveOptionsAs()
 bool HTTraQt::saveOptionsTo(const QString &fileName)
 {
     if (!prepareSettingsFile(fileName)) {
-        MessageBox::exec(this, translate(_ERR), translate(_FILE_NOT_SAVED).arg(QDir::toNativeSeparators(fileName)), QMessageBox::Warning);
+        MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), translate(_FILE_NOT_SAVED).arg(QDir::toNativeSeparators(fileName)), QMessageBox::Warning);
         return false;
     }
 
@@ -134,7 +134,7 @@ bool HTTraQt::saveOptionsTo(const QString &fileName)
     s.sync();
 
     if (s.status() != QSettings::NoError) {
-        MessageBox::exec(this, translate(_ERR), translate(_FILE_NOT_SAVED).arg(QDir::toNativeSeparators(fileName)), QMessageBox::Warning);
+        MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), translate(_FILE_NOT_SAVED).arg(QDir::toNativeSeparators(fileName)), QMessageBox::Warning);
         return false;
     }
 
@@ -361,11 +361,11 @@ void HTTraQt::gOptions(bool dialog)
         // global_opt can be freed from here on, because the mirror may end while a box is open.
         if (!rulesSent) {
             SetProfile("WildCardFilters", rulesBefore); // the profile must not show rules the mirror lacks
-            MessageBox::exec(this, translate(_ERR), translate(_LIVE_RULES_BAD), QMessageBox::Warning);
+            MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), translate(_LIVE_RULES_BAD), QMessageBox::Warning);
         }
 
         if (!report.isEmpty()) {
-            MessageBox::exec(this, translate(_WARNING), report.join("\n\n"), QMessageBox::Warning);
+            MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), report.join("\n\n"), QMessageBox::Warning);
         }
     }
 

@@ -14,7 +14,7 @@
 #include "TransferDialog.h"
 #include "check.h"
 
-int MessageBox::exec(QWidget *, const QString &, const QString &, QMessageBox::Icon, QMessageBox::StandardButton)
+int MessageBox::exec(QWidget *, const QString &, const QString &, QMessageBox::Icon, QMessageBox::StandardButton, const QString &, const QString &)
 {
     return 0;
 }

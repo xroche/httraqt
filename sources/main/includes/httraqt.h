@@ -159,8 +159,10 @@ class MessageBox: public cTranslator
     public:
         /// Shows a modal box with Yes and No for a Question, or OK otherwise, and returns the button clicked.
         /// Enter presses @p defaultButton of a Question, so pass No before data loss.
+        /// Outside Windows, a non-empty @p verb labels Yes, and No reads @p keep, or Cancel when @p keep is empty.
         static int exec(QWidget *parent, const QString &title, const QString &text, QMessageBox::Icon icon,
-                        QMessageBox::StandardButton defaultButton = QMessageBox::Yes);
+                        QMessageBox::StandardButton defaultButton = QMessageBox::Yes, const QString &verb = QString(),
+                        const QString &keep = QString());
         /// Shows the error @p text with @p words in place of its %1, in a plain-text box that scrolls, and waits for OK.
         static void execWords(QWidget *parent, const QString &title, const QString &text, const QString &words);
         /// Shows @p above, the scrolling list @p words and @p below, and returns true if the user answers Yes. No is the default.

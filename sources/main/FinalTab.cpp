@@ -181,7 +181,7 @@ void FinalTab::onBrowseLocalWebsite()
 
     QString text = translate(_NOINDEXFILE);
     text.replace("%s", QDir::toNativeSeparators(dir));
-    MessageBox::exec(this, translate(_ERROR), text, QMessageBox::Warning);
+    MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), text, QMessageBox::Warning);
 }
 
 

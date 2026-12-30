@@ -153,7 +153,7 @@ void OptionsTab::onGetClipboard()
     if (originalText.length() > 0) {
         appendUrls({originalText});
     } else {
-        MessageBox::exec(this, translate(_ERR), translate(_WRONGURLS), QMessageBox::Warning);
+        MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), translate(_WRONGURLS), QMessageBox::Warning);
     }
 }
 
@@ -256,7 +256,7 @@ void OptionsTab::browserLogin()
     QUrl start(loginPickAddress(textEdit->toPlainText(), textEdit->textCursor().selectionStart(), &begin, &end));
 
     if (!isWebUrl(start)) {
-        MessageBox::exec(this, translate(_ERR), translate(_LOGIN_NO_ADDRESS), QMessageBox::Warning);
+        MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), translate(_LOGIN_NO_ADDRESS), QMessageBox::Warning);
         return;
     }
 
@@ -280,7 +280,7 @@ void OptionsTab::browserLogin()
         const LoginBundleResult r = loginBundleCheck(b);
 
         if (!r.ok) {
-            MessageBox::exec(this, translate(_ERR), translate(_LOGIN_REFUSED) + " " + r.error, QMessageBox::Warning);
+            MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), translate(_LOGIN_REFUSED) + " " + r.error, QMessageBox::Warning);
             return;
         }
 
@@ -301,7 +301,7 @@ void OptionsTab::browserLogin()
         }
 
         for (const LoginNotice &n : loginNotices(start, b.url, r, &cTranslator::translate)) {
-            MessageBox::exec(this, translate(n.warning ? _WARNING : _INFO), n.text,
+            MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), n.text,
                              n.warning ? QMessageBox::Warning : QMessageBox::Information);
         }
     });
@@ -398,7 +398,7 @@ bool OptionsTab::testIt()
     if (found == true) {
         mainWindow->SetProfile("CurrentUrl", listOfUrls);
     } else {
-        MessageBox::exec(this, translate(_ERR), translate(_WRONGURLS), QMessageBox::Warning);
+        MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), translate(_WRONGURLS), QMessageBox::Warning);
     }
 
     const QString urlFile = urlListFile();

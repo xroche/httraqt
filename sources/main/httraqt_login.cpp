@@ -44,7 +44,7 @@ void HTTraQt::prepareCookiesJar()
     cookiesJar = jar.value_or(QString());
 
     if (!jar) {
-        MessageBox::exec(this, translate(_WARNING), translate(_COOKIES_FILE_NOT_COPIED), QMessageBox::Warning);
+        MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), translate(_COOKIES_FILE_NOT_COPIED), QMessageBox::Warning);
     }
 }
 
@@ -64,7 +64,7 @@ void HTTraQt::holdLogin(const LoginBundle &login)
 static void warnNotSaved(HTTraQt *app, const QStringList &files)
 {
     for (const QString &f : files) {
-        MessageBox::exec(app, app->translate(_ERR), app->translate(_FILE_NOT_SAVED).arg(QDir::toNativeSeparators(f)),
+        MessageBox::exec(app, QStringLiteral(PROGRAM_NAME), app->translate(_FILE_NOT_SAVED).arg(QDir::toNativeSeparators(f)),
                          QMessageBox::Warning);
     }
 }
@@ -172,7 +172,7 @@ hts_browser_login_id HTTraQt::openLoginWindow(const QUrl &start,
     const QString why = loginUnavailable();
 
     if (!why.isEmpty()) {
-        MessageBox::exec(this, translate(_ERR), why, QMessageBox::Warning);
+        MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), why, QMessageBox::Warning);
         return 0;
     }
 
@@ -193,7 +193,7 @@ hts_browser_login_id HTTraQt::openLoginWindow(const QUrl &start,
     const LoginOpen opened = loginHost->open(r);
 
     if (opened.id == 0) {
-        MessageBox::exec(this, translate(_ERR), opened.result == HTS_BL_RESULT_NO_RUNTIME ? translate(_LOGIN_NO_RUNTIME)
+        MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), opened.result == HTS_BL_RESULT_NO_RUNTIME ? translate(_LOGIN_NO_RUNTIME)
                          : QString(translate(_LOGIN_NOT_OPENED)).replace("%s", QString::number(opened.result)), QMessageBox::Warning);
     }
 
@@ -273,7 +273,7 @@ void HTTraQt::writeLoginBundles()
     const QList<LoginBundle> logins = takeLoginsInUse(heldLogins, url, urllist, &refused);
 
     if (!refused.isEmpty()) {
-        MessageBox::exec(this, translate(_WARNING), translate(_LOGIN_NOT_SAVED) + " " + refused, QMessageBox::Warning);
+        MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), translate(_LOGIN_NOT_SAVED) + " " + refused, QMessageBox::Warning);
         return;
     }
 
@@ -285,7 +285,7 @@ void HTTraQt::writeLoginBundles()
     const QStringList errors = loginWriteBundles(logins, projectDir);
 
     for (const QString &e : errors) {
-        MessageBox::exec(this, translate(_WARNING), translate(_LOGIN_NOT_SAVED) + " " + e, QMessageBox::Warning);
+        MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), translate(_LOGIN_NOT_SAVED) + " " + e, QMessageBox::Warning);
     }
 
 }
@@ -300,7 +300,7 @@ void HTTraQt::updateBundleDir()
 bool HTTraQt::askRelogin(const QUrl &open)
 {
     attentionAlert(this, 0);
-    return MessageBox::exec(this, translate(_QUEST), translate(_RELOGIN_ASK) + "\n\n" + loginSafeUrl(open),
+    return MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), translate(_RELOGIN_ASK) + "\n\n" + loginSafeUrl(open),
                             QMessageBox::Question) == QMessageBox::Yes;
 }
 

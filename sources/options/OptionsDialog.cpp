@@ -780,7 +780,7 @@ void OptionsDialog::showRefused(QWidget *page, QWidget *field, int message)
     }
 
     QApplication::beep();
-    MessageBox::exec(this, translate(_ERR), translate(message), QMessageBox::Warning);
+    MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), translate(message), QMessageBox::Warning);
 }
 
 

@@ -1637,16 +1637,25 @@ static void ruleBuilder(HTTraQt *app)
         }
     });
     closer.start(20);
+    QLabel *error = d.findChild<QLabel *>("labelRuleError");
+    const QString ask = cTranslator::translate(_RULE_KEYWORDS);
+    auto shown = [error]() {
+        return error != nullptr && !error->isHidden() ? error->text() : QString();
+    };
+    expect(shown().isEmpty(), "no rule error at first", shown());
     box->setPlainText("-*.zip");
     keyword->setText("");
     d.findChild<QPushButton *>("label1094")->click();
-    expect(boxes.size() == 1 && boxes.value(0) == cTranslator::translate(_RULE_KEYWORDS), "an empty keyword asks for one",
-           boxes.join(" | "));
+    expect(shown() == ask && keyword->accessibleDescription() == ask, "an empty keyword asks for one under the field", shown());
     expect(box->toPlainText() == "-*.zip", "an empty keyword adds no rule", box->toPlainText());
-    keyword->setText(",");
+    QTest::keyClicks(keyword, ",");
+    expect(shown().isEmpty() && keyword->accessibleDescription().isEmpty(), "typing hides the rule error", shown());
     d.findChild<QPushButton *>("label1094")->click();
-    expect(boxes.size() == 2 && boxes.value(1).contains("Example:"), "a keyword with no word shows the example",
-           boxes.join(" | "));
+    expect(shown() == ask, "a keyword with no word asks for one", shown());
+    expect(box->toPlainText() == "-*.zip", "a keyword with no word adds no rule", box->toPlainText());
+    type->setCurrentIndex(1);
+    expect(shown().isEmpty(), "another criterion hides the rule error", shown());
+    expect(boxes.isEmpty(), "a wrong rule opens no message box", boxes.join(" | "));
 
     type->setCurrentIndex(10);
     keyword->setText("");

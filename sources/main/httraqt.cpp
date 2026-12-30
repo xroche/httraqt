@@ -417,7 +417,7 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
 
     // Without catalogs the built-in English is expected, so only a failed catalog load is an error.
     if (!langLoaded && !catalogs.isEmpty()) {
-        MessageBox::exec(this, translate(_ERR),
+        MessageBox::exec(this, QStringLiteral(PROGRAM_NAME),
                          "Can't open language file!\nDefault GUI language is english", QMessageBox::Critical);
 
         currentLang = "English";
@@ -607,7 +607,7 @@ bool HTTraQt::checkContinue(bool msg)
     }
 
     if ( msg == true) {
-        MessageBox::exec(this, translate(_ERR), translate(_CANTFIND), QMessageBox::Critical);
+        MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), translate(_CANTFIND), QMessageBox::Critical);
     }
 
     return false;
@@ -652,7 +652,7 @@ void HTTraQt::onEndMirror()
     }
 
     if (newSize == -1) {
-        MessageBox::exec(this, translate(_ERR), translate(_MIRROR_ERR), QMessageBox::Warning);
+        MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), translate(_MIRROR_ERR), QMessageBox::Warning);
 
         return; // nothing was found
     }
@@ -927,8 +927,8 @@ void HTTraQt::onStopAll()
 
 void HTTraQt::addDroppedUrls(const QStringList &urls)
 {
-    if (MessageBox::exec(this, translate(_QUEST), translate(_ADDURLQ) + urls.join("\n"),
-                         QMessageBox::Question) != QMessageBox::Yes) {
+    if (MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), translate(_ADDURLQ) + urls.join("\n"),
+                         QMessageBox::Question, QMessageBox::Yes, translate(_ADD_VERB)) != QMessageBox::Yes) {
         return;
     }
 
@@ -943,7 +943,7 @@ void HTTraQt::addDroppedUrls(const QStringList &urls)
         pauseTransfer();
 
         if (res != AddUrlsResult::Added) {
-            MessageBox::exec(this, translate(_WARNING), translate(_ADDURLFAIL), QMessageBox::Warning);
+            MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), translate(_ADDURLFAIL), QMessageBox::Warning);
         }
     };
     addUrlsToMirror(this, liveOpt, urls, resume, done);
@@ -975,7 +975,7 @@ void HTTraQt::contens()
 void HTTraQt::openInBrowser(const QUrl &url)
 {
     if (!urlOpener(url)) {
-        MessageBox::exec(this, translate(_ERR), translate(_NOBROWSER).arg(url.isLocalFile() ? QDir::toNativeSeparators(url.toLocalFile()) : url.toDisplayString()), QMessageBox::Warning);
+        MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), translate(_NOBROWSER).arg(url.isLocalFile() ? QDir::toNativeSeparators(url.toLocalFile()) : url.toDisplayString()), QMessageBox::Warning);
     }
 }
 
@@ -983,7 +983,7 @@ void HTTraQt::openInBrowser(const QUrl &url)
 void HTTraQt::openHelp(const QUrl &url, QWidget *parent)
 {
     if (!urlOpener(url)) {
-        MessageBox::exec(parent ? parent : this, translate(_ERR), translate(_NOHELP), QMessageBox::Warning);
+        MessageBox::exec(parent ? parent : this, QStringLiteral(PROGRAM_NAME), translate(_NOHELP), QMessageBox::Warning);
     }
 }
 
@@ -1281,14 +1281,14 @@ bool HTTraQt::enterProgressPage()
     rememberProject();
 
     if (!engineKeepsPath(currentProjectDir())) {
-        MessageBox::exec(this, translate(_ERR), "The engine cannot use this project folder, because its path is relative, "
+        MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), "The engine cannot use this project folder, because its path is relative, "
                          "holds a comma, a quote, a backslash or a control character, or ends with #. Rename the folder, then start again.",
                          QMessageBox::Critical);
         return false;
     }
 
     if (!resetOptionsLog(currentProjectDir())) {
-        MessageBox::exec(this, translate(_ERR), translate(_FILE_NOT_SAVED).arg(QDir::toNativeSeparators(currentProjectDir() + "/hts-cache/doit.log")), QMessageBox::Warning);
+        MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), translate(_FILE_NOT_SAVED).arg(QDir::toNativeSeparators(currentProjectDir() + "/hts-cache/doit.log")), QMessageBox::Warning);
         return false;
     }
 
@@ -1300,7 +1300,7 @@ bool HTTraQt::launchChecksPass()
 {
     // Refuse before leaving the confirm page.
     if (cmdArgumentsOptions(optionsTab()->comboAction->currentIndex()).isEmpty()) {
-        MessageBox::exec(this, translate(_ERR), "The engine could not read the project settings. "
+        MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), "The engine could not read the project settings. "
                          "Check the proxy address and port, "
                          "and keep each setting under 32000 bytes.", QMessageBox::Critical);
         return false;
@@ -1312,7 +1312,7 @@ bool HTTraQt::launchChecksPass()
     const QString word = refusedLaunchWord(url, translate(_LAUNCH_WORD_CUT));
 
     if (!word.isEmpty()) {
-        MessageBox::execWords(this, translate(_ERR), translate(_LAUNCH_URL_REFUSED), launchWordList({word}, translate(_AND_MORE)));
+        MessageBox::execWords(this, QStringLiteral(PROGRAM_NAME), translate(_LAUNCH_URL_REFUSED), launchWordList({word}, translate(_AND_MORE)));
         return false;
     }
 
@@ -1320,7 +1320,7 @@ bool HTTraQt::launchChecksPass()
     const QStringList dangerous = dangerousLaunchWords(url, translate(_LAUNCH_WORD_CUT));
 
     if (!dangerous.isEmpty()) {
-        MessageBox::execWords(this, translate(_ERR), translate(_LAUNCH_URL_DANGEROUS), launchWordList(dangerous, translate(_AND_MORE)));
+        MessageBox::execWords(this, QStringLiteral(PROGRAM_NAME), translate(_LAUNCH_URL_DANGEROUS), launchWordList(dangerous, translate(_AND_MORE)));
         return false;
     }
 
@@ -1329,24 +1329,24 @@ bool HTTraQt::launchChecksPass()
     const QStringList dangerousRules = dangerousLaunchWords(rules, translate(_LAUNCH_WORD_CUT));
 
     if (!dangerousRules.isEmpty()) {
-        MessageBox::execWords(this, translate(_ERR), translate(_LAUNCH_RULES_DANGEROUS), launchWordList(dangerousRules, translate(_AND_MORE)));
+        MessageBox::execWords(this, QStringLiteral(PROGRAM_NAME), translate(_LAUNCH_RULES_DANGEROUS), launchWordList(dangerousRules, translate(_AND_MORE)));
         return false;
     }
 
     const QStringList dropped = droppedProfileWords();
 
     if (!dropped.isEmpty()
-            && !MessageBox::askWords(this, translate(_QUEST), translate(_PROFILE_DROPPED),
+            && !MessageBox::askWords(this, QStringLiteral(PROGRAM_NAME), translate(_PROFILE_DROPPED),
                                      launchWordList(dropped, QString(), dropped.size()), translate(_START_ANYWAY))) {
         return false;
     }
 
     if (userStructureDropped()) { // as WinHTTrack, warn, then mirror with the default naming
-        MessageBox::exec(this, translate(_WARNING), translate(_USERDEF_DROPPED), QMessageBox::Warning);
+        MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), translate(_USERDEF_DROPPED), QMessageBox::Warning);
     }
 
     if (!startEngineNetwork()) {
-        MessageBox::exec(this, translate(_ERR), translate(_WINSOCK_FAILED), QMessageBox::Critical);
+        MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), translate(_WINSOCK_FAILED), QMessageBox::Critical);
         return false;
     }
 
@@ -1405,7 +1405,7 @@ void HTTraQt::showLogWindow(bool errors)
 
     QString l = translate(_NOLOGFILES);
     l.replace("%s", currentProject);
-    MessageBox::exec(this, translate(_ERROR), l, QMessageBox::Warning);
+    MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), l, QMessageBox::Warning);
 }
 
 void HTTraQt::quit()
@@ -1415,7 +1415,8 @@ void HTTraQt::quit()
         const bool ask = mth != nullptr || currentTab == 1 || currentTab == 3 || currentTab == 4;
 
         // A second Exit can confirm while this box is open, and must not press Stop twice.
-        if (ask && (MessageBox::exec(this, translate(_QUIT), translate(_REALLYQUIT), QMessageBox::Question) == QMessageBox::No
+        if (ask && (MessageBox::exec(this, translate(_QUIT), translate(_REALLYQUIT), QMessageBox::Question, QMessageBox::Yes,
+                                     translate(_QUIT_VERB)) == QMessageBox::No
                     || quitConfirmed)) {
             return;
         }
