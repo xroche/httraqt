@@ -20,6 +20,7 @@
 #include <QKeyEvent>
 #include <QLineEdit>
 #include <QLocale>
+#include <QMap>
 #include <QMessageBox>
 #include <QMimeData>
 #include <QPlainTextEdit>
@@ -1091,6 +1092,7 @@ static void userStructure(HTTraQt *app)
     const int userRow = cOptions::userStructureRow;
     const int otherRow = 5;
     QStringList asked; // the text of each message box, in order
+    QMap<QString, QString> buttons; // question -> "Yes label | No label"
     QString opened;    // the text the build-string dialog opened on
     QString typed;     // the text then typed into it
     bool answerYes = false;
@@ -1101,6 +1103,11 @@ static void userStructure(HTTraQt *app)
         if (QMessageBox *box = qobject_cast<QMessageBox *>(w)) {
             asked << box->text();
             QAbstractButton *no = box->button(QMessageBox::No);
+
+            if (no != nullptr) {
+                buttons[box->text()] = box->button(QMessageBox::Yes)->text().remove('&') + " | " + no->text().remove('&');
+            }
+
             (answerYes || no == nullptr ? box->button(QMessageBox::Yes) : no)->click();
         } else if (w != nullptr && w->objectName() == "BuildStringDialog") {
             QLineEdit *edit = w->findChild<QLineEdit *>("lineEdit");
@@ -1189,6 +1196,18 @@ static void userStructure(HTTraQt *app)
         pick(build, userRow);
         expect(asked.isEmpty() && build->currentIndex() == userRow, "picking the loaded user-defined row again keeps it", asked.join(" | "));
     }
+
+    // Outside Windows, the questions name their action.
+    const auto word = [](int key) {
+        return cTranslator::translate(key);
+    };
+#ifdef Q_OS_WIN
+    const QString confirmWant = word(_YES) + " | " + word(_NO), selectWant = confirmWant;
+#else
+    const QString confirmWant = word(_USE_VERB) + " | " + word(_CANCEL), selectWant = word(_USE_VERB) + " | " + word(_NOT_NOW);
+#endif
+    expect(buttons.value(word(_USERDEF_CONFIRM)) == confirmWant, "the structure confirm reads Use and Cancel", buttons.value(word(_USERDEF_CONFIRM)));
+    expect(buttons.value(word(_USERDEF_SELECT)) == selectWant, "the structure select reads Use and Not now", buttons.value(word(_USERDEF_SELECT)));
 
     QTemporaryDir dir;
     QFile catalog(dir.filePath("Test.txt"));

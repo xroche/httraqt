@@ -98,14 +98,15 @@ QStringList questionLooks(const std::function<void()> &raise)
     return looks;
 }
 
-// Outside Windows, does the question read @p verb and Cancel? macOS shows no title.
-void expectVerb(QStringList looks, const QString &title, int verb, const char *what)
+// Outside Windows, does the question read @p verb and @p keep? macOS shows no title.
+void expectVerb(QStringList looks, const QString &title, int verb, const char *what, int keep = _CANCEL)
 {
 #ifdef Q_OS_WIN
     const QStringList want{title, cTranslator::translate(_YES), cTranslator::translate(_NO)};
     Q_UNUSED(verb);
+    Q_UNUSED(keep);
 #else
-    const QStringList want{title, cTranslator::translate(verb), cTranslator::translate(_CANCEL)};
+    const QStringList want{title, cTranslator::translate(verb), cTranslator::translate(keep)};
 #endif
 #ifdef Q_OS_MACOS
     if (!looks.isEmpty()) {
@@ -155,6 +156,28 @@ int main(int argc, char **argv)
     }), cTranslator::translate(_QUIT), _QUIT_VERB, "the quit question reads Quit and Cancel");
     expect(app->isVisible(), "Escape on the quit question keeps the window");
     app->currentTab = HTTraQt::NewProjPage;
+    expectVerb(questionLooks([] {
+        QMetaObject::invokeMethod(app, "loadDefaultOptions");
+    }), PROGRAM_NAME, _LOAD_VERB, "the load-defaults question reads Load and Cancel");
+    expectVerb(questionLooks([] {
+        QMetaObject::invokeMethod(app, "saveDefaultOptions");
+    }), PROGRAM_NAME, _SAVE_VERB, "the save-defaults question reads Save and Cancel");
+    expectVerb(questionLooks([] {
+        QMetaObject::invokeMethod(app, "resetToDefault");
+    }), PROGRAM_NAME, _RESET_VERB, "the reset-defaults question reads Reset and Cancel");
+    expectVerb(questionLooks([] {
+        app->askRelogin(QUrl("https://www.example.com/login"));
+    }), PROGRAM_NAME, _LOGIN_VERB, "the new-login question reads Log in and Skip", _SKIP_VERB);
+    expectVerb(questionLooks([] {
+        QThread *t = QThread::create([] {
+            wrapper_query2(nullptr, nullptr, "Go on?");
+        });
+        t->start();
+        while (!t->isFinished()) {
+            QApplication::processEvents(QEventLoop::AllEvents, 50);
+        }
+        delete t;
+    }), PROGRAM_NAME, _CONTINUE, "the engine question reads Continue and Stop", _STOP_VERB);
 
     // The engine reads "Y" for Yes and "N" for anything else.
     for (const bool yes : {true, false}) {
