@@ -161,8 +161,15 @@ int main(int argc, char **argv)
     fake.available = 0;
     app->pickLoginBackend(QString(), &fakeGet);
     expect(button->isVisibleTo(tab) && !button->isEnabled(), "without a browser runtime, the button is disabled");
-    expect(button->toolTip() == "No Microsoft Edge WebView2 runtime is installed on this computer",
-           "the button says why it is disabled");
+#ifdef Q_OS_WIN
+    const QString noRuntime = app->translate(_LOGIN_NO_WEBVIEW2);
+#else
+    const QString noRuntime = app->translate(_LOGIN_NO_ENGINE);
+#endif
+    expect(button->toolTip() == noRuntime, "the button says why it is disabled");
+    expect(HTTraQt::loginOpenError(HTS_BL_RESULT_NO_WINDOW) == app->translate(_LOGIN_NO_WINDOW)
+           && HTTraQt::loginOpenError(HTS_BL_RESULT_NO_BROWSER) == app->translate(_LOGIN_NOT_STARTED)
+           && HTTraQt::loginOpenError(HTS_BL_RESULT_BUSY).contains("(code 16)"), "each failed open has its own sentence");
 
     fake.available = 1;
     tab->updateLoginButton();
