@@ -638,7 +638,7 @@ int main(int argc, char *argv[])
         app->SInfo.refresh = 1;
         const qint64 widest = 1023LL * 1024 * 1024 + 1038100;
         expect(byteCountText(widest) == "1023,99MiB", "progress widest size", byteCountText(widest));
-        // As QCommonStyle pads the text of an item.
+        // QCommonStyle pads the text of an item by this margin.
         const int margin = 2 * (sheet->style()->pixelMetric(QStyle::PM_FocusFrameHMargin, nullptr, sheet) + 1);
         const auto fits = [sheet, margin](int column) {
             const QString text = sheet->item(0, column)->text();

@@ -9,7 +9,6 @@
 #include <QApplication>
 #include <QMouseEvent>
 #include <QPushButton>
-#include <QResizeEvent>
 #include <QStandardPaths>
 #include "httraqt.h"
 #include "ProgressTab.h"
@@ -59,9 +58,6 @@ int main(int argc, char **argv)
            "the skip text has the theme's button colour, which keeps its contrast");
 
     // The Russian SKIP is wider than the column sized for the English one.
-    progress->resize(600, 400);
-    QResizeEvent sized(progress->size(), QSize());
-    QCoreApplication::sendEvent(progress, &sized);
     expect(progress->progressSheet->columnWidth(CANCEL_COLUMN) <= QPushButton(QString::fromUtf8("ПРОПУСТИТЬ")).sizeHint().width(),
            "the English column is narrower than the Russian button");
     switchLanguage(&app, "Russian");

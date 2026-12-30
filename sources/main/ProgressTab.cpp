@@ -168,13 +168,12 @@ ProgressTab::ProgressTab(QWidget *parent, Qt::WindowFlags fl)
     logView->installEventFilter(this);
     connect(logView, &QPlainTextEdit::textChanged, this, &ProgressTab::describeEmptyLog);
 
-    // Items, not cell widgets, because screen readers only read the cells of the table itself.
+    // The cells are items rather than widgets, because screen readers only read the table's own cells.
     progressSheet->setItemDelegate(new TransferDelegate(progressSheet));
-    progressSheet->setEditTriggers(QAbstractItemView::NoEditTriggers);
     progressSheet->setWordWrap(false); // a long text elides rather than wraps out of the row
     progressSheet->horizontalHeader()->setSectionResizeMode(QHeaderView::Fixed);
     progressSheet->horizontalHeader()->setSectionResizeMode(FILENAME_COLUMN, QHeaderView::Stretch);
-    progressSheet->horizontalHeader()->setStretchLastSection(false);
+    progressSheet->viewport()->installEventFilter(this);
 
     for (int i = 0; i < NStatsBuffer; i++) {
         for (int column = DESCR_COLUMN; column <= CANCEL_COLUMN; column++) {
@@ -219,10 +218,6 @@ void ProgressTab::changeEvent(QEvent *event)
 
 void ProgressTab::sizeColumns()
 {
-    if (cancelButtons.isEmpty()) {
-        return; // a font change during setupUi()
-    }
-
     const QHeaderView *header = progressSheet->horizontalHeader();
     const int grid = progressSheet->showGrid() ? 1 : 0;
     const auto fit = [this, header, grid](int column, const QStringList & texts) {
@@ -232,7 +227,6 @@ void ProgressTab::sizeColumns()
             QStyleOptionViewItem option;
             option.initFrom(progressSheet);
             option.font = progressSheet->font();
-            option.fontMetrics = QFontMetrics(option.font);
             option.features = QStyleOptionViewItem::HasDisplay;
             option.text = text;
             width = qMax(width, progressSheet->style()->sizeFromContents(QStyle::CT_ItemViewItem, &option, QSize(), progressSheet).width() + grid);
@@ -244,19 +238,42 @@ void ProgressTab::sizeColumns()
     fit(DESCR_COLUMN, {translate(_RECEIVE), translate(_REQUEST), translate(_CONNECT), translate(_SEARCH), translate(_READY),
                        translate(_ERROR), translate(_SCANNING)
                       });
+    fittedOperation = progressSheet->columnWidth(DESCR_COLUMN);
+    // A bar as wide as a 12-digit number reads well, and the bar gives way first on a narrow table.
     fit(PROGRESS_COLUMN, {QString(12, QLatin1Char('0'))});
+    fittedProgress = progressSheet->columnWidth(PROGRESS_COLUMN);
     fit(SIZE_COLUMN, {QStringLiteral("1023,99MiB")});
     progressSheet->setColumnWidth(CANCEL_COLUMN, qMax(header->sectionSizeHint(CANCEL_COLUMN), cancelButtons.first()->sizeHint().width() + grid));
+    fitColumns();
+}
+
+
+void ProgressTab::fitColumns()
+{
+    if (fittedProgress == 0) {
+        return; // The viewport can resize before the first sizeColumns().
+    }
+
+    const int em = progressSheet->fontMetrics().averageCharWidth();
+    const int fixed = fittedOperation + fittedProgress + progressSheet->columnWidth(SIZE_COLUMN) + progressSheet->columnWidth(CANCEL_COLUMN);
+    int over = qMax(0, fixed + 8 * em - progressSheet->viewport()->width()); // the file column keeps 8 characters
+    const int progressCut = qMin(over, qMax(0, fittedProgress - 3 * em));
+    over -= progressCut;
+    const int operationCut = qMin(over, qMax(0, fittedOperation - 4 * em));
+
+    if (progressSheet->columnWidth(PROGRESS_COLUMN) != fittedProgress - progressCut) {
+        progressSheet->setColumnWidth(PROGRESS_COLUMN, fittedProgress - progressCut);
+    }
+
+    if (progressSheet->columnWidth(DESCR_COLUMN) != fittedOperation - operationCut) {
+        progressSheet->setColumnWidth(DESCR_COLUMN, fittedOperation - operationCut);
+    }
 }
 
 
 void ProgressTab::setCellText(int row, int column, const QString &text)
 {
-    QTableWidgetItem *item = progressSheet->item(row, column);
-
-    if (item->text() != text) {
-        item->setText(text);
-    }
+    progressSheet->item(row, column)->setText(text);
 }
 
 
@@ -264,8 +281,8 @@ void ProgressTab::setBar(int row, int value, int maximum, const QString &busyTex
 {
     QTableWidgetItem *item = progressSheet->item(row, PROGRESS_COLUMN);
     item->setData(BarMaximumRole, maximum);
-    item->setData(BarValueRole, value);
-    item->setData(Qt::AccessibleTextRole, maximum > 0 ? QString::number(qint64(value) * 100 / maximum) + "%" : busyText);
+    item->setData(BarValueRole, maximum > 0 ? qBound(0, value, maximum) : value); // a server may send more than it announced
+    item->setData(Qt::AccessibleTextRole, maximum > 0 ? QString::number(qint64(item->data(BarValueRole).toInt()) * 100 / maximum) + "%" : busyText);
 }
 
 
@@ -280,7 +297,18 @@ void ProgressTab::nameSkipButton(int row)
         skip->setAccessibleName(name);
     }
 
-    progressSheet->item(row, CANCEL_COLUMN)->setData(Qt::AccessibleTextRole, name);
+    if (!skip->isHidden()) {
+        progressSheet->item(row, CANCEL_COLUMN)->setData(Qt::AccessibleTextRole, name);
+    }
+}
+
+
+void ProgressTab::showSkipButton(int row, bool shown)
+{
+    QPushButton *skip = cancelButtons[row];
+    skip->setHidden(!shown);
+    // A screen reader must not read a button that is not there.
+    progressSheet->item(row, CANCEL_COLUMN)->setData(Qt::AccessibleTextRole, shown ? skip->accessibleName() : QString());
 }
 
 
@@ -321,7 +349,8 @@ void ProgressTab::translateTab()
                 << translate(_SKIP);
 
     progressSheet->setHorizontalHeaderLabels(horzHeaders);
-    sizeColumns(); // after the headers, which a translation may widen
+    // The headers come first, because a translation may widen them.
+    sizeColumns();
 }
 
 
@@ -391,6 +420,10 @@ void ProgressTab::cancelDwnload()
 
 bool ProgressTab::eventFilter(QObject *watched, QEvent *event)
 {
+    if (watched == progressSheet->viewport() && event->type() == QEvent::Resize) {
+        fitColumns();
+    }
+
     if (watched == logView && event->type() == QEvent::Show) {
         // Showing a log that got text while hidden scrolls it to the end of the longest line.
         QTimer::singleShot(0, logView, [this]() {
@@ -619,13 +652,13 @@ void ProgressTab::updateTransferRows(int parsePercent, bool paused)
                 st = mainWindow->StatsBuffer[i].strStatus;
 
                 if (st.length() == 0) {
-                    progressSheet->cellWidget(i, CANCEL_COLUMN)->setHidden(true);
+                    showSkipButton(i, false);
 
                     if (progressSheet->isRowHidden(i) == false) {
                         progressSheet->setRowHidden(i, true);
                     }
                 } else {
-                    progressSheet->cellWidget(i, CANCEL_COLUMN)->setHidden(false);
+                    showSkipButton(i, true);
 
                     if (progressSheet->isRowHidden(i) == true) {
                         progressSheet->setRowHidden(i, false);
@@ -641,11 +674,7 @@ void ProgressTab::updateTransferRows(int parsePercent, bool paused)
                     if ((mainWindow->StatsBuffer[i].strStatus.length() == 0) != (mainWindow->StatsBuffer[i].actived)) {
                         mainWindow->StatsBuffer[i].actived = !mainWindow->StatsBuffer[i].actived;
 
-                        if (!mainWindow->StatsBuffer[i].actived) {
-                            progressSheet->cellWidget(i, CANCEL_COLUMN)->setHidden(true);
-                        } else {
-                            progressSheet->cellWidget(i, CANCEL_COLUMN)->setHidden(false);
-                        }
+                        showSkipButton(i, mainWindow->StatsBuffer[i].actived);
                     }
 
                     /*      } else {

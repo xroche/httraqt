@@ -108,7 +108,7 @@ int main(int argc, char **argv)
         return "0.." + cell(row, PROGRESS_COLUMN)->data(BarMaximumRole).toString();
     };
 
-    // A paused bar is drawn disabled, and every other cell stays enabled.
+    // A paused row marks its bar paused, which the delegate greys, and leaves every cell enabled.
     const auto state = [&cell](int row, int column) {
         const QTableWidgetItem *item = cell(row, column);
         return QString((item->flags() & Qt::ItemIsEnabled) && !item->data(BarPausedRole).toBool() ? "enabled" : "disabled");

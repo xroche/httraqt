@@ -77,7 +77,7 @@ class ProgressTab: public QWidget, public Ui::ProgressTab, public cTranslator
         void cancelDwnload();
 
     protected:
-        /// Scrolls the log back to the start of its lines each time it is shown.
+        /// Scrolls the log back to the start of its lines each time it is shown, and refits the transfer columns when the table resizes.
         bool eventFilter(QObject *watched, QEvent *event) override;
         /// Refits the columns when the font or the style changes.
         void changeEvent(QEvent *event) override;
@@ -86,14 +86,18 @@ class ProgressTab: public QWidget, public Ui::ProgressTab, public cTranslator
 
     private:
         Emphasis *pauseEmphasis;
-        /// Sizes the columns from the font and their texts, and leaves the rest of the width to the file column.
+        /// Sizes the fixed columns from the font and their texts, then fits them to the table with fitColumns().
         void sizeColumns();
+        /// Narrows the bar, then the operation, when the fixed columns leave the file column too little width, so Skip stays on screen.
+        void fitColumns();
         /// Sets the text of the cell at @p row and @p column, unless it already shows it.
         void setCellText(int row, int column, const QString &text);
         /// Sets the bar of @p row to @p value of @p maximum, and reads @p busyText when @p maximum is 0.
         void setBar(int row, int value, int maximum, const QString &busyText = QString());
         /// Names the Skip button of @p row after the file of that row.
         void nameSkipButton(int row);
+        /// Shows or hides the Skip button of @p row, and gives its cell the button's name only while it shows.
+        void showSkipButton(int row, bool shown);
         /// Gives the log view the empty-log text as its description while it has no lines.
         void describeEmptyLog();
         /// Sets the tray icon tooltip to @p text unless it already shows it.
@@ -109,6 +113,8 @@ class ProgressTab: public QWidget, public Ui::ProgressTab, public cTranslator
 
         HTTraQt* mainWindow;
         QVector<QPushButton*> cancelButtons;
+        int fittedOperation = 0; // the operation column's width from the font, before fitColumns()
+        int fittedProgress = 0; // the same for the progress column
         bool scanningShown = false; // row 0 showed the parse at the last refresh
 
 };
