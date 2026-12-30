@@ -181,7 +181,7 @@ void giveMnemonics(const QList<QWidget *> &scopes, const QStringList &taken)
 
     for (QWidget *scope : scopes) {
         for (QWidget *w : QList<QWidget *> {scope} + scope->findChildren<QWidget *>()) {
-            if (!widgets.contains(w) && !mnemonicText(w).isEmpty()) {
+            if (!widgets.contains(w) && !mnemonicText(w).isEmpty() && !w->property("noMnemonic").toBool()) {
                 widgets << w;
             }
         }

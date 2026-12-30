@@ -43,6 +43,8 @@ class buttonPanel: public QWidget, public Ui::buttonsForm, public cTranslator
         void onBack();
 
     private:
+        void setPauseText();
+
         HTTraQt* mainWindow;
         QShortcut *escape;
 

@@ -23,6 +23,7 @@ QStringList withMnemonics(const QList<QPair<QString, QChar> > &items);
 /// Gives Alt letters to the buttons, checkable group boxes and labels with a buddy in @p scopes, the scope widgets
 /// included, so no two share one. @p taken holds texts that already have their letter, such as the menu bar's.
 /// Call it again after the texts change: it never adds a second '&' to a text it lettered.
+/// A widget whose "noMnemonic" property is true gets no letter.
 void giveMnemonics(const QList<QWidget *> &scopes, const QStringList &taken = QStringList());
 
 /// Gives back the texts giveMnemonics() lettered in @p scope, the scope included, and forgets them.
