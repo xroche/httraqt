@@ -172,11 +172,11 @@ void tick(const QString &, const QString &base)
                 fail("Cancel with typed URLs did not ask");
             }
 
-            int near = 0;
-            app->GetProfile("Near", near);
-            app->SetProfile("Near", near + 1);
+            int nearValue = 0;
+            app->GetProfile("Near", nearValue);
+            app->SetProfile("Near", nearValue + 1);
             expectChanged(false, "the welcome page counts as changed");
-            app->SetProfile("Near", near);
+            app->SetProfile("Near", nearValue);
             click(buttons->nextButton);
             next();
         }
