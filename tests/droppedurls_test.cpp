@@ -118,6 +118,29 @@ int main(int argc, char **argv)
 
     expect(droppedUrls(&netText), {"www.ok.com", "https://ok.example/?u=file://x/y"}, "text naming another host");
 
+    QMimeData optText;
+    optText.setText("www.ok.com b.org -P 127.0.0.1:3128");
+    expect(droppedUrls(&optText), {}, "text with an engine option");
+    QMimeData optBlank;
+    optBlank.setText("www.ok.com\v-%L");
+    expect(droppedUrls(&optBlank), {}, "an option after a blank the engine splits on");
+    const QString optShortcut = dir.path() + "/opt.url";
+    QMimeData optTarget;
+    optTarget.setUrls({QUrl::fromLocalFile(optShortcut)});
+
+    if (create(optShortcut, "URL=http://ok.example/\xc2\xa0-P 127.0.0.1:3128\r\n")) {
+        expect(droppedUrls(&optTarget), {}, "a shortcut with an engine option after a no-break space");
+    }
+
+    // The box turns these into blanks.
+    for (const char16_t sep : {u'\u00a0', u'\u2028', u'\u2029', u'\ufdd0', u'\ufdd1'}) {
+        QMimeData m;
+        m.setText("www.ok.com" + QString(QChar(sep)) + "-P x");
+        expect(droppedUrls(&m), {}, "an option after a character the box turns into a blank");
+        m.setText("www.ok.com" + QString(QChar(sep)) + "b.org");
+        expect(droppedUrls(&m), {"www.ok.com", "b.org"}, "words split where the box splits them");
+    }
+
     const QString linked = dir.path() + "/linked.url";
     QMimeData link;
     link.setUrls({QUrl::fromLocalFile(linked)});
@@ -179,6 +202,33 @@ int main(int argc, char **argv)
     if (enter(&target, &netWords) || drop(&target, &netWords) || widget.seen != 0) {
         std::printf("FAIL: a text drag naming another host is refused, and the widget does not see it\n");
         failures++;
+    }
+
+    QMimeData optAlone;
+    optAlone.setText("-P");
+    // The widget would insert the text of a drag whose URLs give nothing.
+    QMimeData optBeside;
+    optBeside.setUrls({QUrl::fromLocalFile(dir.path() + "/missing.url")});
+    optBeside.setText("http://ok.example/ -P 127.0.0.1:3128");
+    QMimeData netBeside;
+    netBeside.setUrls({QUrl::fromLocalFile(dir.path() + "/missing.url")});
+    netBeside.setText("//evil.invalid/s");
+    QMimeData netNbsp;
+    netNbsp.setText(QString("www.ok.com") + QChar(0xa0) + "//evil.invalid/s");
+    QMimeData optUrl;
+    optUrl.setUrls({QUrl("-P")});
+    expect(droppedUrls(&optUrl), {}, "a URL that is an engine option");
+    QMimeData markdown;
+    markdown.setData("text/markdown", "http://ok.example/ \\-P 127.0.0.1:3128");
+    markdown.setText("http://ok.example/");
+
+    for (QMimeData *m : {&optText, &optAlone, &optTarget, &optBeside, &optUrl, &netBeside, &netNbsp, &markdown}) {
+        widget.seen = 0;
+
+        if (enter(&target, m) || drop(&target, m) || widget.seen != 0) {
+            std::printf("FAIL: a drag the widget would insert unchecked is refused, case %s\n", qPrintable(m->text()));
+            failures++;
+        }
     }
 
     if (enter(&target, &useless) || drop(&target, &useless)) {

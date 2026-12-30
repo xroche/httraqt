@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Xavier Roche
 
-// The address box text may be typed, come from a dropped .url file, or be loaded as CurrentUrl. If it holds a
-// dangerous or unknown word, or the Scan Rules box holds a dangerous one, the start is refused and the message names that word.
+// The address box text may be typed or be loaded as CurrentUrl. A dropped .url file never adds an option. If the box holds
+// a dangerous or unknown word, or the Scan Rules box holds a dangerous one, the start is refused. The message names the word.
 
 #include <cstdio>
 #include <cstdlib>
@@ -295,19 +295,31 @@ void tick(const QString &base, const QString &project)
             if (cases.isEmpty()) {
                 box->setPlainText(plain);
             } else {
-                QMimeData mime;
-                mime.setUrls({QUrl::fromLocalFile(base + "/site.url")});
-                // Newer Qt deprecates the QPoint constructor for one taking QPointF.
-                using Pos = std::conditional_t<std::is_constructible_v<QDragEnterEvent, QPointF, Qt::DropActions,
-                      const QMimeData *, Qt::MouseButtons, Qt::KeyboardModifiers>, QPointF, QPoint>;
-                QDragEnterEvent enter(Pos(5, 5), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
-                QApplication::sendEvent(box->viewport(), &enter);
-                QDropEvent drop(QPointF(5, 5), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
-                QApplication::sendEvent(box->viewport(), &drop);
+                const auto dropShortcut = [box](const QString & path) {
+                    QMimeData mime;
+                    mime.setUrls({QUrl::fromLocalFile(path)});
+                    // Newer Qt deprecates the QPoint constructor for one taking QPointF.
+                    using Pos = std::conditional_t<std::is_constructible_v<QDragEnterEvent, QPointF, Qt::DropActions,
+                          const QMimeData *, Qt::MouseButtons, Qt::KeyboardModifiers>, QPointF, QPoint>;
+                    QDragEnterEvent enter(Pos(5, 5), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+                    QApplication::sendEvent(box->viewport(), &enter);
+                    QDropEvent drop(QPointF(5, 5), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+                    QApplication::sendEvent(box->viewport(), &drop);
+                };
 
-                if (!box->toPlainText().contains(cases[0].words[0])) {
-                    fail("the .url drop did not fill the box: " + box->toPlainText());
+                dropShortcut(base + "/site.url");
+
+                if (box->toPlainText().contains(cases[0].words[0])) {
+                    fail("the .url drop put an engine option in the box: " + box->toPlainText());
                 }
+
+                dropShortcut(base + "/clean.url");
+
+                if (!box->toPlainText().contains(cases[0].url.section(' ', 0, 0))) {
+                    fail("the clean .url drop did not fill the box: " + box->toPlainText());
+                }
+
+                box->setPlainText(cases[0].url); // as typed
             }
 
             clickNext();
@@ -543,7 +555,7 @@ int main(int argc, char **argv)
         }
 
         cases = {
-            {url + " -V x", {"-V", "x"}, 0}, // the .url drop
+            {url + " -V x", {"-V", "x"}, 0}, // typed
             {url + "\n\n\n\n-V x", {"-V", "x"}, 0},
             {url + " -%W x", {"-%W", "x"}, 4},
             {"-O x " + url, {"-O", "x"}, 5},
@@ -642,10 +654,12 @@ int main(int argc, char **argv)
     }
 
     if (!cases.isEmpty()) {
-        QFile shortcut(base + "/site.url");
+        for (const QString &target : {cases[0].url, cases[0].url.section(' ', 0, 0)}) {
+            QFile shortcut(base + (target == cases[0].url ? "/site.url" : "/clean.url"));
 
-        if (!shortcut.open(QIODevice::WriteOnly) || shortcut.write(("[InternetShortcut]\r\nURL=" + cases[0].url + "\r\n").toUtf8()) < 0) {
-            fail("cannot write site.url");
+            if (!shortcut.open(QIODevice::WriteOnly) || shortcut.write(("[InternetShortcut]\r\nURL=" + target + "\r\n").toUtf8()) < 0) {
+                fail("cannot write " + shortcut.fileName());
+            }
         }
     }
 

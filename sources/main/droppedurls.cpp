@@ -6,10 +6,10 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QMimeData>
-#include <QRegularExpression>
 #include <QUrl>
 #include "droppedurls.h"
 #include "projectfiles.h"
+#include "scanrules.h"
 
 // Could the engine read dropped address @p s as a file on another host? It skips leading blanks and %20 first.
 static bool isNetworkAddress(QString s)
@@ -44,7 +44,37 @@ static QString shortcutTarget(const QString &path)
     return QString();
 }
 
-QStringList droppedUrls(const QMimeData *mime)
+// Returns the words of @p s as the engine reads them once the address box holds it. QTextEdit::toPlainText() turns these
+// characters into blanks.
+static QStringList boxWords(QString s)
+{
+    for (QChar &c : s) {
+        if (c == QChar::Nbsp) {
+            c = ' ';
+        } else if (c == QChar::LineSeparator || c == QChar::ParagraphSeparator || c == QChar(0xFDD0) || c == QChar(0xFDD1)) {
+            c = '\n';
+        }
+    }
+
+    return engineWords(s);
+}
+
+// Returns the words of @p s that do not name a file on another host.
+static QStringList localWords(const QString &s)
+{
+    QStringList res;
+
+    for (const QString &w : boxWords(s)) {
+        if (!isNetworkAddress(w)) {
+            res << w;
+        }
+    }
+
+    return res;
+}
+
+// Returns the words a drop of @p mime would add to the address box, engine options included.
+static QStringList droppedWords(const QMimeData *mime)
 {
     QStringList res;
 
@@ -61,24 +91,39 @@ QStringList droppedUrls(const QMimeData *mime)
             const bool shortcut = u.isLocalFile() && u.toLocalFile().endsWith(".url", Qt::CaseInsensitive);
             const QString s = shortcut ? shortcutTarget(u.toLocalFile()) : u.toString(QUrl::FullyEncoded);
 
-            if (!s.isEmpty() && !isNetworkAddress(s)) {
-                res << s;
-            }
+            res << localWords(s);
         }
 
         return res;
     }
 
-    if (mime->hasText()) {
-        // The engine splits the address list on blanks too.
-        for (const QString &w : mime->text().split(QRegularExpression("\\s+"), Qt::SkipEmptyParts)) {
-            if (!isNetworkAddress(w)) {
-                res << w;
-            }
-        }
+    return mime->hasText() ? localWords(mime->text()) : res;
+}
+
+// Does a drop of @p mime carry an engine option? A dropped address list must never set one. The text counts even
+// beside URLs, because the widget inserts it when the filter does not take the drag.
+static bool carriesOption(const QMimeData *mime)
+{
+    QStringList words = droppedWords(mime);
+
+    if (mime != nullptr && mime->hasText()) {
+        words << boxWords(mime->text());
     }
 
-    return res;
+    return std::any_of(words.begin(), words.end(), [](const QString & w) {
+        return w.startsWith('-');
+    });
+}
+
+// Does @p mime carry markdown? QTextEdit renders it even as plain text, into words no check here sees.
+static bool carriesMarkdown(const QMimeData *mime)
+{
+    return mime != nullptr && mime->hasFormat("text/markdown");
+}
+
+QStringList droppedUrls(const QMimeData *mime)
+{
+    return carriesOption(mime) ? QStringList() : droppedWords(mime);
 }
 
 UrlDropFilter::UrlDropFilter(QObject *parent, Accepts test, std::function<void(const QStringList &)> drop)
@@ -102,11 +147,10 @@ static bool carriesNetworkFile(const QMimeData *mime)
         return false;
     }
 
-    if (!mime->hasUrls()) {
-        const QStringList words = mime->text().split(QRegularExpression("\\s+"), Qt::SkipEmptyParts);
-        return std::any_of(words.begin(), words.end(), [](const QString & w) {
-            return isNetworkAddress(w);
-        });
+    const QStringList words = mime->hasText() ? boxWords(mime->text()) : QStringList();
+
+    if (std::any_of(words.begin(), words.end(), isNetworkAddress)) {
+        return true;
     }
 
     const QList<QUrl> urls = mime->urls();
@@ -115,13 +159,13 @@ static bool carriesNetworkFile(const QMimeData *mime)
     });
 }
 
-// Refuses @p event if it is a drag carrying a file on another host. Returns true if it did.
-static bool refuseNetworkDrag(QEvent *event)
+// Refuses @p event if it is a drag and @p refused returns true for its data. Returns true if it did.
+static bool refuseDrag(QEvent *event, bool (*refused)(const QMimeData *))
 {
     const QEvent::Type t = event->type();
 
     if ((t != QEvent::DragEnter && t != QEvent::DragMove && t != QEvent::Drop)
-            || !carriesNetworkFile(static_cast<QDropEvent*>(event)->mimeData())) {
+            || !refused(static_cast<QDropEvent*>(event)->mimeData())) {
         return false;
     }
 
@@ -131,12 +175,12 @@ static bool refuseNetworkDrag(QEvent *event)
 
 bool NetworkDropBlocker::eventFilter(QObject *, QEvent *event)
 {
-    return refuseNetworkDrag(event);
+    return refuseDrag(event, carriesNetworkFile);
 }
 
 bool UrlDropFilter::eventFilter(QObject *watched, QEvent *event)
 {
-    if (refuseNetworkDrag(event)) {
+    if (refuseDrag(event, carriesNetworkFile) || refuseDrag(event, carriesOption) || refuseDrag(event, carriesMarkdown)) {
         return true;
     }
 

@@ -12,7 +12,7 @@ class QMimeData;
 
 /// Returns the addresses a drag carries. A local file becomes a file:// URL,
 /// and an Internet shortcut (.url) becomes the address it points to. A file on another host is dropped.
-/// Plain text gives its words. Returns an empty list for anything else.
+/// Plain text gives its words. Returns an empty list for anything else, and for a drag carrying an engine option.
 QStringList droppedUrls(const QMimeData *mime);
 
 /// Refuses drags naming a file on another host, because a line edit takes dropped text as typed.
@@ -24,12 +24,13 @@ class NetworkDropBlocker : public QObject
         bool eventFilter(QObject *watched, QEvent *event) override;
 };
 
-/// Takes address drops on the watched widget, and passes them to a callback.
+/// Takes address drops on the watched widget, and passes them to a callback. It refuses a whole drag that carries
+/// an engine option, markdown, or a file on another host.
 class UrlDropFilter : public QObject
 {
     public:
         enum Accepts {
-            FilesAndLinks, ///< a text-only drag is left to the widget
+            FilesAndLinks, ///< text is left to the widget, unless refused
             FilesLinksAndText,
         };
         UrlDropFilter(QObject *parent, Accepts accepts, std::function<void(const QStringList &)> onDrop);
