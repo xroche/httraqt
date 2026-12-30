@@ -98,11 +98,11 @@ int main(int argc, char **argv)
     QStandardPaths::setTestModeEnabled(true); // a run outside ctest must not touch the real settings
     QApplication qapp(argc, argv);
     {
-        // A new row must not keep leftover memory: a non-zero actived hid a Skip button on Debian's -O2 build.
+        // A new row must name no transfer, whatever the memory held before.
         alignas(t_StatsBuffer) unsigned char raw[sizeof(t_StatsBuffer)];
-        memset(raw, 0xff, sizeof raw);
+        memset(raw, 0xa5, sizeof raw);
         t_StatsBuffer *row = new (raw) t_StatsBuffer;
-        expect(row->actived == 0 && row->slot == -1, "a new transfer row starts inactive", QString::number(row->actived));
+        expect(row->slot == -1 && row->id == 0, "a new transfer row names no transfer", QString::asprintf("%d %u", row->slot, row->id));
         row->~t_StatsBuffer();
     }
 
@@ -143,7 +143,6 @@ int main(int argc, char **argv)
 
     // A row with no file yet tells its Skip button apart by the row number.
     app.StatsBuffer[2].strStatus = app.translate(_CONNECT);
-    app.StatsBuffer[2].actived = 0; // a row that was not active before, so the refresh does not toggle its button
     progress->inProcessRefresh();
     expect(skipName(sheet, 2) == app.translate(_SKIP) + " 3", "the Skip button of a row with no file", skipName(sheet, 2));
     expect(spoken(sheet, 2, CANCEL_COLUMN) == skipName(sheet, 2), "the Skip cell of a row with no file", spoken(sheet, 2, CANCEL_COLUMN));

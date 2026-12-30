@@ -147,7 +147,6 @@ typedef struct {
     qint64 size = 0;
     qint64 sizeTotal = 0; // -1: busy bar (receiving, length unknown); 0: nothing to show
     int offset = 0;
-    int actived = 0;    // the Skip button state the refresh last set
     QString details; // the text of the transfer details window
 } t_StatsBuffer;
 

@@ -683,18 +683,6 @@ void ProgressTab::updateTransferRows(int parsePercent, bool paused)
                     progressSheet->item(i, FILENAME_COLUMN)->setToolTip(mainWindow->StatsBuffer[i].file);
                     progressSheet->item(i, PROGRESS_COLUMN)->setToolTip(mainWindow->StatsBuffer[i].file);
                     nameSkipButton(i);
-
-
-                    if ((mainWindow->StatsBuffer[i].strStatus.length() == 0) != (mainWindow->StatsBuffer[i].actived)) {
-                        mainWindow->StatsBuffer[i].actived = !mainWindow->StatsBuffer[i].actived;
-
-                        showSkipButton(i, mainWindow->StatsBuffer[i].actived);
-                    }
-
-                    /*      } else {
-
-                              progressSheet->cellWidget(i, CANCEL_COLUMN)->setHidden(true);
-                          }*/
                 }
             }
         }
