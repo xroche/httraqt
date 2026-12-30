@@ -1232,18 +1232,37 @@ jobs:
           su builder -c 'git config --global --add safe.directory "$GITHUB_WORKSPACE" &&
             bash tools/mkrpm.sh "$RUNNER_TEMP/rpms"'
 
+  reuse:
+    name: REUSE licensing
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Check that REUSE.toml and the SPDX headers match COPYRIGHT
+        run: |
+          set -euo pipefail
+          python3 tools/gen-reuse-toml.py
+          if [ -n "$(git status --porcelain -- REUSE.toml)" ]; then
+            git diff REUSE.toml
+            echo "::error::REUSE.toml is stale: run 'python3 tools/gen-reuse-toml.py' and commit"
+            exit 1
+          fi
+      # The repo's Actions allowlist refuses fsfe/reuse-action, so run the tool itself.
+      - name: reuse lint
+        run: pipx run --spec reuse==6.3.0 reuse lint
+
   # Require only this job, so a renamed matrix leg stays required.
   gate:
     name: ci gate
     if: always()
     # macOS is read from the API, so a PR need not wait for a runner that may never come.
-    needs: [build, windows, deb, rpm]
+    needs: [build, windows, deb, rpm, reuse]
     runs-on: ubuntu-24.04
     timeout-minutes: 240
     permissions:
       actions: read
     steps:
-      - name: Fail unless Linux, Debian, Fedora and Windows x64 passed, and macOS and Windows ARM64 passed or (on a PR) never ran
+      - name: Fail unless Linux, Debian, Fedora, REUSE and Windows x64 passed, and macOS and Windows ARM64 passed or (on a PR) never ran
         env:
           NEEDS: ${{ toJSON(needs) }}
           GH_TOKEN: ${{ github.token }}

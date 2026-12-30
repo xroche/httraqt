@@ -1,0 +1,2 @@
+Each file is the text of the license it names, copied without change from
+the SPDX License List 3.29.0 (https://github.com/spdx/license-list-data).
