@@ -383,7 +383,8 @@ ELSE()
     MESSAGE(WARNING "No ${HTTRACK_LANGDIR}/English.txt: the translator_catalog test does not run")
 ENDIF()
 
-HTTRAQT_ADD_TEST(limitfield FORMS LIBS obj_limitfield Qt6::Widgets Httrack::httrack ENV QT_QPA_PLATFORM=offscreen)
+HTTRAQT_ADD_TEST(limitfield FORMS LIBS obj_limitfield Qt6::Widgets Httrack::httrack ENV QT_QPA_PLATFORM=offscreen ${TEST_C_LOCALE})
+HTTRAQT_ADD_TEST(limitfield_system_comma EXE limitfield ARGS --system-comma ENV QT_QPA_PLATFORM=offscreen LC_ALL=fr_FR.UTF-8)
 HTTRAQT_ADD_TEST(emphasis LIBS obj_emphasis Qt6::Widgets ENV QT_QPA_PLATFORM=offscreen)
 HTTRAQT_ADD_TEST(acceptrows LIBS obj_acceptrows Qt6::Core Httrack::httrack)
 HTTRAQT_ADD_TEST(acceptdialog FORMS LIBS obj_AcceptDialog obj_mnemonic obj_fitscreen obj_acceptrows obj_translator Qt6::Widgets Httrack::httrack
@@ -416,6 +417,13 @@ ENDIF()
 
 HTTRAQT_ADD_TEST(qtcatalog LIBS obj_qtcatalog Qt6::Core)
 HTTRAQT_ADD_TEST(projectfiles LIBS obj_projectfiles Qt6::Core HOME projectfiles)
+IF(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    # Without statx, so CI kernels also run the name_to_handle_at fallback.
+    ADD_EXECUTABLE(projectfiles_nostatx_test tests/projectfiles_test.cpp ${MAIN_DIR}/projectfiles.cpp)
+    TARGET_COMPILE_DEFINITIONS(projectfiles_nostatx_test PRIVATE HTTRAQT_NO_STATX_MNT_ID)
+    TARGET_LINK_LIBRARIES(projectfiles_nostatx_test Qt6::Core)
+    HTTRAQT_ADD_TEST(projectfiles_nostatx EXE projectfiles_nostatx HOME projectfiles_nostatx)
+ENDIF()
 HTTRAQT_ADD_TEST(engineinfo LIBS obj_engineinfo Qt6::Core Httrack::httrack)
 HTTRAQT_ADD_TEST(loginbundle LIBS obj_loginbundle obj_projectfiles obj_scanrules Qt6::Network Httrack::httrack)
 HTTRAQT_ADD_TEST(relogin LIBS obj_relogin Qt6::Core)
@@ -470,6 +478,7 @@ FOREACH(t
     actionpage
     addurllogin
     altletters
+    announce
     buildoptions
     closewindow
     deleteproject
