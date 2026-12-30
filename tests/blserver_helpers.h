@@ -14,10 +14,20 @@
 #include <cstdio>
 
 /// Starts blserver.py from DIR with PYTHON in SERVER, on free ports, with its ready file at READYFILE.
-/// Returns the ready line, or an empty object when the server did not start within 20 seconds.
-inline QJsonObject startBlserver(QProcess &server, const QString &python, const QString &dir, const QString &readyFile)
+/// With DETACH, a launcher that exits at once starts it with no output, so it is not this process's child: kill it by the
+/// ready line's "pid". Returns the ready line, or an empty object when the server did not start within 20 seconds.
+inline QJsonObject startBlserver(QProcess &server, const QString &python, const QString &dir, const QString &readyFile,
+                                 bool detach = false)
 {
-    server.start(python, {dir + "/blserver.py", "--port", "0", "--tls-port", "0", "--ready-file", readyFile});
+    QStringList args{dir + "/blserver.py", "--port", "0", "--tls-port", "0", "--ready-file", readyFile};
+
+    if (detach) {
+        const char *launcher = "import subprocess as s, sys\n"
+                               "s.Popen(sys.argv[1:], stdin=s.DEVNULL, stdout=s.DEVNULL, stderr=s.DEVNULL)";
+        args = QStringList{"-c", launcher, python} + args;
+    }
+
+    server.start(python, args);
     QDeadlineTimer deadline(20000);
     QJsonObject ready;
 

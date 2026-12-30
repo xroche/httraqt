@@ -18,6 +18,8 @@
 #include <cstring>
 #ifdef Q_OS_WIN
 #include <shlobj.h>
+#else
+#include <csignal>
 #endif
 #include "blserver_helpers.h"
 #include "blsuite.h"
@@ -99,11 +101,24 @@ void reportLine(void *ctx, blsuite_verdict verdict, const char *caseName, const 
     std::fflush(stdout);
 }
 
-/// Ends the process at once with CODE, so a WebEngine teardown crash cannot change the verdict.
-[[noreturn]] void quitNow(QProcess &server, int code)
+/// Kills blserver.py by its PID, then ends the process at once with CODE, so a WebEngine teardown crash cannot change
+/// the verdict.
+[[noreturn]] void quitNow(QProcess &server, qint64 serverPid, int code)
 {
     server.kill();
     server.waitForFinished(5000);
+
+    if (serverPid > 0) {
+#ifdef Q_OS_WIN
+        if (HANDLE h = OpenProcess(PROCESS_TERMINATE, FALSE, DWORD(serverPid))) {
+            TerminateProcess(h, 1);
+            CloseHandle(h);
+        }
+#else
+        ::kill(pid_t(serverPid), SIGKILL);
+#endif
+    }
+
     std::fflush(stdout);
     std::fflush(stderr);
     std::_Exit(code);
@@ -154,11 +169,13 @@ int main(int argc, char **argv)
     std::printf("blsuite: screen area %dx%d\n", avail.width(), avail.height()); // the suite's window must fit in it
     QProcess server;
     const QString readyFile = scratch + "/ready.json";
-    const QJsonObject ready = startBlserver(server, python, blserverDir, readyFile);
+    // The browser-gone case kills every child of this process, so blserver.py must not be one.
+    const QJsonObject ready = startBlserver(server, python, blserverDir, readyFile, true);
+    const qint64 serverPid = ready.value("pid").toInteger();
 
     if (ready.isEmpty()) {
         std::printf("FAIL: blserver.py did not start\n");
-        quitNow(server, 1);
+        quitNow(server, serverPid, 1);
     }
 
     trustBlserverCert(ready);
@@ -186,7 +203,7 @@ int main(int argc, char **argv)
         if (!shell.startsWith(scratch + "/", Qt::CaseInsensitive)) {
             std::printf("FAIL: the shell's LocalAppData folder [%s] is outside %s\n", qPrintable(shell),
                         qPrintable(scratch));
-            quitNow(server, 1);
+            quitNow(server, serverPid, 1);
         }
 #endif
         // Loaded after enterScratch(), as blsuite.h requires, and never unloaded.
@@ -196,7 +213,7 @@ int main(int argc, char **argv)
 
         if (o.get == nullptr || o.get_test == nullptr) {
             std::printf("FAIL: %s: %s\n", qPrintable(backend), qPrintable(lib.errorString()));
-            quitNow(server, 1);
+            quitNow(server, serverPid, 1);
         }
     }
 
@@ -205,14 +222,14 @@ int main(int argc, char **argv)
 
     if (api == nullptr || tapi == nullptr) {
         std::printf("FAIL: the backend serves no ABI %d table\n", HTS_BROWSER_LOGIN_ABI);
-        quitNow(server, 1);
+        quitNow(server, serverPid, 1);
     }
 
     const int r = blsuite_run(api, tapi, hostLoop, nullptr, &o);
 
     if (r < 0) {
         std::printf("FAIL: blsuite_run() refused its arguments or the ready file\n");
-        quitNow(server, 1);
+        quitNow(server, serverPid, 1);
     }
 
     // The verdict is the summary line's, and it must agree with the FAIL lines and the return value.
@@ -222,5 +239,5 @@ int main(int argc, char **argv)
         std::printf("FAIL: %d FAIL line(s) and %d summary line(s) for %d failure(s)\n", report.fails, report.summaries, r);
     }
 
-    quitNow(server, consistent && report.passed ? 0 : 1);
+    quitNow(server, serverPid, consistent && report.passed ? 0 : 1);
 }
