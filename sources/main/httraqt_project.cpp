@@ -98,7 +98,7 @@ bool HTTraQt::openProjectPath(const QString &path)
     const QString held = heldProjectDir();
 
     if (!held.isEmpty()) {
-        if (QDir::cleanPath(project->dir()) == QDir::cleanPath(held)) {
+        if (sameFolder(project->dir(), held)) {
             return true;
         }
 
@@ -123,7 +123,7 @@ bool HTTraQt::takesProjectDrop(const QDropEvent *event) const
 
     // WinHTTrack's main frame takes files only.
     for (const QUrl &url : urls) {
-        if (!url.isLocalFile()) {
+        if (!url.isLocalFile() || isNetworkFile(url)) {
             return false;
         }
     }
@@ -180,10 +180,57 @@ void HTTraQt::dropEvent(QDropEvent *event)
 
 void HTTraQt::deleteProject()
 {
-    const QString path = QFileDialog::getOpenFileName(this, QString(translate(_DELPROJ)).remove('&'), currentWorkDir, projectFilter());
+    const QStringList paths = QFileDialog::getOpenFileNames(this, QString(translate(_DELPROJ)).remove('&'), currentWorkDir, projectFilter());
 
-    if (!path.isEmpty()) {
-        deleteProjectPath(path);
+    if (paths.size() == 1) {
+        deleteProjectPath(paths.first());
+    } else if (!paths.isEmpty()) {
+        deleteProjectPaths(paths);
+    }
+}
+
+
+bool HTTraQt::projectInUse(const ProjectRef &project) const
+{
+    return currentTab >= 2 && folderHolds(project.dir(), currentProjectDir());
+}
+
+
+bool HTTraQt::deleteRefused(const ProjectRef &project) const
+{
+    const QFileInfo whtt(project.whtt());
+    const bool takes = deleteTakesFolder(project);
+    // A .whtt that is a folder is not a project file, and with no folder and no .whtt nothing would go.
+    return projectInUse(project) || (takes && protectedFolder(project.dir(), currentWorkDir)) || (whtt.isDir() && !whtt.isSymLink())
+           || (!takes && !whtt.exists() && !whtt.isSymLink());
+}
+
+
+bool HTTraQt::deleteStillAllowed(const ProjectRef &project, bool takes) const
+{
+    return deleteTakesFolder(project) == takes && !deleteRefused(project);
+}
+
+
+void HTTraQt::projectDeleted(bool wasOpen)
+{
+    // Next on the project page, or a save, would make the deleted open project's hts-cache again.
+    if (wasOpen) {
+        currentProject.clear();
+        newProjTab()->clearEntry();
+    }
+}
+
+
+void HTTraQt::rebuildTopIndexes(QStringList bases)
+{
+    bases.removeDuplicates();
+
+    // The rebuild overwrites index.html, so it runs only where HTTrack wrote it.
+    for (const QString &base : bases) {
+        if (isHttrackTopIndex(base)) {
+            buildTopIndex(base);
+        }
     }
 }
 
@@ -196,25 +243,123 @@ void HTTraQt::deleteProjectPath(const QString &path)
         return;
     }
 
-    const bool isOpen = QDir::cleanPath(project->dir()) == QDir::cleanPath(currentProjectDir());
-
-    if (isOpen && currentTab >= 2) {
-        MessageBox::exec(this, translate(_ERR), translate(_DELETEERR) + "\n" + QDir::toNativeSeparators(project->dir()), QMessageBox::Warning);
+    if (deleteRefused(*project)) {
+        // _DELETE_OPEN carries its own %1.
+        const QString text = projectInUse(*project) ? QString(translate(_DELETE_OPEN)) : translate(_DELETEERR) + "\n%1";
+        MessageBox::exec(this, translate(_ERR), text.arg(QDir::toNativeSeparators(project->dir())), QMessageBox::Warning);
         return;
     }
 
-    const QString shown = QDir::toNativeSeparators(isProjectDir(*project) ? project->dir() : project->whtt());
+    const bool takes = deleteTakesFolder(*project);
+    const bool wasOpen = sameFolder(project->dir(), currentProjectDir());
+    const QString shown = QDir::toNativeSeparators(takes ? project->dir() : project->whtt());
+    const QString error = translate(_DELETEERR) + "\n";
 
-    if (MessageBox::exec(this, translate(_QUEST), translate(_DELETECONF) + "\n" + shown, QMessageBox::Question, QMessageBox::No) != QMessageBox::Yes) {
+    if (!MessageBox::confirm(this, translate(_QUEST), translate(_TRASHCONF) + "\n" + shown, translate(_TRASH))) {
         return;
     }
 
-    // A new project at the same path must not find this one's login.
+    // The folder can change while the question is open.
+    if (!deleteStillAllowed(*project, takes)) {
+        MessageBox::exec(this, translate(_ERR), error + shown, QMessageBox::Warning);
+        return;
+    }
+
+    // Before the move, so the login's cookies never wait in the trash.
     forgetProjectLogin(project->dir());
-    QString failed;
+    bool taken = trashProject(*project);
 
-    if (!removeProject(*project, &failed)) {
-        MessageBox::exec(this, translate(_ERR), translate(_DELETEERR) + "\n" + QDir::toNativeSeparators(failed), QMessageBox::Warning);
+    if (!taken && MessageBox::confirm(this, translate(_QUEST), translate(_DELETE_FOREVER) + "\n" + shown, translate(_DELETE))) {
+        QString failed = shown;
+        taken = deleteStillAllowed(*project, takes) && removeProject(*project, &failed);
+
+        if (!taken) {
+            MessageBox::exec(this, translate(_ERR), error + QDir::toNativeSeparators(failed), QMessageBox::Warning);
+        }
+    }
+
+    if (taken) {
+        projectDeleted(wasOpen);
+        rebuildTopIndexes({project->baseDir});
+    }
+
+    rebuildRecentMenu();
+
+    if (currentTab == 1) {
+        activatePage(1);
+    }
+}
+
+
+void HTTraQt::deleteProjectPaths(const QStringList &paths)
+{
+    struct Asked {
+        ProjectRef project;
+        QString shown;
+        bool takes;
+        bool wasOpen;
+    };
+    QList<Asked> asked;
+    QStringList askedShown;
+    QStringList failed;
+
+    for (const QString &path : paths) {
+        const std::optional<ProjectRef> project = projectFromPath(path);
+
+        if (!project || deleteRefused(*project)) {
+            failed << QDir::toNativeSeparators(path);
+            continue;
+        }
+
+        const bool takes = deleteTakesFolder(*project);
+        asked << Asked{*project, QDir::toNativeSeparators(takes ? project->dir() : project->whtt()), takes,
+                       sameFolder(project->dir(), currentProjectDir())};
+        askedShown << asked.last().shown;
+    }
+
+    if (!asked.isEmpty() && !MessageBox::confirmWords(this, translate(_QUEST), translate(_TRASH_MANY), askedShown.join('\n'), translate(_TRASH))) {
+        return;
+    }
+
+    QList<Asked> noTrash;
+    QStringList noTrashShown;
+    QStringList bases;
+
+    for (const Asked &a : asked) {
+        if (!deleteStillAllowed(a.project, a.takes)) {
+            failed << a.shown;
+            continue;
+        }
+
+        forgetProjectLogin(a.project.dir());
+
+        if (trashProject(a.project)) {
+            projectDeleted(a.wasOpen);
+            bases << a.project.baseDir;
+        } else {
+            noTrash << a;
+            noTrashShown << a.shown;
+        }
+    }
+
+    if (!noTrash.isEmpty()
+        && MessageBox::confirmWords(this, translate(_QUEST), translate(_DELETE_FOREVER_MANY), noTrashShown.join('\n'), translate(_DELETE))) {
+        for (const Asked &a : noTrash) {
+            QString failedPath;
+
+            if (deleteStillAllowed(a.project, a.takes) && removeProject(a.project, &failedPath)) {
+                projectDeleted(a.wasOpen);
+                bases << a.project.baseDir;
+            } else {
+                failed << a.shown;
+            }
+        }
+    }
+
+    rebuildTopIndexes(bases);
+
+    if (!failed.isEmpty()) {
+        MessageBox::execWords(this, translate(_ERR), translate(_NOT_DELETED) + "\n%1", failed.join('\n'));
     }
 
     rebuildRecentMenu();
@@ -334,6 +479,14 @@ void HTTraQt::browseSites()
 }
 
 
+// Does a browser or viewer only display @p info? A link may name another file than its target.
+static bool opensWithoutAsking(const QFileInfo &info)
+{
+    static const QStringList harmless = {"html", "htm", "xhtml", "css", "txt", "gif", "png", "jpg", "jpeg", "webp", "svg", "ico", "bmp", "avif"};
+    return !info.isSymLink() && harmless.contains(info.suffix(), Qt::CaseInsensitive);
+}
+
+
 void HTTraQt::openTreeItem(const QModelIndex &index)
 {
     // fileInfo() can return "//tmp/x", which makes the URL file://tmp/x with "tmp" as the host.
@@ -343,18 +496,22 @@ void HTTraQt::openTreeItem(const QModelIndex &index)
         return;
     }
 
+    const QString shown = QChar(0x2068) + info.fileName() + QChar(0x2069); // isolated, so a right-to-left mark cannot fake the extension
+
     if (info.suffix().compare("whtt", Qt::CaseInsensitive) == 0) {
         openProjectPath(info.filePath());
-    } else {
+    } else if (opensWithoutAsking(info)
+               || MessageBox::exec(this, translate(_QUEST), translate(_OPENFILEQ).arg(shown), QMessageBox::Question,
+                                   QMessageBox::No) == QMessageBox::Yes) {
         openInBrowser(QUrl::fromLocalFile(info.filePath()));
     }
 }
 
 
-void HTTraQt::buildTopIndex()
+void HTTraQt::buildTopIndex(const QString &baseDir)
 {
     httrackp *opt = hts_create_opt();
     hts_log_off(opt);
-    hts_buildtopindex(opt, QFile::encodeName(currentWorkDir).constData(), "");
+    hts_buildtopindex(opt, QFile::encodeName(baseDir).constData(), "");
     hts_free_opt(opt);
 }

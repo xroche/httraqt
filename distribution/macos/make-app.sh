@@ -4,6 +4,7 @@
 #
 # Make <build dir>/HTTraQt.app self-contained, then pack it as <build dir>/HTTraQt.dmg.
 # Usage: make-app.sh <build dir> <libhttrack lib dir>
+# The httrack command line comes from the bin directory next to the lib dir.
 # Set MACDEPLOYQT when macdeployqt is not in PATH.
 set -euo pipefail
 
@@ -12,6 +13,12 @@ libdir=$2
 src_dir=$(cd "$(dirname "$0")/../.." && pwd)
 app="$bld/HTTraQt.app"
 fw="$app/Contents/Frameworks"
+cli_src="$(dirname "$libdir")/bin/httrack"
+cli="$app/Contents/MacOS/httrack"
+[ -f "$cli_src" ] || {
+    echo "make-app.sh: no httrack command line at $cli_src" >&2
+    exit 1
+}
 
 "${MACDEPLOYQT:-macdeployqt}" "$app" -libpath="$libdir" -always-overwrite
 
@@ -34,6 +41,19 @@ wk="$bld/libhtsbrowserlogin-wk.dylib"
 if [ -f "$wk" ]; then
     mkdir -p "$app/Contents/PlugIns"
     cp "$wk" "$app/Contents/PlugIns/"
+fi
+
+cp "$cli_src" "$cli"
+# Replacing an rpath needs no header room, and other outside ones are deleted below.
+old_rp=$(otool -l "$cli" | awk '$1 == "path" && $2 !~ /^@/ { print $2; exit }')
+if [ -n "$old_rp" ]; then
+    install_name_tool -rpath "$old_rp" @executable_path/../Frameworks "$cli"
+else
+    install_name_tool -add_rpath @executable_path/../Frameworks "$cli"
+fi
+# The engine's own rpath points to a Contents/lib that the bundle does not have.
+if [ -n "$(otool -l "$cli" | awk '$1 == "path" && $2 == "@loader_path/../lib"')" ]; then
+    install_name_tool -delete_rpath @loader_path/../lib "$cli"
 fi
 
 machos=()
@@ -114,6 +134,15 @@ fi
 # A scan that saw only the executable proves nothing.
 if [ "${#machos[@]}" -lt 3 ] || ! compgen -G "$app/Contents/Frameworks/libhttrack*.dylib" >/dev/null; then
     echo "make-app.sh: only ${#machos[@]} Mach-O files, or no libhttrack in Frameworks" >&2
+    exit 1
+fi
+# Capture first, because grep -q quitting early would fail otool under pipefail.
+cli_rpaths=$(otool -l "$cli" | awk '$1 == "path" { print $2 }')
+cli_deps=$(otool -L "$cli")
+if ! grep -qxF @executable_path/../Frameworks <<<"$cli_rpaths" || ! grep -qE '^[[:space:]]@rpath/libhttrack' <<<"$cli_deps"; then
+    echo "make-app.sh: $cli does not load @rpath/libhttrack from @executable_path/../Frameworks" >&2
+    otool -L "$cli" >&2
+    otool -l "$cli" | grep -A2 LC_RPATH >&2
     exit 1
 fi
 echo "make-app.sh: ${#machos[@]} Mach-O files checked"

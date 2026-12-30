@@ -1672,7 +1672,7 @@ void teardown()
             dropProfile(p, noSession);
         }
 
-        // Works around a Qt WebEngine crash (seen on 6.11, not yet reported to Qt) at exit right after deleting profiles.
+        // Works around a Qt WebEngine crash at exit right after deleting profiles (QTWB-88).
         // A sleep, because an event pump here would run the host's timers inside aboutToQuit.
         if (dropped) {
             QThread::msleep(profileCloseMs);

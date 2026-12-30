@@ -18,6 +18,7 @@
 #include "InsertUrlDialog.h"
 #include "OptionsTab.h"
 #include "testperms.h"
+#include "altletter.h"
 #ifdef HTTRAQT_LOGIN_BROWSER_BUILT
 #include <QPointer>
 #include <QNetworkCookie>
@@ -61,7 +62,7 @@ struct LoginProbe {
 static int failures = 0;
 static QStringList boxes;
 static QWidget *boxParent = nullptr;  // the parent of the last box in boxes
-static bool deleting = false;  // answers Yes to the Delete question
+static bool deleting = false;  // answers Yes, or the verb, to the Delete and Clear questions
 static int yeses = 0;          // how many questions got Yes
 static QStringList questions;  // the other questions
 static QString login = "john.doe";
@@ -126,7 +127,12 @@ int main(int argc, char **argv)
             d->onOk();
         } else if (QMessageBox *del = qobject_cast<QMessageBox *>(w); del != nullptr && deleting) {
             yeses++;
-            del->button(QMessageBox::Yes)->click();
+            for (QAbstractButton *b : del->buttons()) {
+                if (del->buttonRole(b) == QMessageBox::YesRole || del->buttonRole(b) == QMessageBox::AcceptRole) {
+                    b->click();
+                    break;
+                }
+            }
         } else if (QMessageBox *ask = qobject_cast<QMessageBox *>(w); ask != nullptr && ask->icon() == QMessageBox::Question) {
             questions << ask->text();
             ask->button(QMessageBox::Yes)->click();
@@ -176,12 +182,13 @@ int main(int argc, char **argv)
     cTranslator tr;
     expect(tr.loadTranslation(catalog.fileName()), "load the catalog");
     fresh = new InsertUrlDialog(app);
-    expect(fresh->windowTitle() == "Inserer une URL" && fresh->label1223->text() == "Adresse :", "the title and label are translated");
+    expect(fresh->windowTitle() == "Inserer une URL" && noAlt(fresh->label1223->text()) == "Adresse :", "the title and label are translated");
     delete fresh;
 
 #if defined(HTTRAQT_LOGIN_BROWSER_BUILT) && !defined(Q_OS_MACOS)
     // Both login buttons open their window through openLoginWindow(), on the open project's profile.
-    QTemporaryDir work;
+    // Delete moves the project to the trash of its disk, so it stays in the test's folder.
+    QTemporaryDir work(qEnvironmentVariable("HTTRAQT_TEST_DIR") + "/work-XXXXXX");
     app->currentWorkDir = work.path();
     app->currentProject = "site";
     const QString project = app->currentProjectDir();

@@ -152,6 +152,8 @@ typedef struct {
 } t_StatsBuffer;
 
 
+struct ProjectRef;
+
 class MessageBox: public cTranslator
 {
     public:
@@ -163,9 +165,13 @@ class MessageBox: public cTranslator
         static void execWords(QWidget *parent, const QString &title, const QString &text, const QString &words);
         /// Shows @p above, the scrolling list @p words and @p below, and returns true if the user answers Yes. No is the default.
         static bool askWords(QWidget *parent, const QString &title, const QString &above, const QString &words, const QString &below);
+        /// Asks the question @p text with the buttons @p verb and Cancel, Cancel the default, and returns true if the user picks @p verb.
+        static bool confirm(QWidget *parent, const QString &title, const QString &text, const QString &verb);
+        /// Asks @p above over the scrolling list @p words, as confirm() does.
+        static bool confirmWords(QWidget *parent, const QString &title, const QString &above, const QString &words, const QString &verb);
     private:
         static int wordsBox(QWidget *parent, const QString &title, QStyle::StandardPixmap iconId, const QString &aboveText,
-                            const QString &words, const QString &belowText);
+                            const QString &words, const QString &belowText, const QString &verb = QString());
 };
 
 
@@ -193,6 +199,9 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         void setLangGUI();
         void translateActions();
         void translateActions(QAction* act, int id);
+        /// Gives Alt letters to the wizard pages and the buttons under them, keeping off the menu bar's letters.
+        /// Call it after a page's texts change.
+        void wizardMnemonics();
         void launch();
         void getMainOptionsFromGUI();
         void setMainOptionsToGUI();
@@ -219,8 +228,10 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         static bool startWindow(const QStringList &args);
         /// Starts another HTTraQt for New and Open. Tests replace it.
         bool (*windowStarter)(const QStringList &args) = startWindow;
-        /// Asks, then deletes the project at PATH, a .whtt file or a project folder, and forgets its login.
+        /// Asks, then trashes the project at PATH (.whtt or folder), or deletes it after a second question. Forgets its login.
         void deleteProjectPath(const QString &path);
+        /// Asks once, then trashes each project of @p paths. One message at the end lists those not deleted.
+        void deleteProjectPaths(const QStringList &paths);
         /// Writes the open project's .whtt file and puts it first in the recent projects.
         void rememberProject();
         /// Puts @p whtt first in the recent projects, as WinHTTrack does for every project it opens.
@@ -273,6 +284,7 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         void openRecent(QAction *act);
         void browseSites();
         /// As in WinHTTrack, a double-clicked .whtt opens as a project and any other file in its own program.
+        /// A file that is not a web page, an image, a style sheet or a text asks first.
         void openTreeItem(const QModelIndex &index);
         /// Switches panes, as WinHTTrack's F6 does.
         void switchPane();
@@ -307,8 +319,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         /// Writes the held logins into the project's bundle folder, and drops them. Call it only when the user launches or saves.
         /// It writes nothing when the project folder is no longer the one they were made for.
         void writeLoginBundles();
-        /// Rebuilds the base folder's index.html, which lists its projects. Call it only when no mirror runs.
-        void buildTopIndex();
+        /// Rebuilds the index.html of @p baseDir, which lists its projects. Call it only when no mirror runs.
+        void buildTopIndex(const QString &baseDir);
         /// Forgets the login of the project in PROJECTDIR: its held logins, its bundles and its browser profile.
         void forgetProjectLogin(const QString &projectDir);
         /// Opens a login window on START for the open project. ONFINISHED gets its end.
@@ -404,7 +416,7 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         QTimer *timerProgressUpdate;
         QTimer *timerDirRefresh;
         enum Page { StartPage, NewProjPage, OptionsPage, ConfirmPage, ProgressPage, FinalPage, PageCount }; // index in widgets[]
-        QWidget *widgets[PageCount];
+        QWidget *widgets[PageCount] = {};
         StartTab *startTab() const;
         NewProjTab *newProjTab() const;
         OptionsTab *optionsTab() const;
@@ -416,6 +428,16 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         int  m_todo;
 
     private:
+        /// Does @p project hold the mirror in use, past the project page?
+        bool projectInUse(const ProjectRef &project) const;
+        /// Must Delete skip @p project, because it is in use, protected, or has nothing to delete?
+        bool deleteRefused(const ProjectRef &project) const;
+        /// May Delete still take @p project, as asked when its folder was @p takes?
+        bool deleteStillAllowed(const ProjectRef &project, bool takes) const;
+        /// Closes the deleted project if @p wasOpen.
+        void projectDeleted(bool wasOpen);
+        /// Rebuilds the top index of each of @p bases that HTTrack wrote.
+        void rebuildTopIndexes(QStringList bases);
         QStringList lastDirs;
         QVector<QAction*> actLangSelect;
         QMenu *langMenu;

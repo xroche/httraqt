@@ -25,6 +25,8 @@
 #include "usersettings.h"
 #include "AboutDialog.h"
 #include "BuildStringDialog.h"
+#include "InsertUrlDialog.h"
+#include "OptionsTab.h"
 
 namespace
 {
@@ -49,7 +51,7 @@ QString focusName(QDialog *d)
 // The stored default depth, which no question here may overwrite.
 const QString storedDepth = QStringLiteral("7");
 
-// Expects D to default to No, then presses Enter.
+// Expects D to default to No, or to Cancel beside a verb, then presses Enter.
 void expectDefaultsToNo(QDialog *d, const char *what)
 {
     QMessageBox *box = qobject_cast<QMessageBox *>(d);
@@ -60,7 +62,7 @@ void expectDefaultsToNo(QDialog *d, const char *what)
         return;
     }
 
-    QAbstractButton *no = box->button(QMessageBox::No);
+    QAbstractButton *no = box->button(QMessageBox::No) != nullptr ? box->button(QMessageBox::No) : box->button(QMessageBox::Cancel);
     expect(no != nullptr && box->defaultButton() == no && d->focusWidget() == no, what);
     QTest::keyClick(d->focusWidget(), Qt::Key_Return);
 }
@@ -81,7 +83,11 @@ void checkDestructiveQuestions(const QString &work)
     withDialog([&whtt] {
         app->deleteProjectPath(whtt.fileName());
     }, [](QDialog * d) {
-        expectDefaultsToNo(d, "Delete project defaults to No");
+        QMessageBox *box = qobject_cast<QMessageBox *>(d);
+        expect(box != nullptr && box->buttons().size() == 2 && box->button(QMessageBox::Yes) == nullptr, "Delete project asks with a verb, not Yes");
+        expect(box != nullptr && box->buttons().size() == 2 && box->buttons().first()->text().contains('&')
+               && box->buttons().last()->text().contains('&'), "Delete project's buttons have Alt letters");
+        expectDefaultsToNo(d, "Delete project defaults to Cancel");
     }, "Delete project asks");
     expect(QFile::exists(whtt.fileName()) && QDir(work + "/site/hts-cache").exists(), "Enter keeps the project");
 
@@ -147,6 +153,34 @@ void checkWordsBoxes()
     }, "the words question opens again");
     expect(!answer, "Enter in the word list answers No");
 
+    answer = true;
+    withDialog([&answer] {
+        answer = MessageBox::confirmWords(app, "q", "above", "word", "Act");
+    }, [](QDialog * d) {
+        QDialogButtonBox *buttons = d->findChild<QDialogButtonBox *>();
+        QPushButton *cancel = buttons == nullptr ? nullptr : buttons->button(QDialogButtonBox::Cancel);
+        expect(cancel != nullptr && cancel->isDefault() && d->focusWidget() == cancel && buttons->buttons().size() == 2,
+               qPrintable("the words confirmation focuses Cancel, not " + focusName(d)));
+        QTest::keyClick(d->focusWidget(), Qt::Key_Return);
+    }, "the words confirmation opens");
+    expect(!answer, "Enter answers Cancel to the words confirmation");
+
+    withDialog([&answer] {
+        answer = MessageBox::confirmWords(app, "q", "above", "word", "Act");
+    }, [](QDialog * d) {
+        QDialogButtonBox *buttons = d->findChild<QDialogButtonBox *>();
+        QList<QAbstractButton *> act = buttons == nullptr ? QList<QAbstractButton *>() : buttons->buttons();
+        act.removeAll(buttons == nullptr ? nullptr : buttons->button(QDialogButtonBox::Cancel));
+        expect(act.size() == 1 && QString(act.first()->text()).remove('&') == "Act", "the words confirmation has the verb");
+
+        if (act.size() == 1) {
+            act.first()->click();
+        } else {
+            d->reject();
+        }
+    }, "the words confirmation opens again");
+    expect(answer, "the verb answers yes");
+
     withDialog([] {
         MessageBox::execWords(app, "e", "refused: %1", "word");
     }, [](QDialog * d) {
@@ -196,6 +230,72 @@ void checkAbout()
         d->reject();
     }, "About opens");
 }
+
+// Checks that Add URL stays open on a wrong address.
+void checkInsertUrl()
+{
+    OptionsTab *tab = static_cast<OptionsTab *>(app->widgets[2]);
+    tab->textEdit->clear();
+    withDialog([tab] {
+        QMetaObject::invokeMethod(tab, "onAddURL");
+    }, [](QDialog *d) {
+        InsertUrlDialog *u = qobject_cast<InsertUrlDialog *>(d);
+
+        expect(u != nullptr, "Add URL opens its dialog");
+
+        if (u == nullptr) {
+            d->reject();
+            return;
+        }
+
+        expect(!u->labelError->isVisibleTo(u), "the address message starts hidden");
+        u->label1234->setText("[::1");
+        QTest::keyClick(u->label1234, Qt::Key_Return);
+        QTest::qWait(100);
+        expect(u->isVisible(), "a wrong address keeps the dialog open");
+        expect(u->labelError->isVisibleTo(u) && u->labelError->text() == cTranslator::translate(_WRONGURLS), "a wrong address shows why");
+        expect(u->label1234->accessibleDescription() == u->labelError->text(), "screen readers get the message on the field");
+        expect(focusName(u) == "label1234" && u->label1234->text() == "[::1" && u->label1234->selectedText() == "[::1",
+               "the wrong address stays in the field, selected");
+        QTest::keyClicks(u->label1234, "x");
+        expect(!u->labelError->isVisibleTo(u) && u->label1234->accessibleDescription().isEmpty(), "typing hides the message");
+        u->label1234->setText("[::1");
+        QTest::mouseClick(u->label1, Qt::LeftButton);
+        expect(focusName(u) == "label1234", "after a click on OK, the focus goes back to the wrong address");
+        u->label1234->setText("www.example.com/");
+        QTest::keyClick(u->label1234, Qt::Key_Return);
+        expect(!u->isVisible(), "a good address closes the dialog");
+    }, "Add URL asks");
+    expect(tab->textEdit->toPlainText() == "www.example.com/\n", "only the good address is added");
+}
+
+// Checks that an address of spaces closes the dialog with nothing added, as before.
+void checkBlankUrl()
+{
+    OptionsTab *tab = static_cast<OptionsTab *>(app->widgets[2]);
+    tab->textEdit->clear();
+    withDialog([tab] {
+        QMetaObject::invokeMethod(tab, "onAddURL");
+    }, [](QDialog *d) {
+        InsertUrlDialog *u = qobject_cast<InsertUrlDialog *>(d);
+        expect(u != nullptr, "Add URL opens its dialog again");
+
+        if (u == nullptr) {
+            d->reject();
+            return;
+        }
+
+        u->label1234->setText("  ");
+        QTest::keyClick(u->label1234, Qt::Key_Return);
+        QTest::qWait(100);
+        expect(!u->isVisible(), "an address of spaces closes the dialog");
+
+        if (u->isVisible()) {
+            u->reject();
+        }
+    }, "Add URL asks again");
+    expect(tab->textEdit->toPlainText().isEmpty(), "an address of spaces adds nothing");
+}
 }
 
 int main(int argc, char **argv)
@@ -228,6 +328,8 @@ int main(int argc, char **argv)
     checkWordsBoxes();
     checkBuildString();
     checkAbout();
+    checkInsertUrl();
+    checkBlankUrl();
 
     if (failures == 0) {
         std::printf("dialogfocus: all checks passed\n");
