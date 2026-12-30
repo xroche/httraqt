@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Xavier Roche
 
-// A Stop pressed in the same event that starts the mirror, so before the engine thread runs, still stops it.
+// A Stop pressed in the same event that starts the mirror still stops it before it follows a link.
 // A launch also clears the status line a previous Stop left.
 
 #include "ProgressTab.h"
@@ -14,13 +14,19 @@ namespace
 enum OwnStep { WaitEnd = MirrorStarted, Done };
 
 int requests = 0;
+int linksFollowed = 0;
 bool stopped = false;
 bool staleStatus = false;
 
 // Each page links to the next one, so only a Stop ends the mirror.
-QByteArray serve(const QByteArray &)
+QByteArray serve(const QByteArray &path)
 {
     requests++;
+
+    if (path.startsWith("/p")) {
+        linksFollowed++;
+    }
+
     return "<html><a href=\"p" + QByteArray::number(requests) + ".html\">next</a></html>";
 }
 
@@ -55,9 +61,9 @@ void tick(const QString &url, const QString &base)
 
 int finish(const QString &)
 {
-    // A lost Stop follows the links, so the server sees more than the first page.
-    if (!stopped || requests > 1) {
-        std::printf("FAIL: Stop pressed at the start: %d, %d requests\n", stopped, requests);
+    // The engine may fetch the start page and robots.txt before the Stop lands, but a lost Stop follows the links.
+    if (!stopped || linksFollowed > 0) {
+        std::printf("FAIL: Stop pressed at the start: %d, %d links followed\n", stopped, linksFollowed);
         return 1;
     }
 
