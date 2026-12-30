@@ -53,6 +53,17 @@ void answerBox()
         fail("the question's default is not No");
     }
 
+#ifdef Q_OS_WIN
+    const QString accept = cTranslator::translate(_YES), reject = cTranslator::translate(_NO);
+#else
+    const QString accept = cTranslator::translate(_OPEN), reject = cTranslator::translate(_CANCEL);
+#endif
+
+    if (m->windowTitle() != PROGRAM_NAME || m->button(QMessageBox::Yes)->text().remove('&') != accept
+        || m->button(QMessageBox::No)->text().remove('&') != reject) {
+        fail("the question has the program name as title, and Open and Cancel outside Windows");
+    }
+
     m->button(answer)->click();
 }
 

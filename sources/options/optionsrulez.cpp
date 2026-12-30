@@ -34,6 +34,9 @@ optionsRulez::optionsRulez(QWidget* parent, Qt::WindowFlags fl)
     rulezForm::comboBox2008->addItems(cTranslator::translatedList(LISTDEF_1));
 
     connect(rulezForm::comboBox2008, &QComboBox::currentIndexChanged, this, &optionsRulez::onRuleType);
+    connect(rulezForm::lineEdit356, &QLineEdit::textEdited, this, [this]() {
+        showRuleError(QString());
+    });
     onRuleType(rulezForm::comboBox2008->currentIndex());
 
     ext[0] = rulePresetImages;
@@ -142,14 +145,9 @@ void optionsRulez::onChangeLinks(bool incl)
     QString le = rulezForm::lineEdit356->text();
     QStringList rules;
 
-    if (le == "" && action != 10) {
-        MessageBox::exec(this, dialog->translate(_ERR), dialog->translate(_RULE_KEYWORDS), QMessageBox::Information);
-        return;
-    }
-
-    if (!rulesForKeywords(action, incl, le, rules)) {
-        MessageBox::exec(this, dialog->translate(_ERR), dialog->translate(_RULE_KEYWORDS) + "\n\n" + ruleExample(action),
-                         QMessageBox::Information);
+    if ((le == "" && action != 10) || !rulesForKeywords(action, incl, le, rules)) {
+        // The example for this rule type is already on the line below.
+        showRuleError(dialog->translate(_RULE_KEYWORDS));
         return;
     }
 
@@ -174,8 +172,21 @@ QString optionsRulez::ruleExample(int type) const
 }
 
 
+void optionsRulez::showRuleError(const QString &text)
+{
+    rulezForm::labelRuleError->setText(text);
+    rulezForm::labelRuleError->setVisible(!text.isEmpty());
+    rulezForm::lineEdit356->setAccessibleDescription(text);
+
+    if (!text.isEmpty()) {
+        rulezForm::lineEdit356->setFocus();
+    }
+}
+
+
 void optionsRulez::onRuleType(int type)
 {
+    showRuleError(QString());
     rulezForm::labelExample->setText(ruleExample(type));
     // "All links" takes no keyword.
     rulezForm::lineEdit356->setEnabled(type != 10);

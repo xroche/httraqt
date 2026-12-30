@@ -11,6 +11,7 @@
 #include <QMessageBox>
 #include <QDialog>
 #include <QElapsedTimer>
+#include <QKeyEvent>
 #include <QStandardPaths>
 #include <QThread>
 #include <QTimer>
@@ -78,6 +79,36 @@ bool alertedWhileOpen(const std::function<void()> &raise)
 }
 }
 
+// Returns the title and the two button texts of the question @p raise shows, and presses Escape.
+QStringList questionLooks(const std::function<void()> &raise)
+{
+    QStringList looks;
+    QTimer answer;
+    QObject::connect(&answer, &QTimer::timeout, &answer, [&looks] {
+        if (QMessageBox *b = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
+            looks = QStringList{b->windowTitle(), b->button(QMessageBox::Yes)->text().remove('&'),
+                                b->button(QMessageBox::No)->text().remove('&')};
+            QKeyEvent escape(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
+            QApplication::sendEvent(b, &escape);
+        }
+    });
+    answer.start(20);
+    raise();
+    return looks;
+}
+
+// Outside Windows, does the question name its program and read @p verb and Cancel?
+void expectVerb(const QStringList &looks, const QString &title, int verb, const char *what)
+{
+#ifdef Q_OS_WIN
+    const QStringList want{title, cTranslator::translate(_YES), cTranslator::translate(_NO)};
+    Q_UNUSED(verb);
+#else
+    const QStringList want{title, cTranslator::translate(verb), cTranslator::translate(_CANCEL)};
+#endif
+    expect(looks == want, what);
+}
+
 int main(int argc, char **argv)
 {
     QStandardPaths::setTestModeEnabled(true);
@@ -97,6 +128,15 @@ int main(int argc, char **argv)
             app->askRelogin(QUrl("https://www.example.com/login"));
         }, Qt::BlockingQueuedConnection);
     }), "a new-login question flashes the main window and opens over it");
+
+    expectVerb(questionLooks([] {
+        app->addDroppedUrls({"https://www.example.com/"});
+    }), PROGRAM_NAME, _ADD_VERB, "the dropped-URL question reads Add and Cancel");
+    app->activatePage(1);
+    expectVerb(questionLooks([] {
+        app->exitAct->trigger();
+    }), cTranslator::translate(_QUIT), _QUIT_VERB, "the quit question reads Quit and Cancel");
+    expect(app->isVisible(), "Escape on the quit question keeps the window");
 
     // The engine reads "Y" for Yes and "N" for anything else.
     for (const bool yes : {true, false}) {

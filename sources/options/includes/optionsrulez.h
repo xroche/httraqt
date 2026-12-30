@@ -42,6 +42,8 @@ class optionsRulez : public OptionsPage, private Ui::rulezForm
         void detectTypeInc(const QString &st, int i);
         void onChangeLinks(bool incl);
         QString ruleExample(int type) const;
+        /// Shows @p text under the String field, or hides it when @p text is empty.
+        void showRuleError(const QString &text);
 
     protected slots:
         void setScanRulezToGUI();

@@ -56,7 +56,8 @@ void buttonPanel::onStop()
 {
     // progress tab
     if (mainWindow->currentTab == 4) {
-        int ans = MessageBox::exec(this, translate(_STOPQ), translate(_STOPPROG), QMessageBox::Question);
+        int ans = MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), translate(_STOP_MIRROR), QMessageBox::Question, QMessageBox::Yes,
+                                   translate(_STOP_VERB), translate(_CONTINUE));
 
         if (ans == QMessageBox::Yes) {
             mainWindow->onStopAll();

@@ -104,8 +104,19 @@ void cancel()
     QTimer yes;
     QObject::connect(&yes, &QTimer::timeout, &yes, [&yes, &asked] {
         if (QMessageBox *q = messageBox()) {
-            if (q->text() != cTranslator::translate(_STOPPROG)) {
+            if (q->text() != cTranslator::translate(_STOP_MIRROR)) {
                 fail("Cancel did not ask to stop the mirror");
+            }
+
+#ifdef Q_OS_WIN
+            const QString stop = cTranslator::translate(_YES), keep = cTranslator::translate(_NO);
+#else
+            const QString stop = cTranslator::translate(_STOP_VERB), keep = cTranslator::translate(_CONTINUE);
+#endif
+
+            if (q->windowTitle() != PROGRAM_NAME || q->button(QMessageBox::Yes)->text().remove('&') != stop
+                || q->button(QMessageBox::No)->text().remove('&') != keep) {
+                fail("the stop question has the program name as title, and Stop and Continue outside Windows");
             }
 
             yes.stop();
