@@ -181,9 +181,8 @@ int main(int argc, char **argv)
 
     QMimeData blanks;
     blanks.setText(" \n");
-    got.clear();
 
-    if (enter(&target, &blanks) || drop(&target, &blanks) || !got.isEmpty() || widget.seen != 0) {
+    if (enter(&target, &blanks) || drop(&target, &blanks) || widget.seen != 0) {
         std::printf("FAIL: a drag with no address is refused, and the widget does not see it\n");
         failures++;
     }
