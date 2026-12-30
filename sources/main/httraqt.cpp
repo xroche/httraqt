@@ -164,6 +164,7 @@ void HTTraQt::launch()
     liveApplied = liveOptionArgs();
 
     initSInfo();
+    clearStatsBuffer(); // the wait for a start hour polls no transfers to replace the last mirror's rows
 
     // -#u makes the engine wait until this time of day before it starts.
     const QString schedule = confirmTab()->scheduleArgument();

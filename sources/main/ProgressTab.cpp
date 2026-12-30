@@ -42,11 +42,6 @@
 
 
 
-#define DESCR_COLUMN    0
-#define FILENAME_COLUMN 1
-#define SIZE_COLUMN     2
-#define CANCEL_COLUMN   3
-
 #include "includes/httraqt.h"
 #include "includes/ProgressTab.h"
 #include "includes/TransferDialog.h"
@@ -89,7 +84,7 @@ ProgressTab::ProgressTab(QWidget *parent, Qt::WindowFlags fl)
     this->mainWindow = static_cast<HTTraQt*>(parent);
     this->mainWindow->global_opt = nullptr;
 
-    progressSheet->setColumnCount(4);
+    progressSheet->setColumnCount(CANCEL_COLUMN + 1);
     // Tab leaves the tables rather than walking their cells.
     progressSheet->setTabKeyNavigation(false);
     failedSheet->setTabKeyNavigation(false);
@@ -113,20 +108,27 @@ ProgressTab::ProgressTab(QWidget *parent, Qt::WindowFlags fl)
     connect(logView, &QPlainTextEdit::textChanged, this, &ProgressTab::describeEmptyLog);
 
     for (int i = 0; i < NStatsBuffer; i++) {
-        progressSheet->setCellWidget(i, 0, new QLabel());
+        QLabel *operation = new QLabel();
+        operation->setTextFormat(Qt::PlainText);
+        progressSheet->setCellWidget(i, DESCR_COLUMN, operation);
+
+        QLabel *name = new QLabel();
+        name->setTextFormat(Qt::PlainText); // a URL is not markup
+        progressSheet->setCellWidget(i, FILENAME_COLUMN, name);
 
         QProgressBar* pb = new QProgressBar();
         pb->setRange(0, 1000);
-        progressSheet->setCellWidget(i, 1, pb);
+        pb->setTextVisible(false); // not every style draws bar text, so the name has its own column
+        progressSheet->setCellWidget(i, PROGRESS_COLUMN, pb);
 
-        progressSheet->setCellWidget(i, 2, new QLabel());
+        progressSheet->setCellWidget(i, SIZE_COLUMN, new QLabel());
 
         QPushButton *nb;
         nb = new QPushButton();
         nb->setHidden(true);
         cancelButtons << nb;
 
-        progressSheet->setCellWidget( i, 3, nb);// for cancelButtons
+        progressSheet->setCellWidget(i, CANCEL_COLUMN, nb);
         progressSheet->setRowHeight(i, qMax(20, nb->sizeHint().height() + 1)); // the grid line takes one pixel
 
         connect(nb, &QPushButton::pressed, this, &ProgressTab::cancelDwnload);
@@ -152,10 +154,11 @@ void ProgressTab::resizeEvent(QResizeEvent *)
 void ProgressTab::sizeColumns()
 {
     int tableWidth = width();
-    progressSheet->setColumnWidth(0, tableWidth * 0.12);
-    progressSheet->setColumnWidth(1, tableWidth * 0.50);
-    progressSheet->setColumnWidth(2, tableWidth * 0.14); // for size, "1023,99MiB" included
-    progressSheet->setColumnWidth(3, qMax(int(tableWidth * 0.10), cancelButtons.first()->sizeHint().width() + 1)); // for "cancel" button
+    progressSheet->setColumnWidth(DESCR_COLUMN, tableWidth * 0.12);
+    progressSheet->setColumnWidth(FILENAME_COLUMN, tableWidth * 0.36);
+    progressSheet->setColumnWidth(PROGRESS_COLUMN, tableWidth * 0.14);
+    progressSheet->setColumnWidth(SIZE_COLUMN, tableWidth * 0.14); // for size, "1023,99MiB" included
+    progressSheet->setColumnWidth(CANCEL_COLUMN, qMax(int(tableWidth * 0.10), cancelButtons.first()->sizeHint().width() + 1));
 }
 
 
@@ -190,7 +193,8 @@ void ProgressTab::translateTab()
 
     QStringList horzHeaders;
     horzHeaders << translate(_OP)
-                << QString(translate(_FILE) + "/" + translate(_PROGR))
+                << translate(_FILE)
+                << translate(_PROGR)
                 << translate(_SIZE)
                 << "";
 
@@ -390,19 +394,19 @@ void ProgressTab::inProcessRefresh()
 
     // not Iconmodus
     if (isIconic == false) {
-        const int parsePercent = updateStatusLine();
+        const bool paused = !mainWindow->soft_term_requested && hts_setpause(mainWindow->global_opt, -1);
+        const int parsePercent = updateStatusLine(paused);
         updateCounters(lnk);
-        updateTransferRows(parsePercent);
+        updateTransferRows(parsePercent, paused);
     }
 
     updateTitle(lnk, isIconic);
 }
 
 
-int ProgressTab::updateStatusLine()
+int ProgressTab::updateStatusLine(bool paused)
 {
     const bool stopping = mainWindow->soft_term_requested;
-    const bool paused = !stopping && hts_setpause(mainWindow->global_opt, -1);
     const int parsePercent = stopping || paused ? 0 : hts_is_parsing(mainWindow->global_opt, -1);
     const bool parsing = parsePercent != 0;
     const int phase = parsing ? hts_is_testing(mainWindow->global_opt) : 0;
@@ -427,12 +431,7 @@ void ProgressTab::updateCounters(const QString &lnk)
 
     i2->setText(lnk);    // scanned
 
-    if (mainWindow->SInfo.stat_nsocket > 0 /*&& mainWindow->SInfo.stat_nsocket < 32*/) {
-        QString st = QString::number(mainWindow->SInfo.stat_nsocket);
-        i3->setText(st);          // socks
-    } else {
-        i3->setText("none");       // wait
-    }
+    i3->setText(QString::number(qMax(mainWindow->SInfo.stat_nsocket, 0))); // -1 while waiting for the start hour
 
     i4->setText(transferRateText(mainWindow->SInfo.irate, mainWindow->SInfo.rate));
 
@@ -458,41 +457,29 @@ void ProgressTab::updateCounters(const QString &lnk)
 }
 
 
-void ProgressTab::updateTransferRows(int parsePercent)
+void ProgressTab::updateTransferRows(int parsePercent, bool paused)
 {
     const bool parsing = parsePercent != 0;
     {
-        {
-            for(int i = 0; i < NStatsBuffer; i++) {
-                if (mainWindow->StatsBuffer[i].sizeTotal > 0) {
-                    TStamp d = (static_cast<TStamp>(mainWindow->StatsBuffer[i].size) * 1000);
-                    d = d / (static_cast<TStamp>(mainWindow->StatsBuffer[i].sizeTotal));
-                    mainWindow->StatsBuffer[i].offset = static_cast<int>(d);
+        for (int i = 0; i < NStatsBuffer; i++) {
+            t_StatsBuffer &row = mainWindow->StatsBuffer[i];
+            QProgressBar *p = static_cast<QProgressBar *>(progressSheet->cellWidget(i, PROGRESS_COLUMN));
+            QLabel *tsize = static_cast<QLabel *>(progressSheet->cellWidget(i, SIZE_COLUMN));
 
-                    QLabel *tsize = static_cast<QLabel *>(progressSheet->cellWidget(i, SIZE_COLUMN));
-                    tsize->setText(byteCountText(mainWindow->StatsBuffer[i].sizeTotal));
-                } else {
-                    mainWindow->StatsBuffer[i].offset = 0;
-                }
+            p->setEnabled(!paused);
+
+            if (row.sizeTotal > 0) {
+                TStamp d = (static_cast<TStamp>(row.size) * 1000);
+                d = d / (static_cast<TStamp>(row.sizeTotal));
+                row.offset = static_cast<int>(d);
+                tsize->setText(byteCountText(row.sizeTotal));
+            } else {
+                row.offset = 0;
+                tsize->setText(QString()); // not clear(), which repaints even when empty
             }
-        }
 
-        if (!parsing) {
-            QProgressBar *p;
-            p = static_cast<QProgressBar *>(progressSheet->cellWidget(0, FILENAME_COLUMN));
-            p->setRange(0, 1000);
-
-            p = static_cast<QProgressBar *>(progressSheet->cellWidget(0, FILENAME_COLUMN));
-            p->setValue(mainWindow->StatsBuffer[0].offset);
-        }
-
-        for (int j = 1; j < NStatsBuffer; j++) {
-            QProgressBar *p;
-            p = static_cast<QProgressBar *>(progressSheet->cellWidget(j, FILENAME_COLUMN));
-            p->setRange(0, 1000);
-
-            p = static_cast<QProgressBar *>(progressSheet->cellWidget(j, FILENAME_COLUMN));
-            p->setValue(mainWindow->StatsBuffer[j].offset);
+            p->setRange(0, row.sizeTotal < 0 ? 0 : 1000); // 0..0 is a busy bar
+            p->setValue(row.offset);
         }
 
         scanningShown = parsing != 0;
@@ -509,7 +496,6 @@ void ProgressTab::updateTransferRows(int parsePercent)
                 QString st;
                 QLabel *ti = static_cast<QLabel *>(progressSheet->cellWidget(i, DESCR_COLUMN));
                 st = mainWindow->StatsBuffer[i].strStatus;
-                st.replace("&", "&&");
 
                 if (st.length() == 0) {
                     progressSheet->cellWidget(i, CANCEL_COLUMN)->setHidden(true);
@@ -526,15 +512,10 @@ void ProgressTab::updateTransferRows(int parsePercent)
 
                     ti->setText(st);
 
-                    QProgressBar *p;
-                    p = static_cast<QProgressBar *>(progressSheet->cellWidget(i, FILENAME_COLUMN));
-                    st = mainWindow->StatsBuffer[i].name;
-                    st.replace("&", "&&");
-                    p->setFormat( st);
-
-                    st = mainWindow->StatsBuffer[i].file;
-                    st.replace("&", "&&");
-                    p->setToolTip(st);
+                    QLabel *name = static_cast<QLabel *>(progressSheet->cellWidget(i, FILENAME_COLUMN));
+                    name->setText(mainWindow->StatsBuffer[i].name);
+                    name->setToolTip(mainWindow->StatsBuffer[i].file);
+                    progressSheet->cellWidget(i, PROGRESS_COLUMN)->setToolTip(mainWindow->StatsBuffer[i].file);
 
 
                     if ((mainWindow->StatsBuffer[i].strStatus.length() == 0) != (mainWindow->StatsBuffer[i].actived)) {
@@ -561,15 +542,14 @@ void ProgressTab::updateTransferRows(int parsePercent)
     if (parsing) {  // parsing
         //
         QProgressBar *p;
-        p = static_cast<QProgressBar *>(progressSheet->cellWidget(0, FILENAME_COLUMN));
+        p = static_cast<QProgressBar *>(progressSheet->cellWidget(0, PROGRESS_COLUMN));
         p->setRange(0, 100);
         p->setValue(parsePercent);
 
         QLabel *ti = static_cast<QLabel *>(progressSheet->cellWidget(0, DESCR_COLUMN));
         ti->setText(translate(_SCANNING));
 
-        p = static_cast<QProgressBar *>(progressSheet->cellWidget(0, FILENAME_COLUMN));
-        p->setFormat(mainWindow->StatsBuffer[0].name);
+        static_cast<QLabel *>(progressSheet->cellWidget(0, FILENAME_COLUMN))->setText(mainWindow->StatsBuffer[0].name);
 
     }
 }
@@ -580,8 +560,9 @@ void ProgressTab::updateTitle(const QString &lnk, bool isIconic)
     QString info;
 
     if (mainWindow->SInfo.stat_nsocket == -1) {
-        QProgressBar *bar = static_cast<QProgressBar *>(progressSheet->cellWidget(0, FILENAME_COLUMN));
-        bar->setFormat(translate(_WAITSPECHOUR));
+        QProgressBar *bar = static_cast<QProgressBar *>(progressSheet->cellWidget(0, PROGRESS_COLUMN));
+        static_cast<QLabel *>(progressSheet->cellWidget(0, DESCR_COLUMN))->setText(QString());
+        static_cast<QLabel *>(progressSheet->cellWidget(0, FILENAME_COLUMN))->setText(translate(_WAITSPECHOUR));
         bar->setRange(0, qMax(mainWindow->SInfo.ft, 1));
         bar->setValue(qBound(0, mainWindow->SInfo.ft - mainWindow->SInfo.stat_time, bar->maximum()));
         progressSheet->setRowHidden(0, false);

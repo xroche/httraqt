@@ -15,39 +15,46 @@ static void testFillStatsRow()
 {
     t_StatsBuffer row;
 
-    fillStatsRow(row, "file://", "/tmp/a.html", 10, 100, false);
+    fillStatsRow(row, "file://", "/tmp/a.html", 10, 100, HTS_TRANSFER_RECEIVE);
     expect(row.file == "localhost/tmp/a.html" && row.name == "localhost/tmp/a.html", "file:// shows as localhost");
     expect(row.size == 10 && row.sizeTotal == 100, "a known length is the bar's range");
 
-    fillStatsRow(row, "example.com", "x.bin", 20000, -1, false);
+    fillStatsRow(row, "example.com", "x.bin", 20000, -1, HTS_TRANSFER_RECEIVE);
     expect(row.file == "example.com/x.bin", "a path without a leading slash gets one");
-    expect(row.size == 20000 % 8192 && row.sizeTotal == 8192, "an unknown length cycles every 8 KiB");
+    expect(row.size == 20000 && row.sizeTotal == -1, "an unknown length stays unknown");
+    fillStatsRow(row, "example.com", "x.bin", 20000, -1, HTS_TRANSFER_FTP);
+    expect(row.sizeTotal == -1, "an FTP transfer of unknown length gets a busy bar");
 
-    fillStatsRow(row, "example.com", "/x.bin", 9000, -1, true);
+    for (hts_transfer_state s : {HTS_TRANSFER_DNS, HTS_TRANSFER_CONNECTING, HTS_TRANSFER_TLS, HTS_TRANSFER_REQUEST}) {
+        fillStatsRow(row, "example.com", "x.bin", 0, -1, s);
+        expect(row.sizeTotal == 0, "a transfer not yet receiving has an empty bar");
+    }
+
+    fillStatsRow(row, "example.com", "/x.bin", 9000, -1, HTS_TRANSFER_DONE);
     expect(row.size == 9000 && row.sizeTotal == 9000, "a complete transfer fills the bar");
 
-    fillStatsRow(row, "example.com", "/dir/sub/page.html", 0, -1, false);
+    fillStatsRow(row, "example.com", "/dir/sub/page.html", 0, -1, HTS_TRANSFER_RECEIVE);
     expect(row.name == "example.com/dir/sub/page.html", "a row shows the host and folder, then the file name");
 
-    fillStatsRow(row, "example.com", "/", 0, -1, false);
+    fillStatsRow(row, "example.com", "/", 0, -1, HTS_TRANSFER_RECEIVE);
     expect(row.name == "example.com/", "a directory URL shows the whole URL");
 
-    fillStatsRow(row, "", "/", 0, -1, false);
+    fillStatsRow(row, "", "/", 0, -1, HTS_TRANSFER_RECEIVE);
     expect(row.name.isEmpty() && row.file.isEmpty(), "a bare / has no name");
 
     const QString atLimit = QString(MAX_LEN_INPROGRESS, QLatin1Char('b'));
-    fillStatsRow(row, "example.com", ("/" + atLimit).toLatin1().constData(), 0, -1, false);
+    fillStatsRow(row, "example.com", ("/" + atLimit).toLatin1().constData(), 0, -1, HTS_TRANSFER_RECEIVE);
     expect(row.name == "example.com/" + atLimit, "a name of the maximum length is kept whole");
-    fillStatsRow(row, "example.com", ("/" + atLimit + "c").toLatin1().constData(), 0, -1, false);
+    fillStatsRow(row, "example.com", ("/" + atLimit + "c").toLatin1().constData(), 0, -1, HTS_TRANSFER_RECEIVE);
     expect(row.name == "example.com/" + atLimit.left(16) + "..." + QString(atLimit + "c").right(16),
            "a name one character over the maximum is cut");
 
     const QString longName = QString(MAX_LEN_INPROGRESS, QLatin1Char('a')) + "-end.html";
-    fillStatsRow(row, "example.com", ("/" + longName).toLatin1().constData(), 0, -1, false);
+    fillStatsRow(row, "example.com", ("/" + longName).toLatin1().constData(), 0, -1, HTS_TRANSFER_RECEIVE);
     expect(row.name == "example.com/" + longName.left(16) + "..." + longName.right(16),
            "a long name keeps its first and last 16 characters");
 
-    fillStatsRow(row, "example.com", ("/" + longName + "/a.html").toLatin1().constData(), 0, -1, false);
+    fillStatsRow(row, "example.com", ("/" + longName + "/a.html").toLatin1().constData(), 0, -1, HTS_TRANSFER_RECEIVE);
     const QString folder = "example.com/" + longName;
     expect(row.name == folder.left(16) + "..." + folder.right(16) + "/a.html",
            "a long folder keeps its first and last 16 characters");
