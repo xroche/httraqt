@@ -31,6 +31,10 @@ To build a Debian package, use the `debian/` folder. [PACKAGING.md](PACKAGING.md
 
 HTTraQt uses the help pages and the language catalogs that httrack installs. On Debian and Ubuntu, the help pages are in the `httrack-doc` package and the catalogs are in `webhttrack-common`. The next httrack package moves the catalogs to `httrack-lang`. The build finds them through `libhttrack.pc`. To use other folders, pass `-DHTTRAQT_HTMLDIR=<dir>` or `-DHTTRAQT_LANGDIR=<dir>` to CMake. Without the help pages, Help opens the pages on www.httrack.com. Without the catalogs, HTTraQt is in English only.
 
+## Accessibility
+
+HTTraQt aims at WCAG 2.2 level AA. Changes to the interface must follow [ACCESSIBILITY.md](ACCESSIBILITY.md).
+
 ## Reporting bugs
 
 Open an issue in this repository. A bug in the crawl itself, rather than in the GUI, belongs to [HTTrack](https://github.com/xroche/httrack/issues).
