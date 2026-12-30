@@ -385,6 +385,11 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     dirView->setSortingEnabled(true);
     connect(dirView, &QTreeView::activated, this, &HTTraQt::openTreeItem);
     dirView->installEventFilter(this);
+    dirViewFocus = dirView->focusPolicy();
+    connect(&dModel, &QAbstractItemModel::rowsInserted, this, &HTTraQt::updateDirViewFocus);
+    connect(&dModel, &QAbstractItemModel::rowsRemoved, this, &HTTraQt::updateDirViewFocus);
+    connect(&dModel, &QAbstractItemModel::modelReset, this, &HTTraQt::updateDirViewFocus);
+    connect(&dModel, &QFileSystemModel::directoryLoaded, this, &HTTraQt::updateDirViewFocus);
     connect(dirView->selectionModel(), &QItemSelectionModel::currentChanged, this, [this](const QModelIndex &current) {
         if (current.isValid()) {
             statusBar()->showMessage(QDir::toNativeSeparators(dModel.filePath(current)));
@@ -572,7 +577,7 @@ bool HTTraQt::rebuildWorkDirView()
 
     dirView->reset();
     statusBar()->clearMessage();
-    dirView->setRootIndex(dModel.index(currentWorkDir));
+    setDirViewRoot(currentWorkDir);
     dModel.setRootPath(currentWorkDir);
 
     // something in hts-cache?
@@ -1519,6 +1524,19 @@ void HTTraQt::keyPressEvent(QKeyEvent *event)
 }
 
 
+void HTTraQt::setDirViewRoot(const QString &dir)
+{
+    dirView->setRootIndex(dModel.index(dir));
+    updateDirViewFocus();
+}
+
+
+void HTTraQt::updateDirViewFocus()
+{
+    dirView->setFocusPolicy(dModel.rowCount(dirView->rootIndex()) > 0 ? dirViewFocus : Qt::ClickFocus);
+}
+
+
 bool HTTraQt::eventFilter(QObject *watched, QEvent *event)
 {
     // Holding Enter opens the item only once.
@@ -1526,16 +1544,6 @@ bool HTTraQt::eventFilter(QObject *watched, QEvent *event)
         const QKeyEvent *key = static_cast<QKeyEvent *>(event);
 
         if (key->isAutoRepeat() && (key->key() == Qt::Key_Return || key->key() == Qt::Key_Enter)) {
-            return true;
-        }
-    }
-
-    // Tab passes over an empty tree, which would show no focus.
-    if (watched == dirView && event->type() == QEvent::FocusIn && dModel.rowCount(dirView->rootIndex()) == 0) {
-        const Qt::FocusReason reason = static_cast<QFocusEvent *>(event)->reason();
-
-        if (reason == Qt::TabFocusReason || reason == Qt::BacktabFocusReason) {
-            focusNextPrevChild(reason == Qt::TabFocusReason);
             return true;
         }
     }

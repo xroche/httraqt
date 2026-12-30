@@ -288,6 +288,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         /// Shows the HTTrack logo on @p banner, and makes a click on it open www.httrack.com, as WinHTTrack's banner does.
         void linkBanner(QToolButton *banner);
         bool eventFilter(QObject *watched, QEvent *event) override;
+        /// Shows folder @p dir in the project tree. Tab skips the tree while it has no rows.
+        void setDirViewRoot(const QString &dir);
 
     public slots:
         void pauseTransfer();
@@ -328,6 +330,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         void modifyOptions();
         void setOptions();
         void viewTransfers();
+        /// Lets Tab reach the tree only when it shows rows, because an empty tree shows no focus.
+        void updateDirViewFocus();
         void hideWindow();
         void restoreWindow();
         /// Shows a window hidden in the tray without taking the focus, and asks for the user's attention.
@@ -540,6 +544,7 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
 
         QVector<LangCatalog> catalogs;
         DirModel dModel;
+        Qt::FocusPolicy dirViewFocus = Qt::StrongFocus;
 
         QMutex mutex;
         EngineLog engineLog;

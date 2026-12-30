@@ -150,7 +150,7 @@ void run()
     QWidget *before = app->buttonsWidget->helpButton;
 
     for (const QString &root : {base, empty}) {
-        tree->setRootIndex(app->dModel.index(root));
+        app->setDirViewRoot(root);
         before->setFocus();
         press(Qt::Key_Tab);
         QWidget *after = app->focusWidget();
@@ -169,7 +169,23 @@ void run()
         }
     }
 
-    tree->setRootIndex(app->dModel.index(base));
+    // A folder that appears in the shown empty folder lets Tab stop again, and its removal does not.
+    const auto tabStops = [tree, before] {
+        before->setFocus();
+        press(Qt::Key_Tab);
+        return app->focusWidget() == tree;
+    };
+    const QString sub = empty + "/new";
+
+    if (!QDir().mkpath(sub) || !QTest::qWaitFor(tabStops, 10000)) {
+        fail("Tab does not stop on a tree that gained a folder");
+    }
+
+    if (!QDir().rmdir(sub) || !QTest::qWaitFor([&] { return !tabStops(); }, 10000)) {
+        fail("Tab stops on a tree that lost its last folder");
+    }
+
+    app->setDirViewRoot(base);
 
     if (tree->header()->textElideMode() != Qt::ElideMiddle) {
         fail("a long base path in the tree header is cut with no ellipsis");
