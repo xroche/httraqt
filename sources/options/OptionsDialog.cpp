@@ -81,6 +81,25 @@ static QString savedText(const QTextEdit *box)
 }
 
 
+// Returns @p text ending with a colon, as a label before a field shows it. A text with a colon already is kept.
+static QString fieldLabel(QString text)
+{
+    text = text.trimmed();
+
+    if (text.contains(':') || text.contains(QChar(0xFF1A))) {
+        return text;
+    }
+
+    static const QString endPunct = QStringLiteral(".!\u2026\u3002\uFF01");
+
+    while (!text.isEmpty() && (endPunct.contains(text.back()) || text.back().isSpace())) {
+        text.chop(1);
+    }
+
+    return text + ':';
+}
+
+
 // WinHTTrack's tab order. The first row holds the first seven tabs and the second row the other four.
 static const int firstRowTabs = 7;
 
@@ -470,13 +489,9 @@ void OptionsDialog::setToGUI()
         switch (info.wtype) {
             case LABEL: {
                 QLabel *label = static_cast<QLabel *>(info.wg);
-                if(info.idTr != -1) {
-                    QString t = translate(info.idTr);
-                    label->setText(t.replace("\n", " "));
-                } else {
-                    QString t = translate(info.value.toInt());
-                    label->setText(t.replace("\n", " "));
-                }
+                QString t = translate(info.idTr != -1 ? info.idTr : info.value.toInt());
+                t.replace("\n", " ");
+                label->setText(label->buddy() != nullptr ? fieldLabel(t) : t);
 
                 break;
             }
