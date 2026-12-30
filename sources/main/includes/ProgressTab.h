@@ -74,10 +74,15 @@ class ProgressTab: public QWidget, public Ui::ProgressTab, public cTranslator
         bool eventFilter(QObject *watched, QEvent *event) override;
         void resizeEvent(QResizeEvent *event) override;
         /// Ends the pause emphasis, because a mirror can end paused before the next refresh.
+        /// Also forgets what screen readers were told, so the next mirror starts afresh.
         void hideEvent(QHideEvent *event) override;
 
     private:
         Emphasis *pauseEmphasis;
+        /// The mirror state that screen readers were last told about.
+        enum class HeardState { Running, Paused, Stopping } heardState = HeardState::Running;
+        /// Were screen readers told that the mirror has errors?
+        bool heardErrors = false;
         /// Fits the columns to the page width, keeping the Skip column as wide as its button.
         void sizeColumns();
         /// Gives the log view the empty-log text as its description while it has no lines.

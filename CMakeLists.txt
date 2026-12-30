@@ -516,6 +516,9 @@ FOREACH(t
 )
     HTTRAQT_ADD_TEST(${t} APP HOME ${t} ENV QT_QPA_PLATFORM=offscreen ${TEST_C_LOCALE} PROPERTIES TIMEOUT 120)
 ENDFOREACH()
+# Qt before 6.8 cannot announce, so this test skips there.
+HTTRAQT_ADD_TEST(announce APP HOME announce ENV QT_QPA_PLATFORM=offscreen ${TEST_C_LOCALE} PROPERTIES TIMEOUT 120 SKIP_RETURN_CODE 77)
+
 # A test has no app bundle, so it gives the macOS code the icon from the source tree.
 IF(APPLE)
     TARGET_COMPILE_DEFINITIONS(foldericon_test PRIVATE HTTRAQT_TEST_ICNS="${PROJECT_SOURCE_DIR}/distribution/macos/HTTraQt.icns")

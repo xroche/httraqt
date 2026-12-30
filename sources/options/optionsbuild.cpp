@@ -23,6 +23,7 @@
 #include "includes/optionsbuild.h"
 #include "../main/includes/httraqt.h"
 #include "../main/includes/resourcedirs.h"
+#include "../main/includes/announce.h"
 
 optionsBuild::optionsBuild(QWidget* parent, Qt::WindowFlags fl)
     : OptionsPage(parent, fl), Ui::buildForm()
@@ -91,6 +92,12 @@ void optionsBuild::updateCleanUrls()
 
     buildForm::checkCleanUrls->setEnabled(!refused);
     buildForm::checkCleanUrls->setToolTip(this->dialog->translate(refused ? _CLEAN_URLS_BLOCKED : _CLEAN_URLS_TIP));
+
+    // Screen readers hear why the box just turned grey, but not when the dialog opens.
+    if (refused && buildForm::labelCleanUrlsBlocked->isHidden() && dialog->isVisible()) {
+        announce(buildForm::labelCleanUrlsBlocked, buildForm::labelCleanUrlsBlocked->text());
+    }
+
     buildForm::labelCleanUrlsBlocked->setVisible(refused);
 }
 

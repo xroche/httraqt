@@ -48,6 +48,7 @@
 #include "includes/resourcedirs.h"
 #include "includes/transferrow.h"
 #include "includes/progresstext.h"
+#include "includes/announce.h"
 #include "includes/droppedurls.h"
 #include "includes/stoprequest.h"
 
@@ -143,6 +144,8 @@ void ProgressTab::hideEvent(QHideEvent *event)
 {
     QWidget::hideEvent(event);
     pauseEmphasis->stop();
+    heardState = HeardState::Running;
+    heardErrors = false;
 }
 
 
@@ -415,7 +418,16 @@ int ProgressTab::updateStatusLine(bool paused)
     const bool parsing = parsePercent != 0;
     const int phase = parsing ? hts_is_testing(mainWindow->global_opt) : 0;
 
-    inforun->setText(statusText(stopping, paused, parsing, phase, inforun->text()));
+    const QString status = statusText(stopping, paused, parsing, phase, inforun->text());
+    inforun->setText(status);
+
+    // Screen readers hear each pause, resume and stop, but not each new phase of a running mirror.
+    const HeardState state = stopping ? HeardState::Stopping : paused ? HeardState::Paused : HeardState::Running;
+
+    if (state != heardState) {
+        heardState = state;
+        announce(inforun, status);
+    }
 
     if (paused) {
         pauseEmphasis->start();
@@ -440,6 +452,12 @@ void ProgressTab::updateCounters(const QString &lnk)
     i4->setText(transferRateText(mainWindow->SInfo.irate, mainWindow->SInfo.rate));
 
     i5->setText(QString::number(mainWindow->SInfo.stat_errors));
+
+    // Only the first error is announced, because the end page gives the outcome.
+    if (!heardErrors && mainWindow->SInfo.stat_errors > 0) {
+        heardErrors = true;
+        announce(i5, l_errors->text() + " " + i5->text());
+    }
 
     i6->setText(QString::number(mainWindow->SInfo.stat_written));
 
