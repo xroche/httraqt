@@ -83,7 +83,8 @@ int mirrorEndTextId(MirrorEnd end)
 #ifdef Q_OS_WIN
             return _F22;
 #else
-            return _F22_QUIT; // no "Click Exit" line, because the button says Quit here
+            // This text omits "Click Exit", because the button says Quit here.
+            return _F22_QUIT;
 #endif
 
         case MirrorEnd::Capped:

@@ -144,12 +144,12 @@ int main(int argc, char **argv)
         app->addDroppedUrls({"https://www.example.com/"});
     }), PROGRAM_NAME, _ADD_VERB, "the dropped-URL question reads Add and Cancel");
     app->activatePage(1);
-    app->SetProfile("CurrentUrl", QString("http://changed.test/"));
+    app->SetProfile("Near", 1);
     expectVerb(questionLooks([] {
         app->exitAct->trigger();
     }), PROGRAM_NAME, _DISCARD, "the discard question reads Discard and Cancel");
     expect(app->isVisible(), "Escape on the discard question keeps the window");
-    app->currentTab = HTTraQt::ProgressPage; // the page that asks to quit, without starting a mirror
+    app->currentTab = HTTraQt::ProgressPage; // Quit asks on this page even with no mirror.
     expectVerb(questionLooks([] {
         app->exitAct->trigger();
     }), cTranslator::translate(_QUIT), _QUIT_VERB, "the quit question reads Quit and Cancel");

@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Xavier Roche
 
 // Checks the wizard against WinHTTrack: Back then Next keeps the URLs, Cancel goes back to the welcome page,
-// only Finish saves the project, and Cancel, "save settings only" and Finish start a fresh wizard.
+// only Start or Finish saves the project, and Cancel, Start and Finish each start a fresh wizard.
 
 #include <QFile>
 #include <QPushButton>
@@ -362,7 +362,7 @@ void tick(const QString &, const QString &dir)
         if (app->currentTab == Confirm) {
             expectCancel("the confirm page has no Cancel");
 
-            if (noAlt(buttons->nextButton->text()) != cTranslator::translate(_START)) {
+            if (noAlt(buttons->nextButton->text()) != cTranslator::withoutEllipsis(cTranslator::translate(_START))) {
                 fail("the confirm page's button is not Start");
             }
 
@@ -374,6 +374,14 @@ void tick(const QString &, const QString &dir)
 
             if (noAlt(buttons->nextButton->text()) != cTranslator::translate(_FINISH)) {
                 fail("saving only does not turn the button into Finish");
+            }
+
+            for (QAbstractButton *b : {buttons->backButton, buttons->nextButton, buttons->stopButton}) {
+                int letters = 0;
+
+                if (letterAt(b->text(), letters) < 0) {
+                    fail("saving only dropped the buttons' Alt letters");
+                }
             }
 
             click(buttons->nextButton);

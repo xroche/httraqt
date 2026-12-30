@@ -420,7 +420,7 @@ void tick(const QString &base)
             }
 
             // Changed options make Quit ask.
-            app->SetProfile("CurrentUrl", QString("http://changed.test/"));
+            app->SetProfile("Near", 1);
             closeAndRefuse(false, "");
             next();
         }
@@ -439,7 +439,7 @@ void tick(const QString &base)
             fail("No did not keep the window, or New started a second program");
         }
 
-        app->SetProfile("CurrentUrl", QString());
+        app->SetProfile("Near", 0);
 
         app->widgets[NewProject]->findChild<QLineEdit *>("editBasePath")->setText(base);
         projectBox("comboProjName")->setEditText("mainwindow");

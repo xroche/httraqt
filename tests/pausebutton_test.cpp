@@ -79,7 +79,7 @@ int main(int argc, char **argv)
     app.buttonsWidget->onButtons(HTTraQt::FinalPage);
     expect(!button->isVisibleTo(&app), "the final page has no Pause button");
 
-    // In German, Pause's letter was Cancel's next choice.
+    // In German, Pause's letter was Stop's next choice.
     for (QActionGroup *group : app.findChildren<QActionGroup *>()) {
         for (QAction *a : group->actions()) {
             if (a->data().toString() == "Deutsch") {

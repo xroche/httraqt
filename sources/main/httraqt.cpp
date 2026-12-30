@@ -434,7 +434,7 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     setLangGUI();
 
     activatePage(0);
-    saveWizardInput();
+    snapshotWizardInput();
 }
 
 
@@ -746,7 +746,7 @@ void HTTraQt::createActions()
     restAct = new QAction(translate(_OPEN), this);
     connect(restAct, &QAction::triggered, this, &HTTraQt::restoreWindow);
 
-    trayExitAct = new QAction(translate(quitCommandText), this);
+    trayExitAct = new QAction(translate(quitCommandId), this);
     trayExitAct->setObjectName("trayExitAct");
     connect(trayExitAct, &QAction::triggered, this, &HTTraQt::trayExit);
     trayAboutAct = new QAction(translate(_ABOUTPROG), this); // its own action, so the tray copy never takes the macOS About role
@@ -895,7 +895,7 @@ void HTTraQt::trayExit()
     }
 
     // In the wizard there is nothing to stop, so Exit quits.
-    if (currentTab >= 1 && currentTab <= 3) {
+    if (inWizard()) {
         onQuit();
         return;
     }
@@ -1153,7 +1153,7 @@ void HTTraQt::focusPage(int pageNum)
             break;
 
         case ProgressPage:
-            // The focus leaves the disabled Next, so a second Enter cannot reach Cancel and stop the mirror.
+            // The focus leaves the disabled Next, so a second Enter cannot reach Stop.
             target = progressTab()->tabWidget;
             break;
 
@@ -1244,9 +1244,9 @@ bool HTTraQt::enterOptionsPage()
     showProjectTitle();
 
     // Back then Next keeps the snapshot, so changes made before Back still count.
-    if (wizardInputLoaded) {
-        saveWizardInput();
-        wizardInputLoaded = false;
+    if (wizardSnapshotDue) {
+        snapshotWizardInput();
+        wizardSnapshotDue = false;
     }
 
     return true;
@@ -1424,17 +1424,17 @@ void HTTraQt::showLogWindow(bool errors)
 void HTTraQt::quit()
 {
     if (!quitConfirmed) {
-        // Ask only when a mirror runs, or when changed wizard input would be lost.
-        const bool ask = mth != nullptr || currentTab == 4;
+        const bool mirrorRuns = mth != nullptr || currentTab == 4;
 
         // A second Exit can confirm while this box is open, and must not press Stop twice.
-        if (ask && (MessageBox::exec(this, translate(_QUIT), translate(_REALLYQUIT), QMessageBox::Question, QMessageBox::Yes,
-                                     translate(_QUIT_VERB)) == QMessageBox::No
-                    || quitConfirmed)) {
+        if (mirrorRuns && (MessageBox::exec(this, translate(_QUIT), translate(_REALLYQUIT), QMessageBox::Question, QMessageBox::Yes,
+                                            translate(_QUIT_VERB)) == QMessageBox::No
+                           || quitConfirmed)) {
             return;
         }
 
-        if (!ask && (!discardWizardInput() || quitConfirmed)) {
+        // With no mirror, ask only when changed wizard input would be lost.
+        if (!mirrorRuns && !discardWizardInput()) {
             return;
         }
 

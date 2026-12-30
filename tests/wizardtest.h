@@ -53,25 +53,35 @@ inline void clickNext()
     next();
 }
 
-inline bool discardAsked = false; // set by cancelAndDiscard()
+inline bool discardAsked = false;
+inline bool discardAnswered = false;
+inline QTimer *discardAnswer = nullptr;
 
-/// Presses Cancel on changed input and answers Discard. discardAsked then says whether the question came.
-inline void cancelAndDiscard()
+/// Presses Cancel and gives @p answer to the discard question. discardAsked then says whether it came.
+inline void cancelAndAnswer(QMessageBox::StandardButton answer)
 {
-    discardAsked = false;
+    discardAsked = discardAnswered = false;
+    delete discardAnswer; // a stale timer would answer a later box
     QTimer::singleShot(0, app->buttonsWidget->stopButton, &QAbstractButton::click);
-    auto *answer = new QTimer(app);
-    QObject::connect(answer, &QTimer::timeout, answer, [answer, tries = 0]() mutable {
+    discardAnswer = new QTimer(app);
+    QObject::connect(discardAnswer, &QTimer::timeout, discardAnswer, [answer, tries = 0]() mutable {
         if (QMessageBox *q = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
             discardAsked = q->text() == cTranslator::translate(_DISCARD_CHANGES);
-            q->button(QMessageBox::Yes)->click();
+            q->button(answer)->click();
         } else if (++tries < 300) {
             return;
         }
 
-        answer->deleteLater();
+        discardAnswered = true;
+        discardAnswer->stop();
     });
-    answer->start(10);
+    discardAnswer->start(10);
+}
+
+/// Presses Cancel on changed input and answers Discard.
+inline void cancelAndDiscard()
+{
+    cancelAndAnswer(QMessageBox::Yes);
 }
 
 /// Runs the wizard steps up to MirrorStarted; @p setup tunes the Options and Confirm pages before they are left.

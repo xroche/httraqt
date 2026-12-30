@@ -60,9 +60,9 @@ void ConfirmTab::onRadio(bool)
     connect(radioSave, &QRadioButton::toggled, this, &ConfirmTab::onRadio);
     connect(radioStart, &QRadioButton::toggled, this, &ConfirmTab::onRadio);
 
-    if (mainWindow->buttonsWidget != nullptr) {
-        mainWindow->buttonsWidget->translateButtons(); // Start, or Finish when only saving
-    }
+    // The button says Finish when it only saves.
+    mainWindow->buttonsWidget->translateButtons();
+    mainWindow->wizardMnemonics();
 }
 
 QString ConfirmTab::scheduleArgument() const

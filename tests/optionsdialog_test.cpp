@@ -530,7 +530,7 @@ static void projectCategory(HTTraQt *app)
 
     type(combo->lineEdit(), "Travel");
     app->activatePage(2); // Next
-    app->writeSettings(false); // Finish, the only save
+    app->writeSettings(false); // Start, the only save
     expect(saved(base, "a") == "Travel", "a typed category is saved", saved(base, "a"));
     app->activatePage(1); // Back
     tab->selectProj("b");

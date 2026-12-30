@@ -117,7 +117,7 @@ int main(int argc, char **argv)
     expect(!app->saveOptionsTo(ro + "/winprofile.ini") && toldNotSaved(ro + "/winprofile.ini"), "and so is Save options as");
     QFile::setPermissions(ro, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
 
-    // Only Finish saves, so opening a project whose profile is refused goes on.
+    // Only Start or Finish saves, so opening a project whose profile is refused goes on.
     NewProjTab *page = static_cast<NewProjTab *>(app->widgets[1]);
     page->editBasePath->setText(base);
     page->comboProjName->setEditText("p");

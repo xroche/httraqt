@@ -28,10 +28,10 @@ QByteArray serve(const QByteArray &path)
 void setup(Page page)
 {
     if (page == Confirm) {
-        app->buttonsWidget->nextButton->setFocus(Qt::TabFocusReason); // the user tabbed to Finish
+        app->buttonsWidget->nextButton->setFocus(Qt::TabFocusReason); // the user tabbed to Start
 
         if (app->focusWidget() != app->buttonsWidget->nextButton) {
-            fail("Finish cannot take the focus");
+            fail("Start cannot take the focus");
         }
     }
 }
@@ -51,7 +51,7 @@ void tick(const QString &url, const QString &base)
     if (step == Running && running()) {
         QWidget *tabs = app->widgets[Progress]->findChild<QTabWidget *>("tabWidget");
 
-        // On Cancel, a second Enter after Finish would ask to stop the mirror.
+        // On Stop, a second Enter after Start would ask to stop the mirror.
         if (app->focusWidget() != tabs && !tabs->isAncestorOf(app->focusWidget())) {
             fail("the progress page did not focus its tabs");
         }

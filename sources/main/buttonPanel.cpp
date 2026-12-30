@@ -62,7 +62,7 @@ void buttonPanel::onStop()
         if (ans == QMessageBox::Yes) {
             mainWindow->onStopAll();
         }
-    } else if (mainWindow->currentTab >= 1 && mainWindow->currentTab <= 3) {
+    } else if (mainWindow->inWizard()) {
         if (mainWindow->discardWizardInput()) {
             mainWindow->restartWizard();
         }
@@ -86,7 +86,7 @@ void buttonPanel::translateButtons()
     switch (mainWindow->currentTab) {
         case 0: { // start tab
             nextButton->setText(translate(_NEXT));
-            stopButton->setText(translate(quitCommandText));
+            stopButton->setText(translate(quitCommandId));
             break;
         }
 
@@ -103,7 +103,7 @@ void buttonPanel::translateButtons()
         }
 
         case 3: { // confirm tab
-            nextButton->setText(translate(mainWindow->confirmTab()->radioSave->isChecked() ? _FINISH : _START));
+            nextButton->setText(withoutEllipsis(translate(mainWindow->confirmTab()->radioSave->isChecked() ? _FINISH : _START)));
             stopButton->setText(translate(_CANCEL));
             break;
         }
@@ -116,7 +116,7 @@ void buttonPanel::translateButtons()
 
         case 5: { // log tab, back to the start page
             nextButton->setText(translate(_FINISH));
-            stopButton->setText(translate(quitCommandText));
+            stopButton->setText(translate(quitCommandId));
             break;
         }
 
