@@ -21,6 +21,7 @@
 
 
 #include <QDialog>
+#include <QDialogButtonBox>
 #include <QFontMetrics>
 #include <QMargins>
 #include <QPushButton>
@@ -36,6 +37,10 @@ BuildStringDialog::BuildStringDialog(QWidget *parent, const QString &text)
     : QDialog(parent)
 {
     setupUi(this);
+    okButton = buttonBox->button(QDialogButtonBox::Ok);
+    okButton->setObjectName("okButton");
+    pushButton = buttonBox->button(QDialogButtonBox::Cancel);
+    pushButton->setObjectName("pushButton");
 
     initTextPoints();
     lineEdit->setText(text);

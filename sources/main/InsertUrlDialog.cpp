@@ -20,6 +20,7 @@
 
 
 #include <QDialog>
+#include <QDialogButtonBox>
 #include <QPushButton>
 #include <QWidget>
 #include "includes/httraqt.h"
@@ -36,6 +37,10 @@ InsertUrlDialog::InsertUrlDialog(QWidget *parent)
     setupUi(this);
 
     this->mainWindow = static_cast<HTTraQt*>(parent);
+    label1 = buttonBox->button(QDialogButtonBox::Ok);
+    label1->setObjectName("label1");
+    label2 = buttonBox->button(QDialogButtonBox::Cancel);
+    label2->setObjectName("label2");
 
     connect(label2, &QPushButton::clicked, this, &InsertUrlDialog::close);
     connect(label1, &QPushButton::clicked, this, &InsertUrlDialog::onOk);

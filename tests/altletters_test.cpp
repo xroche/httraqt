@@ -242,8 +242,8 @@ static QMap<QString, QString> checkAll(HTTraQt *app, const QString &dir)
     OptionsDialog options(app);
     const QList<QWidget *> buttons = {options.buttonOk, options.buttonCancel, options.buttonHelp, options.pushDefault};
 
-    for (int i = 0; i < options.gridWidget->count(); i++) {
-        if (QWidget *page = options.gridWidget->itemAt(i)->widget()) {
+    for (int i = 0; i < options.pageStack->count(); i++) {
+        if (QWidget *page = options.pageStack->widget(i)) {
             checkControls("options/" + QString(page->metaObject()->className()), {page}, buttons, {}, texts);
         }
     }

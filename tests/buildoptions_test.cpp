@@ -12,7 +12,7 @@
 #include <QRegularExpression>
 #include <QSettings>
 #include <QStandardPaths>
-#include <QTabBar>
+#include <QListWidget>
 #include <QTemporaryDir>
 #include "check.h"
 #include "httraqt.h"
@@ -231,7 +231,7 @@ void optionHelp(HTTraQt *app)
     app->initOptions();
     OptionsDialog d(app);
     d.show();
-    d.findChild<QTabBar *>("tabBar")->setCurrentIndex(5);
+    d.findChild<QListWidget *>("pageList")->setCurrentRow(5);
     QAction *f1 = nullptr;
 
     for (QAction *a : d.actions()) {

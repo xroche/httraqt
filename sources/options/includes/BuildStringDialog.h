@@ -33,6 +33,9 @@ class BuildStringDialog: public QDialog, public Ui::BuildStringDialog, public cT
         void initTextPoints();
         /// Returns the build string as typed.
         QString text() const;
+
+        QPushButton *okButton;
+        QPushButton *pushButton; ///< Cancel
 };
 
 #endif

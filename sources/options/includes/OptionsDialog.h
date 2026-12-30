@@ -22,6 +22,7 @@
 #include <QWidget>
 #include <QString>
 #include <QVariant>
+#include <QSet>
 
 #ifndef OPTIONS_H
 #define OPTIONS_H
@@ -88,6 +89,8 @@ class optionsMime;
 
 
 class QKeyEvent;
+class QListWidget;
+class QPushButton;
 class QScrollArea;
 
 class OptionsDialog: public QDialog, public Ui::OptionsDialog, public cTranslator, public cOptions
@@ -110,7 +113,6 @@ class OptionsDialog: public QDialog, public Ui::OptionsDialog, public cTranslato
         void onOk();
         void onSaveDefOptions();
         void switchPages(int n);
-        void syncTabRows(int n);
 
     private:
         void fitPages();
@@ -147,14 +149,18 @@ class OptionsDialog: public QDialog, public Ui::OptionsDialog, public cTranslato
         QScrollArea*    pagesScroll;
         bool            openHeightSet = false;
         static int      headers[OPTION_SITES];
-        // The visible tabs, in two rows as in WinHTTrack. tabBar stays the selector the code drives.
-        QTabBar*        tabRows[2];
-        // Is a tab row handling a key? Then a page switch keeps the focus on that row.
-        bool            tabRowKey = false;
+        // Is the page list handling a key? Then a page switch keeps the focus on the list.
+        bool            pageListKey = false;
+        QSet<QWidget *> lockedPages; ///< the pages a running mirror greys, in part or whole
 
         QString         helpText;
 
     public:
+        QListWidget*    pageList;
+        QPushButton*    buttonOk;
+        QPushButton*    buttonCancel;
+        QPushButton*    buttonHelp;
+        QPushButton*    pushDefault;
         QVector<trWidgets> _tabTextInfos;
         HTTraQt*        mainWindow;
 };

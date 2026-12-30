@@ -79,6 +79,7 @@ static const QSet<QString> labelSuffices = {
     "OptionsDialog::buttonCancel",
     "OptionsDialog::buttonHelp",
     "OptionsDialog::buttonOk",
+    "OptionsDialog::pageList",
     "OptionsTab::label05_2",
     "OptionsTab::label1286",
     "buttonPanel::stopButton",
