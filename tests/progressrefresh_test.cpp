@@ -106,7 +106,7 @@ int main(int argc, char **argv)
     const auto text = [&cell](int row, int column) {
         return static_cast<QLabel *>(cell(row, column))->text();
     };
-    const auto range = [&cell](int row) {
+    const auto range = [&cell](int row) -> QString {
         const QProgressBar *b = static_cast<QProgressBar *>(cell(row, PROGRESS_COLUMN));
         return QString::number(b->minimum()) + ".." + QString::number(b->maximum()) + (b->isTextVisible() ? " text" : "");
     };
