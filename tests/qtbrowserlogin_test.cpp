@@ -127,6 +127,11 @@ static void answer(QTcpSocket *s)
         head = "HTTP/1.1 404 Not Found\r\nContent-Type: text/html\r\n";
     } else if (path == "/opener") {
         body = "<html><body><script>window.open('/popped');</script></body></html>";
+    } else if (path == "/badopener") {
+        // Each refused popup would replace the page, so the last popup arrives only if all three were refused.
+        body = "<html><head><title>ok</title></head><body><script>window.open('data:text/html,<title>pwn</title>');"
+               " window.open(\"javascript:document.title='pwn'\"); window.open('file:///');"
+               " setTimeout(function() { window.open('/popped?' + document.title); }, 1000);</script></body></html>";
     } else if (path == "/storage") {
         // The title is "QUERY:empty" on a first visit, then "QUERY:set".
         body = "<html><body><script>document.title = location.search.substring(1) + ':'"
@@ -889,6 +894,40 @@ static void testPopup(QWidget *parent)
     expect(parent->findChildren<QDialog *>("BrowserLoginWindow").size() == 1, "a popup opens no second window");
     api->close(h.id, HTS_BL_CLOSE_DISCARD);
     expect(finishedWith(h, HTS_BL_RESULT_DISCARDED), "the popup session ends");
+}
+
+/// A popup to anything but a web page leaves the login page in place.
+static void testBadPopup(QWidget *parent)
+{
+    Host h;
+    h.parent = parent;
+    hts_browser_login_request r = request(&h, "badpopup", "/badopener");
+    api->open(&r, nullptr);
+    QDialog *w = windowOf(parent);
+    QLineEdit *address = w != nullptr ? w->findChild<QLineEdit *>() : nullptr;
+    QStringList shown;
+    QObject guard;
+
+    if (address != nullptr) {
+        QObject::connect(address, &QLineEdit::textChanged, &guard, [&shown](const QString & t) {
+            shown.append(t);
+        });
+    }
+
+    // The page title rides in the last popup's query, so "ok" means the javascript: popup ran nothing.
+    expect(address != nullptr && waitFor([&]() {
+        return address->text().contains("/popped?");
+    }), "control: a web popup still loads after the refused ones");
+    expect(address != nullptr && address->text().endsWith("/popped?ok"),
+           qPrintable("a javascript: popup runs nothing in the login page, got " + (address ? address->text() : QString())));
+
+    for (const QString &t : shown) {
+        expect(t.isEmpty() || t.startsWith("http://"), qPrintable("the login window shows only web pages, got " + t));
+    }
+
+    api->close(h.id, HTS_BL_CLOSE_DISCARD);
+    expect(finishedWith(h, HTS_BL_RESULT_DISCARDED), "the bad popup session ends");
+    api->forget("badpopup", HTS_BL_PROFILE_MEMORY, 0);
 }
 
 /// Clear calls on_clear on its own session only, wipes the profile, and leaves both windows open.
@@ -2987,6 +3026,7 @@ int main(int argc, char **argv)
     testViewSizeAndCloseMode(parent);
     testStatusKeepsViewSize(parent);
     testPopup(parent);
+    testBadPopup(parent);
     testClear(parent);
     testForget(parent);
     testDefaultProfile(parent);
