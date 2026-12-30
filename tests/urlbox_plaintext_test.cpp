@@ -105,11 +105,18 @@ int main(int argc, char **argv)
 
     // A drop inside a word goes to the end, so "x " cannot split my-site into an option word -site.
     const QString site = "http://my-site.example/";
+    app->show();
     const auto dropInside = [tab, &site](const QString & text) {
         tab->textEdit->setPlainText(site);
         QTextCursor dash(tab->textEdit->document());
         dash.setPosition(site.indexOf('-'));
         const QPoint at = tab->textEdit->cursorRect(dash).center();
+
+        if (tab->textEdit->cursorForPosition(at).position() != dash.position()) {
+            std::printf("FAIL: the drop point is not on the dash\n");
+            failures++;
+        }
+
         QMimeData words;
         words.setText(text);
         // Newer Qt deprecates the QPoint constructor for one taking QPointF.
