@@ -55,7 +55,11 @@ AboutDialog::AboutDialog(QWidget *parent, Qt::WindowFlags fl)
 
 void AboutDialog::keyPressEvent(QKeyEvent *event)
 {
-    if (focusWidget() == bannerButton && HTTraQt::isPlainEnter(event)) {
+    const bool enter = event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter;
+
+    if (focusWidget() == bannerButton && enter && event->isAutoRepeat()) {
+        event->accept(); // holding Enter must not close About after opening the site
+    } else if (focusWidget() == bannerButton && HTTraQt::isPlainEnter(event)) {
         bannerButton->click();
     } else {
         QDialog::keyPressEvent(event);

@@ -1476,7 +1476,7 @@ void HTTraQt::linkBanner(QToolButton *banner)
 {
     banner->setIcon(QIcon(mainpix));
     banner->setIconSize(mainpix.deviceIndependentSize().toSize());
-    banner->setFixedSize(banner->iconSize() + QSize(12, 12)); // the focus frame is drawn inside, so keep it off the logo
+    banner->setFixedSize(banner->iconSize() + QSize(12, 12)); // the focus frame needs room around the logo
     banner->setAutoRaise(true);
     banner->setCursor(Qt::PointingHandCursor);
     banner->setAccessibleName(QStringLiteral("HTTrack Website Copier: Open Source offline browser")); // the logo's text
@@ -1500,7 +1500,7 @@ void HTTraQt::keyPressEvent(QKeyEvent *event)
 
     const bool enterInTree = focused == dirView && isPlainEnter(event);
 
-    // Enter in the tree opens the item, and a focused push or tool button clicks. Check boxes keep Next.
+    // Enter opens a tree item or clicks a focused push or tool button. On a check box, it means Next.
     if (enterInTree || !isPlainEnter(event)) {
 #ifdef Q_OS_MACOS
         if (enterInTree && dirView->currentIndex().isValid()) {
@@ -1518,7 +1518,7 @@ void HTTraQt::keyPressEvent(QKeyEvent *event)
 
 bool HTTraQt::eventFilter(QObject *watched, QEvent *event)
 {
-    // Holding Enter opens the item once, not on every repeat.
+    // Holding Enter opens the item only once.
     if (watched == dirView && event->type() == QEvent::KeyPress) {
         const QKeyEvent *key = static_cast<QKeyEvent *>(event);
 

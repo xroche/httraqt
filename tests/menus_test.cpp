@@ -319,6 +319,9 @@ int main(int argc, char **argv)
     opened.clear();
     QTest::keyClick(about->bannerButton, Qt::Key_Return);
     expect(opened == QList<QUrl>{QUrl("https://www.httrack.com")} && about->isVisible(), "Enter on the About banner opens the site and keeps About open");
+    QKeyEvent held(QEvent::KeyPress, Qt::Key_Return, Qt::NoModifier, QString(), /*autorep=*/true);
+    QApplication::sendEvent(about->bannerButton, &held);
+    expect(opened.size() == 1 && about->isVisible(), "holding Enter on the About banner opens the site once and keeps About open");
     expect(about->label->text().contains("Engine and interfaces: Xavier Roche<br>")
            && about->label->text().contains("<br>Qt interface: Eduard Kalinowski and Xavier Roche"), "About credits the Qt interface");
     expect(about->label->text().startsWith(QString("HTTraQt Website Copier v.") + HTTQTVERSION + "<br>"), "About names the program without Qt4/Qt5");

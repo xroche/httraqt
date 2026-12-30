@@ -78,7 +78,7 @@ LogDialog::LogDialog(const QString &logDir, bool errorsOnly, QWidget *parent)
     QShortcut *findNextKey = new QShortcut(this);
     QList<QKeySequence> findNextKeys = QKeySequence::keyBindings(QKeySequence::FindNext);
 
-    // macOS binds Find Next to Cmd+G only, and a second F3 would make the shortcut ambiguous.
+    // macOS binds only Cmd+G, and a duplicate F3 would make the shortcut ambiguous.
     if (!findNextKeys.contains(QKeySequence(Qt::Key_F3))) {
         findNextKeys << QKeySequence(Qt::Key_F3);
     }

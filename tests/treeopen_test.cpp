@@ -175,7 +175,7 @@ void run()
     }
 
     opened.clear();
-    QKeyEvent held(QEvent::KeyPress, Qt::Key_Return, Qt::NoModifier, QString(), true);
+    QKeyEvent held(QEvent::KeyPress, Qt::Key_Return, Qt::NoModifier, QString(), /*autorep=*/true);
     QApplication::sendEvent(tree, &held);
 
     if (!opened.isEmpty()) {

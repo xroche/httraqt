@@ -600,7 +600,8 @@ void checkWindow()
     }
 
     const QToolButton *bannerButton = app->widgets[Start]->findChild<QToolButton *>("bannerButton");
-    const bool bannerWhole = bannerButton->iconSize() == QSize(280, 70) && bannerButton->height() >= 70;
+    const QImage shown = bannerButton->icon().pixmap(bannerButton->iconSize(), app->devicePixelRatio()).toImage();
+    const bool bannerWhole = bannerButton->iconSize() == QSize(280, 70) && shown == app->mainpix.toImage();
 
     if (!bannerWhole || app->mainpix.deviceIndependentSize() != QSizeF(280, 70) || app->mainpix.devicePixelRatio() != app->devicePixelRatio()) {
         fail("the welcome page has no 280x70 banner at the screen's pixel ratio, shown whole");
