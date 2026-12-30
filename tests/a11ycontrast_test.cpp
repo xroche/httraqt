@@ -233,7 +233,7 @@ static QStringList checkRingColour(const QPalette &pal, const QString &scheme)
     return found;
 }
 
-// Checks that keyboard focus rings a control of the shown window @p top in WindowText, and mouse focus does not.
+// Checks that keyboard focus rings a control of the shown window @p top in WindowText until focus is lost or clicked.
 static QStringList checkRing(QWidget *top, const QPalette &pal, const QString &scheme)
 {
     QStringList found;
@@ -273,11 +273,34 @@ static QStringList checkRing(QWidget *top, const QPalette &pal, const QString &s
         }
     }
 
-    stops[1]->setFocus(Qt::MouseFocusReason);
+    stops[1]->setFocus(Qt::PopupFocusReason); // as when a popup closes
+    QApplication::processEvents();
+
+    if (ring() == nullptr) {
+        found << scheme + " focus ring: lost when focus comes back from a popup";
+    }
+
+    stops[1]->clearFocus();
+    QApplication::processEvents();
+
+    for (const QFocusFrame *stale : top->findChildren<QFocusFrame *>()) {
+        if (stale->isVisible()) {
+            found << scheme + " focus ring: stays when no control has focus";
+        }
+    }
+
+    stops[0]->setFocus(Qt::MouseFocusReason);
     QApplication::processEvents();
 
     if (ring() != nullptr) {
-        found << scheme + " focus ring: a mouse click on " + a11yKey(stops[1]) + " shows a ring";
+        found << scheme + " focus ring: a mouse click on " + a11yKey(stops[0]) + " shows a ring";
+    }
+
+    stops[1]->setFocus(Qt::PopupFocusReason);
+    QApplication::processEvents();
+
+    if (ring() != nullptr) {
+        found << scheme + " focus ring: a popup after a click shows a ring";
     }
 
     return found;

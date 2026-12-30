@@ -11,7 +11,7 @@
 
 namespace
 {
-// Moves one focus frame to each control that keyboard focus reaches, and hides it on mouse focus.
+// Moves one focus frame to the focused control while the user moves focus by keyboard, and hides it after a click.
 class FocusRing : public QObject
 {
 public:
@@ -23,8 +23,12 @@ protected:
         if (event->type() == QEvent::FocusIn && watched->isWidgetType()) {
             const Qt::FocusReason reason = static_cast<QFocusEvent *>(event)->reason();
             QWidget *w = static_cast<QWidget *>(watched);
-            const bool keyboard = reason == Qt::TabFocusReason || reason == Qt::BacktabFocusReason
-                                  || reason == Qt::ShortcutFocusReason;
+
+            if (reason == Qt::TabFocusReason || reason == Qt::BacktabFocusReason || reason == Qt::ShortcutFocusReason) {
+                keyboard = true;
+            } else if (reason == Qt::MouseFocusReason) {
+                keyboard = false;
+            } // other reasons, such as a closed popup or dialog, keep the mode
 
             if (keyboard && !w->isWindow()) {
                 if (frame.isNull()) {
@@ -32,9 +36,12 @@ protected:
                 }
 
                 frame->setWidget(w);
-            } else if (!frame.isNull() && frame->widget() != w) {
+            } else if (!frame.isNull()) {
                 frame->setWidget(nullptr);
             }
+        } else if (event->type() == QEvent::FocusOut && !frame.isNull() && watched == frame->widget()
+                   && QApplication::focusWidget() == nullptr) {
+            frame->setWidget(nullptr);
         }
 
         return false;
@@ -42,6 +49,7 @@ protected:
 
 private:
     QPointer<QFocusFrame> frame;
+    bool keyboard = false;
 };
 }
 
