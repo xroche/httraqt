@@ -997,9 +997,9 @@ void buildPage(Session *s, const QUrl &url)
         trace(id, HTS_BL_EV_RENDERER_CRASH, QString(), static_cast<int32_t>(st));
     });
     QObject::connect(s->page, &QWebEnginePage::newWindowRequested, s->page, [id](QWebEngineNewWindowRequest & r) {
-        // Popups open in the same window.
+        // Popups open in the same window. Our load skips the browser's own scheme checks, so only web pages pass.
         if (Session *t = findSession(id)) {
-            if (t->page != nullptr) {
+            if (t->page != nullptr && isWebUrl(r.requestedUrl())) {
                 t->page->load(r.requestedUrl());
             }
         }

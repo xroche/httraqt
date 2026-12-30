@@ -1491,9 +1491,12 @@ bool testPinned(SecTrustRef trust)
     decidePolicyForNavigationAction:(WKNavigationAction *)action
                     decisionHandler:(void (^)(WKNavigationActionPolicy))handler
 {
-    // target=_blank opens in the same window.
+    // target=_blank opens in the same window, and only for a web page.
     if (action.targetFrame == nil) {
-        [webView loadRequest:action.request];
+        if (!siteOf(action.request.URL).empty()) {
+            [webView loadRequest:action.request];
+        }
+
         handler(WKNavigationActionPolicyCancel);
         return;
     }
@@ -1508,8 +1511,11 @@ bool testPinned(SecTrustRef trust)
 {
     (void) configuration;
     (void) features;
-    // Popups open in the same window.
-    [webView loadRequest:action.request];
+    // Popups open in the same window, and only for a web page.
+    if (!siteOf(action.request.URL).empty()) {
+        [webView loadRequest:action.request];
+    }
+
     return nil;
 }
 
