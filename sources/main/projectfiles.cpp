@@ -11,6 +11,9 @@
 
 #ifndef Q_OS_WIN
 #include <cerrno>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
 #include <fcntl.h>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -460,12 +463,37 @@ static bool mountOf(int fd, MountId *mount)
     }
 
 #endif
-    alignas(struct file_handle) unsigned char buffer[sizeof(struct file_handle) + MAX_HANDLE_SZ];
-    struct file_handle *handle = reinterpret_cast<struct file_handle *>(buffer);
-    int id;
-    handle->handle_bytes = MAX_HANDLE_SZ;
+    // Unlike name_to_handle_at, fdinfo shows the mount id on every file system, overlayfs included.
+    char path[48];
+    snprintf(path, sizeof(path), "/proc/self/fdinfo/%d", fd);
+    const int info = open(path, O_RDONLY | O_CLOEXEC);
 
-    if (name_to_handle_at(fd, "", handle, &id, AT_EMPTY_PATH) != 0) {
+    if (info < 0) {
+        return false;
+    }
+
+    char text[4096];
+    size_t size = 0;
+    ssize_t got;
+
+    while (size < sizeof(text) - 1 && (got = read(info, text + size, sizeof(text) - 1 - size)) > 0) {
+        size += static_cast<size_t>(got);
+    }
+
+    close(info);
+    text[size] = '\0';
+    const char *line = strstr(text, "\nmnt_id:");
+
+    if (line == nullptr) {
+        return false;
+    }
+
+    const char *value = line + 8;
+    char *end;
+    errno = 0;
+    const unsigned long long id = strtoull(value, &end, 10);
+
+    if (end == value || errno != 0) {
         return false;
     }
 
