@@ -66,6 +66,14 @@ static void swapAncestor(const QString &path, MountId *)
     }
 }
 
+// Moves swapAt away and leaves a link to it, so only the link's own inode differs.
+static void swapForSelfLink(const QString &path, MountId *)
+{
+    if (path == swapAt && !swapped) {
+        swapped = QDir().rename(path, path + ".away") && QFile::link(path + ".away", path);
+    }
+}
+
 // Whichever of swapAt and swapTo comes first removes the other.
 static void removeSibling(const QString &path, MountId *)
 {
@@ -364,6 +372,13 @@ int main()
     expect(!runHooked(swapForFolder, refolder, &failed) && swapped, "a folder swapped for another fails the delete");
     expect(failed == swapAt && QFile::exists(swapAt + "/keep.txt"), "the other folder is kept");
 
+    // A link to the folder's own new place is not followed either.
+    const ProjectRef selfLink{base, "selflink"};
+    expect(QDir().mkpath(selfLink.dir() + "/hts-cache") && QDir().mkpath(selfLink.dir() + "/d") && touch(selfLink.dir() + "/d/x"), "selflink");
+    swapAt = selfLink.dir() + "/d";
+    expect(!runHooked(swapForSelfLink, selfLink, &failed) && swapped, "a folder swapped for a link to itself fails the delete");
+    expect(failed == swapAt && QFile::exists(swapAt + ".away/x"), "its content is kept");
+
     // A folder swapped for a link while it is emptied: what is left is removed through the open folder, not the link.
     const ProjectRef ancestor{base, "ancestor"};
     expect(QDir().mkpath(ancestor.dir() + "/hts-cache") && QDir().mkpath(ancestor.dir() + "/d") && touch(ancestor.dir() + "/d/x"), "ancestor");
@@ -396,6 +411,14 @@ int main()
     failed.clear();
     expect(!removeProject(closed, &failed) && failed == closed.dir() + "/hts-cache/full", "an unreadable full folder is named");
     QFile::setPermissions(closed.dir() + "/hts-cache/full", QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
+
+    // A folder that can be listed but not entered names its first entry.
+    const ProjectRef listOnly{base, "listonly"};
+    expect(QDir().mkpath(listOnly.dir() + "/hts-cache/r") && touch(listOnly.dir() + "/hts-cache/r/f"), "list-only project");
+    expect(QFile::setPermissions(listOnly.dir() + "/hts-cache/r", QFile::ReadOwner), "lock r");
+    failed.clear();
+    expect(!removeProject(listOnly, &failed) && failed == listOnly.dir() + "/hts-cache/r/f", "an entry that cannot be read is named");
+    QFile::setPermissions(listOnly.dir() + "/hts-cache/r", QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
 
     // A base folder others may only write and enter still allows the delete.
     const ProjectRef writeOnly{base + "/wo", "p"};
