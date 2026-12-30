@@ -131,6 +131,7 @@ struct Session {
     QPointer<QObject> blocker; // the windows the login blocks, recorded at open
     QWebEngineView *view = nullptr;
     QWebEnginePage *page = nullptr;
+    QList<QPointer<QWidget>> popups; // the windows its pages opened
     QLineEdit *address = nullptr;
     QLabel *status = nullptr;
     QStringList sites;
@@ -520,6 +521,23 @@ void setStatus(Session *s, const QString &text)
 }
 
 void buildPage(Session *s, const QUrl &url);
+void openPopup(hts_browser_login_id id, QWebEngineNewWindowRequest &r);
+
+/// Is U blank, as a popup that gets its address later starts?
+bool blankUrl(const QUrl &u)
+{
+    return u.isEmpty() || u == QUrl(QStringLiteral("about:blank"));
+}
+
+/// Deletes the popup windows of S, and their pages with them.
+void deletePopups(Session *s)
+{
+    for (const QPointer<QWidget> &w : s->popups) {
+        delete w.data();
+    }
+
+    s->popups.clear();
+}
 
 /// Makes U the final URL of S, if S is open and U is a web address.
 void noteUrl(Session *s, const QUrl &u)
@@ -706,6 +724,9 @@ void harvest(Session *s, int32_t result)
     // The parent may destroy the window early.
     noteView(s);
 
+    // A hidden login window does not hide its popups.
+    deletePopups(s);
+
     if (!s->window.isNull()) {
         blockParent(s, true);
         s->window->hide();
@@ -740,6 +761,7 @@ void wipe(Profile *p, hts_browser_login_id traceId)
             s->sites.clear();
         }
 
+        deletePopups(s);
         delete s->view;
         s->view = nullptr;
         delete s->page;
@@ -997,12 +1019,7 @@ void buildPage(Session *s, const QUrl &url)
         trace(id, HTS_BL_EV_RENDERER_CRASH, QString(), static_cast<int32_t>(st));
     });
     QObject::connect(s->page, &QWebEnginePage::newWindowRequested, s->page, [id](QWebEngineNewWindowRequest & r) {
-        // Popups open in the same window.
-        if (Session *t = findSession(id)) {
-            if (t->page != nullptr) {
-                t->page->load(r.requestedUrl());
-            }
-        }
+        openPopup(id, r);
     });
 
     if (url.isEmpty()) {
@@ -1022,6 +1039,54 @@ void buildPage(Session *s, const QUrl &url)
     }
 
     keepForeignParent(s);
+}
+
+/// Opens R's popup on the profile of session ID. openIn() keeps window.opener.
+/// Only a web page or a blank one may open, and the window shows once a web page loads in it.
+void openPopup(hts_browser_login_id id, QWebEngineNewWindowRequest &r)
+{
+    Session *s = findSession(id);
+    const QUrl url = r.requestedUrl();
+
+    if (s == nullptr || s->state != State::Open || s->profile->clearing || (!isWebUrl(url) && !blankUrl(url))) {
+        return;
+    }
+
+    QWidget *win = new QWidget(s->window, Qt::Window);
+    win->setObjectName(QStringLiteral("BrowserLoginPopup"));
+    win->setAttribute(Qt::WA_DeleteOnClose);
+    QWebEngineView *view = new QWebEngineView(win);
+    QWebEnginePage *page = new QWebEnginePage(s->profile->web, view);
+    view->setPage(page);
+    QVBoxLayout *layout = new QVBoxLayout(win);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->addWidget(view);
+    const QRect asked = r.requestedGeometry();
+    win->resize(asked.width() > 0 && asked.height() > 0 ? asked.size() : QSize(500, 600));
+    s->popups.removeAll(QPointer<QWidget>());
+    s->popups.append(win);
+
+    QObject::connect(page, &QWebEnginePage::windowCloseRequested, win, &QWidget::close);
+    QObject::connect(page, &QWebEnginePage::titleChanged, win, &QWidget::setWindowTitle);
+    QObject::connect(page, &QWebEnginePage::newWindowRequested, page, [id](QWebEngineNewWindowRequest & next) {
+        openPopup(id, next);
+    });
+    QObject::connect(page, &QWebEnginePage::loadingChanged, win, [id, win](const QWebEngineLoadingInfo & li) {
+        Session *t = findSession(id);
+
+        // A sign-in popup often opens blank and gets its address later. A javascript: popup stays hidden.
+        if (li.status() == QWebEngineLoadingInfo::LoadStartedStatus && isWebUrl(li.url()) && !win->isVisible()) {
+            win->show();
+        }
+
+        // As for the login page, a site counts once it answered.
+        if (t != nullptr && (li.status() == QWebEngineLoadingInfo::LoadSucceededStatus
+                             || li.errorDomain() == QWebEngineLoadingInfo::HttpStatusCodeDomain)) {
+            addSite(t, li.url());
+        }
+    });
+
+    r.openIn(page);
 }
 
 void buildWindow(Session *s, int w, int h)
@@ -1050,9 +1115,9 @@ void buildWindow(Session *s, int w, int h)
     message->setVisible(!message->text().isEmpty());
     s->status = new QLabel(win);
     s->status->setWordWrap(true);
-    QPushButton *help = new QPushButton(s->texts.at(HTS_BL_TEXT_HELP), win);
-    help->setVisible(s->onHelp != nullptr);
     QPushButton *done = new QPushButton(s->texts.at(HTS_BL_TEXT_DONE), win);
+    QPushButton *help = new QPushButton(s->texts.at(HTS_BL_TEXT_HELP), win); // Help goes last, as in the wizard
+    help->setVisible(s->onHelp != nullptr);
 
     // Enter belongs to the address and to the page, so no button may take it.
     for (QPushButton *b : {
@@ -1070,8 +1135,8 @@ void buildWindow(Session *s, int w, int h)
     layout->addWidget(message);
     layout->addWidget(s->status);
     QHBoxLayout *buttons = new QHBoxLayout();
-    buttons->addWidget(help);
     buttons->addWidget(done, 1);
+    buttons->addWidget(help);
     layout->addLayout(buttons);
 
     const auto openAddress = [id]() {
@@ -1300,7 +1365,7 @@ int32_t HTS_BL_CALL blAvailable(char *version, size_t versionSize)
 }
 
 /// Closes each open popup once, and at most eight, because one that ignores close() or opens another would loop.
-void closePopups()
+void closeMenuPopups()
 {
     QList<QPointer<QWidget>> closed;
 
@@ -1336,7 +1401,7 @@ hts_browser_login_id HTS_BL_CALL blOpen(const hts_browser_login_request *request
     const QPointer<QWidget> watchedParent = request->parent == nullptr
                                             ? nullptr : QWidget::find(reinterpret_cast<WId>(request->parent));
     const bool qtParent = !watchedParent.isNull();
-    closePopups();
+    closeMenuPopups();
 
     if (qtParent && watchedParent.isNull()) {
         res = HTS_BL_RESULT_BAD_REQUEST;

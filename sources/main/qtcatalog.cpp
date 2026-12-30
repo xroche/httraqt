@@ -26,6 +26,12 @@ QString qtLocaleName(const QString &iso)
     return iso;
 }
 
+QLocale uiLocale(const QString &iso, const QLocale &system)
+{
+    const QLocale chosen(qtLocaleName(iso));
+    return chosen.language() == system.language() && chosen.script() == system.script() ? system : chosen;
+}
+
 void setQtTranslationsDir(const QString &dir)
 {
     translationsDir = dir;
