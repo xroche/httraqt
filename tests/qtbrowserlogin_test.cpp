@@ -25,6 +25,7 @@
 #include <QMimeData>
 #include <QMenu>
 #include <QMenuBar>
+#include <QMessageBox>
 #include <QMouseEvent>
 #include <QPointer>
 #include <QProcess>
@@ -153,6 +154,14 @@ static void answer(QTcpSocket *s)
         body = "<html><head><title>ok</title></head><body><script>window.open('data:text/html,<title>pwn</title>');"
                " window.open(\"javascript:document.title='pwn'\"); window.open('about:blank');"
                " setTimeout(function() { window.open('/popped?' + document.title); }, 1000);</script></body></html>";
+    } else if (path == "/alert") {
+        body = "<html><body><script>alert('hi');</script></body></html>";
+    } else if (path == "/alertpop") {
+        body = "<html><body><script>window.open('/alert');</script></body></html>";
+    } else if (path == "/alertclose") {
+        // The popup is on another site, so the opener runs while the popup's alert is up.
+        body = "<html><body><script>var w = window.open(location.protocol + '//localhost:' + location.port + '/alert');"
+               " setTimeout(function() { w.close(); }, 1500);</script></body></html>";
     } else if (path == "/storage") {
         // The title is "QUERY:empty" on a first visit, then "QUERY:set".
         body = "<html><body><script>document.title = location.search.substring(1) + ':'"
@@ -1046,6 +1055,85 @@ static void testBadPopup(QWidget *parent)
     api->close(h.id, HTS_BL_CLOSE_DISCARD);
     expect(finishedWith(h, HTS_BL_RESULT_DISCARDED), "the bad popup session ends");
     api->forget("badpopup", HTS_BL_PROFILE_MEMORY, 0);
+}
+
+/// Returns the shown JavaScript dialog box, or null.
+static QMessageBox *jsDialog()
+{
+    for (QWidget *w : QApplication::topLevelWidgets()) {
+        QMessageBox *m = qobject_cast<QMessageBox *>(w);
+
+        if (m != nullptr && m->isVisible()) {
+            return m;
+        }
+    }
+
+    return nullptr;
+}
+
+/// While PATH shows an alert() box, ACT ends or clears the login. Later boxes are answered.
+static void testAlertThen(QWidget *parent, const char *path, const char *what,
+                          const std::function<void(Host &, QDialog *)> &act)
+{
+    Host h;
+    h.parent = parent;
+    hts_browser_login_request r = request(&h, "alert", path);
+    api->open(&r, nullptr);
+    QDialog *w = windowOf(parent);
+    bool acted = false;
+    QTimer poll;
+    QObject::connect(&poll, &QTimer::timeout, &poll, [&]() {
+        QMessageBox *m = jsDialog();
+
+        if (m == nullptr) {
+            return;
+        }
+
+        if (acted) {
+            m->accept();
+        } else {
+            acted = true;
+            act(h, w);
+        }
+    });
+    poll.start(50);
+    expect(waitFor([&]() {
+        return acted;
+    }), qPrintable(QString("control: the page shows an alert box, for ") + what));
+
+    if (h.finished == 0) {
+        api->close(h.id, HTS_BL_CLOSE_DISCARD);
+    }
+
+    expect(waitFor([&]() {
+        return h.finished > 0 && jsDialog() == nullptr;
+    }), qPrintable(QString("the session ends after ") + what));
+    poll.stop();
+    api->forget("alert", HTS_BL_PROFILE_MEMORY, 0);
+}
+
+static void testAlerts(QWidget *parent)
+{
+    testAlertThen(parent, "/alert", "a host discard during an alert", [](Host & h, QDialog *) {
+        api->close(h.id, HTS_BL_CLOSE_DISCARD);
+    });
+    testAlertThen(parent, "/alert", "a host harvest during an alert", [](Host & h, QDialog *) {
+        api->close(h.id, HTS_BL_CLOSE_HARVEST);
+    });
+    testAlertThen(parent, "/alert", "a Clear during an alert", [](Host &, QDialog * w) {
+        button(w, "Clear login")->click();
+    });
+    testAlertThen(parent, "/alertpop", "a host discard during a popup's alert", [](Host & h, QDialog *) {
+        api->close(h.id, HTS_BL_CLOSE_DISCARD);
+    });
+    testAlertThen(parent, "/alertpop", "a host harvest during a popup's alert", [](Host & h, QDialog *) {
+        api->close(h.id, HTS_BL_CLOSE_HARVEST);
+    });
+    testAlertThen(parent, "/alertpop", "a Clear during a popup's alert", [](Host &, QDialog * w) {
+        button(w, "Clear login")->click();
+    });
+    testAlertThen(parent, "/alertclose", "window.close() during a popup's alert", [](Host &, QDialog *) {
+    });
 }
 
 /// Clear calls on_clear on its own session only, wipes the profile, and leaves both windows open.
@@ -3148,6 +3236,7 @@ int main(int argc, char **argv)
     testPopupSignIn(parent, "/blanksignin");
     testPopupStaysOnWeb(parent);
     testBadPopup(parent);
+    testAlerts(parent);
     testClear(parent);
     testForget(parent);
     testDefaultProfile(parent);
