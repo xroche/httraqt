@@ -169,13 +169,21 @@ int main(int argc, char **argv)
     Widget widget;
     target.installEventFilter(&widget);
     QStringList got;
-    UrlDropFilter *urlsOnly = new UrlDropFilter(&target, UrlDropFilter::FilesAndLinks, [&got](const QStringList & u) {
+    UrlDropFilter *box = new UrlDropFilter(&target, UrlDropFilter::BlockOtherDrags, [&got](const QStringList & u) {
         got = u;
     });
-    target.installEventFilter(urlsOnly);
+    target.installEventFilter(box);
 
-    if (enter(&target, &text) || drop(&target, &text) || !got.isEmpty() || widget.seen != 2) {
-        std::printf("FAIL: a text drag is left to the widget\n");
+    if (!enter(&target, &text) || !drop(&target, &text) || got != droppedUrls(&text) || widget.seen != 0) {
+        std::printf("FAIL: a text drag is taken, and the widget does not see it\n");
+        failures++;
+    }
+
+    QMimeData blanks;
+    blanks.setText(" \n");
+
+    if (enter(&target, &blanks) || drop(&target, &blanks) || widget.seen != 0) {
+        std::printf("FAIL: a drag with no address is refused, and the widget does not see it\n");
         failures++;
     }
 
@@ -257,19 +265,28 @@ int main(int argc, char **argv)
         failures++;
     }
 
-    target.removeEventFilter(urlsOnly);
-    UrlDropFilter any(&target, UrlDropFilter::FilesLinksAndText, [&got](const QStringList & u) {
+    target.removeEventFilter(box);
+    UrlDropFilter page(&target, UrlDropFilter::PassOtherDrags, [&got](const QStringList & u) {
         got = u;
     });
-    target.installEventFilter(&any);
+    target.installEventFilter(&page);
     got.clear();
 
     if (!drop(&target, &text) || got != droppedUrls(&text)) {
-        std::printf("FAIL: a text drop is taken without urlsOnly\n");
+        std::printf("FAIL: a text drop is taken on the page\n");
         failures++;
     }
 
-    any.enabled = []() {
+    widget.seen = 0;
+    enter(&target, &blanks);
+    drop(&target, &blanks);
+
+    if (widget.seen != 2) {
+        std::printf("FAIL: on the page, a drag with no address goes on to the widget\n");
+        failures++;
+    }
+
+    page.enabled = []() {
         return false;
     };
     got.clear();

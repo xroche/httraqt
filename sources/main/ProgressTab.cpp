@@ -93,7 +93,7 @@ ProgressTab::ProgressTab(QWidget *parent, Qt::WindowFlags fl)
     pauseEmphasis = new Emphasis(inforun, 500); // ms
     pauseEmphasis->setObjectName("pauseEmphasis");
 
-    UrlDropFilter *drop = new UrlDropFilter(this, UrlDropFilter::FilesLinksAndText, [this](const QStringList & urls) {
+    UrlDropFilter *drop = new UrlDropFilter(this, UrlDropFilter::PassOtherDrags, [this](const QStringList & urls) {
         // Ask after the drop returns, so the question does not block the drag source.
         QTimer::singleShot(0, this->mainWindow, [p = this->mainWindow, urls]() {
             p->addDroppedUrls(urls);

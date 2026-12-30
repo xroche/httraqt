@@ -29,18 +29,19 @@ class NetworkDropBlocker : public QObject
 class UrlDropFilter : public QObject
 {
     public:
-        enum Accepts {
-            FilesAndLinks, ///< text is left to the widget, unless refused
-            FilesLinksAndText,
+        /// What happens to a drag the filter does not take?
+        enum OtherDrags {
+            PassOtherDrags,  ///< the widget gets it
+            BlockOtherDrags, ///< it is refused, so a text widget never inserts a drop inside a word
         };
-        UrlDropFilter(QObject *parent, Accepts accepts, std::function<void(const QStringList &)> onDrop);
+        UrlDropFilter(QObject *parent, OtherDrags others, std::function<void(const QStringList &)> onDrop);
         /// Should a drop be taken now? Unset means always.
         std::function<bool()> enabled;
     protected:
         bool eventFilter(QObject *watched, QEvent *event) override;
     private:
         bool takes(const QMimeData *mime) const;
-        Accepts accepts;
+        OtherDrags others;
         std::function<void(const QStringList &)> onDrop;
 };
 
