@@ -119,7 +119,7 @@ struct Session {
     NSTextField *status = nil;
     WKNavigation *errorNav = nil; // our own TLS error page
     NSURL *provisional = nil;
-    WKNavigation *pendingNav = nil; // the main-frame load not yet committed, whose URL is provisional
+    NSArray<WKBackForwardListItem *> *otherItems = nil; // the history items a back or forward lands on
     NSURL *committed = nil; // the page shown, whose URL WebKit restores after a failure
     int32_t navStatus = noHttpStatus;
     std::vector<std::string> sites;
@@ -1003,6 +1003,15 @@ void noteFinal(Session *s, NSURL *u)
     }
 }
 
+/// Records the page S shows now as its final URL.
+void notePage(Session *s)
+{
+    WKBackForwardList *list = s->view.backForwardList;
+    s->committed = s->view.URL;
+    s->otherItems = [list.backList arrayByAddingObjectsFromArray:list.forwardList];
+    noteFinal(s, s->view.URL);
+}
+
 void captureEnd(Session *s)
 {
     if (s->window != nil) {
@@ -1328,10 +1337,6 @@ void navFailed(hts_browser_login_id sid, WKNavigation *nav, NSError *e)
         return;
     }
 
-    if (nav == s->pendingNav) {
-        s->pendingNav = nil;
-    }
-
     if (([e.domain isEqualToString:NSURLErrorDomain] && e.code == NSURLErrorCancelled)
             || ([e.domain isEqualToString:@"WebKitErrorDomain"] && e.code == frameLoadInterrupted)) {
         return; // replaced by another load, or a download refused
@@ -1470,12 +1475,11 @@ bool testPinned(SecTrustRef trust)
     if (s != nullptr && s->view == object && s->errorNav == nil && s->view.URL != nil) {
         s->address.stringValue = s->view.URL.absoluteString;
 
-        // A pending back or Go can already be the current history item, and a failure keeps the page it left.
-        if ((!s->view.loading || [s->view.URL isEqual:s->view.backForwardList.currentItem.URL])
-                && !(s->pendingNav != nil && [s->view.URL isEqual:s->provisional])
+        // A pending back or forward is already the current item, and a failure keeps the page it left.
+        WKBackForwardListItem *item = s->view.backForwardList.currentItem;
+        if ((!s->view.loading || ([s->view.URL isEqual:item.URL] && ![s->otherItems containsObject:item]))
                 && ![s->view.URL isEqual:s->committed]) {
-            s->committed = s->view.URL;
-            noteFinal(s, s->view.URL);
+            notePage(s);
         }
     }
 }
@@ -1516,7 +1520,6 @@ bool testPinned(SecTrustRef trust)
 
     s->errorNav = nil;
     s->provisional = webView.URL;
-    s->pendingNav = navigation;
     s->navStatus = noHttpStatus;
     trace(self.sid, HTS_BL_EV_NAV_START, webView.URL.absoluteString);
 }
@@ -1554,15 +1557,12 @@ bool testPinned(SecTrustRef trust)
 
 - (void)webView:(WKWebView *)webView didCommitNavigation:(WKNavigation *)navigation
 {
+    (void) webView;
+    (void) navigation;
     Session *s = findSession(self.sid);
 
     if (s != nullptr) {
-        if (navigation == s->pendingNav) {
-            s->pendingNav = nil;
-        }
-
-        s->committed = webView.URL;
-        noteFinal(s, webView.URL);
+        notePage(s);
     }
 }
 
