@@ -4,6 +4,7 @@
 #include <cfloat>
 #include <climits>
 #include <cstdio>
+#include <QAbstractButton>
 #include <QAction>
 #include <QApplication>
 #include <QStandardPaths>
@@ -30,7 +31,7 @@
 #include <QTextBrowser>
 #include <QScreen>
 #include <QFileDialog>
-#include <QGridLayout>
+#include <QFormLayout>
 #include <QTabBar>
 #include <QTest>
 #include <QTextCursor>
@@ -1826,46 +1827,180 @@ static void buildPageRows(HTTraQt *app)
     expect(iso.top() == dos.top() && iso.left() > dos.left(), "ISO9660 names sits beside DOS names");
 }
 
+// Which page does tab @p tab show?
+static QWidget *pageAt(OptionsDialog &d, int tab)
+{
+    static const char *names[] = {"proxyForm", "rulezForm", "limitsForm", "flowForm", "linksForm", "buildForm", "spiderForm",
+                                  "mimeForm", "browserForm", "logForm", "expertsForm"
+                                 };
+    return d.findChild<QWidget *>(names[tab]);
+}
+
+// Where does the text of @p w end, in @p page coordinates?
+static int textRight(QWidget *w, QWidget *page)
+{
+    // A wrapping label's size hint grows with its minimum width, so measure a label's text.
+    const QLabel *label = qobject_cast<QLabel *>(w);
+    const int width = label != nullptr ? label->fontMetrics().horizontalAdvance(QString(label->text()).remove('&')) : w->sizeHint().width();
+    return w->mapTo(page, QPoint(0, 0)).x() + width;
+}
+
+// Do the @p fields of page @p tab start at one x, at most @p gap px after the longest label?
+static void fieldsAligned(OptionsDialog &d, int tab, const QStringList &fields, int gap)
+{
+    d.tabBar->setCurrentIndex(tab);
+    QCoreApplication::processEvents();
+    QWidget *page = pageAt(d, tab);
+    const QString where = d.tabBar->tabText(tab);
+    QStringList at;
+    int first = -1;
+    bool same = true;
+    int labels = 0;
+
+    for (const QString &spec : fields) {
+        // "label=field" names a label that is not the field's buddy.
+        QWidget *field = page->findChild<QWidget *>(spec.section('=', -1));
+        QWidget *label = spec.contains('=') ? page->findChild<QWidget *>(spec.section('=', 0, 0)) : nullptr;
+
+        for (QLabel *l : page->findChildren<QLabel *>()) {
+            if (label == nullptr && field != nullptr && l->buddy() == field) {
+                label = l;
+            }
+        }
+
+        if (field == nullptr || label == nullptr) {
+            expect(false, where + " has " + spec);
+            return;
+        }
+
+        const int x = field->mapTo(page, QPoint(0, 0)).x();
+        same = same && (first < 0 || x == first);
+        first = first < 0 ? x : first;
+        at << QString::number(x);
+        labels = qMax(labels, textRight(label, page));
+    }
+
+    expect(same, where + " fields share one left edge", at.join(' '));
+    expect(gap == INT_MAX || first - labels <= gap, where + " fields sit next to the longest label", QString("%1 px").arg(first - labels));
+}
+
+// Are the check boxes @p names of page @p tab evenly spaced?
+static void evenlySpaced(OptionsDialog &d, int tab, const QStringList &names)
+{
+    d.tabBar->setCurrentIndex(tab);
+    QCoreApplication::processEvents();
+    QStringList steps;
+    int previous = -1;
+    int low = INT_MAX, high = INT_MIN;
+
+    for (const QString &name : names) {
+        const int top = pageAt(d, tab)->findChild<QWidget *>(name)->mapTo(pageAt(d, tab), QPoint(0, 0)).y();
+
+        if (previous >= 0) {
+            low = qMin(low, top - previous);
+            high = qMax(high, top - previous);
+            steps << QString::number(top - previous);
+        }
+
+        previous = top;
+    }
+
+    expect(high - low <= 1, d.tabBar->tabText(tab) + " check boxes are evenly spaced", steps.join(' '));
+}
+
+// Do the option pages line up their fields and space their check boxes evenly, with the three browse buttons alike?
+static void optionPageLayout(HTTraQt *app)
+{
+    OptionsDialog d(app);
+    d.show();
+    QCoreApplication::processEvents();
+    const int gap = 24;
+
+    fieldsAligned(d, 2, {"comboMaxDep", "comboMaxExtDep", "editMaxHtml", "editMaxNHtml", "editMaxSize", "editPause", "comboMaxTime",
+                         "comboMaxTransf", "comboMaxConn", "comboMaxLinks"
+                        }, gap);
+    fieldsAligned(d, 3, {"labelConn", "labelTimeout", "labelRetries", "label1055", "comboIPVersion", "comboMptcp", "editBind",
+                         "editPauseFiles", "editMaxRetryAfter"
+                        }, gap);
+    fieldsAligned(d, 6, {"label1238", "label1033_2", "editHostAlias", "editCookiesFile", "editSitemapUrl"}, gap);
+    fieldsAligned(d, 8, {"editFromEmail", "editAcceptLanguage", "editDefaultReferer"}, gap);
+    fieldsAligned(d, 9, {"editWarcFile", "editWarcMaxSize", "checkLogFiles=comboLogType", "editSingleFileMax"}, gap);
+    // WinHTTrack gives the proxy labels a wide column of their own.
+    fieldsAligned(d, 0, {"editProxy", "editPort", "comboProxyType"}, INT_MAX);
+
+    d.tabBar->setCurrentIndex(2);
+    QCoreApplication::processEvents();
+    bool line = false;
+
+    for (QFrame *f : pageAt(d, 2)->findChildren<QFrame *>()) {
+        line = line || (f->isVisible() && f->frameShape() == QFrame::HLine);
+    }
+
+    expect(!line, "Limits has no separator line");
+
+    d.tabBar->setCurrentIndex(3);
+    QCoreApplication::processEvents();
+    const int width = d.findChild<QWidget *>("labelRetries")->width();
+    expect(d.findChild<QWidget *>("editPauseFiles")->width() == width && d.findChild<QWidget *>("editMaxRetryAfter")->width() == width,
+           "the Flow Control number fields are as wide as the fields above");
+    bool unit = false;
+
+    for (QLabel *l : pageAt(d, 3)->findChildren<QLabel *>()) {
+        unit = unit || (l->isVisible() && l->text() == "B/s");
+    }
+
+    expect(!unit, "Flow Control names the transfer rate unit once");
+
+    evenlySpaced(d, 4, {"label1023", "label1022", "label1021", "label1024", "checkUtf8Links", "checkKeepWww", "checkKeepSlashes",
+                        "checkKeepQueryOrder"
+                       });
+    evenlySpaced(d, 5, {"label1030", "label1034", "label1035", "label1037", "label1038", "label1036", "checkCleanUrls", "checkKeepExtension"});
+
+    d.tabBar->setCurrentIndex(6);
+    QCoreApplication::processEvents();
+    QAbstractButton *spider = d.findChild<QAbstractButton *>("browseCookiesFile");
+    const QList<QAbstractButton *> browse = {app->widgets[1]->findChild<QAbstractButton *>("label1228"),
+                                             app->widgets[2]->findChild<QAbstractButton *>("label12"), spider
+                                            };
+
+    for (QAbstractButton *b : browse) {
+        expect(b->text() == "..." && b->sizeHint() == spider->sizeHint() && !(b->sizePolicy().horizontalPolicy() & QSizePolicy::GrowFlag),
+               b->objectName() + " shows \"...\" at the size of the others", b->text() + " " + QString::number(b->sizeHint().width()));
+    }
+
+    expect(spider->width() == spider->sizeHint().width(), "the browse button keeps its natural width", QString::number(spider->width()));
+}
+
 // Does the Log page show the WARC rows before the log and index rows, as WinHTTrack does?
 static void warcRowsFirst(HTTraQt *app)
 {
     OptionsDialog d(app);
-    QGridLayout *grid = d.findChild<QWidget *>("logForm")->findChild<QGridLayout *>("gridLayout");
-    expect(grid != nullptr && grid->indexOf(d.findChild<QWidget *>("checkWarc")) >= 0, "the Log page has its grid");
-    auto cell = [&d, grid](const char *name) {
-        const int i = grid->indexOf(d.findChild<QWidget *>(name));
-        int row = -1, col = -1, rowSpan, colSpan;
+    QFormLayout *form = d.findChild<QWidget *>("logForm")->findChild<QFormLayout *>("formLayout");
+    expect(form != nullptr && form->indexOf(d.findChild<QWidget *>("checkWarc")) >= 0, "the Log page has its form");
+    // One "label|field" or spanning entry per row, top to bottom.
+    QStringList rows;
 
-        if (i >= 0) {
-            grid->getItemPosition(i, &row, &col, &rowSpan, &colSpan);
-        }
-
-        return QPoint(col, row);
-    };
-    const char *order[] = {"checkStoreAll", "checkNoRecatch", "checkWarc", "labelWarcFile"};
-
-    for (int i = 0; i < 4; i++) {
-        expect(cell(order[i]) == QPoint(0, i), QString("%1 is on row %2 of the Log page").arg(order[i]).arg(i));
+    for (int r = 0; form != nullptr && r < form->rowCount(); r++) {
+        auto name = [form, r](QFormLayout::ItemRole role) {
+            QLayoutItem *item = form->itemAt(r, role);
+            return item == nullptr ? QString() : item->widget() != nullptr ? item->widget()->objectName() : item->layout()->objectName();
+        };
+        rows << (form->itemAt(r, QFormLayout::SpanningRole) != nullptr ? name(QFormLayout::SpanningRole)
+                 : name(QFormLayout::LabelRole) + "|" + name(QFormLayout::FieldRole));
     }
 
-    // CDXJ and WACZ share row 4, indented under WARC, then the log row follows.
-    int row = -1, col, rowSpan, colSpan;
-    const int at = grid->indexOf(d.findChild<QLayout *>("layoutWarcOptions"));
-
-    if (at >= 0) {
-        grid->getItemPosition(at, &row, &col, &rowSpan, &colSpan);
-    }
+    const QStringList expected = {"checkStoreAll", "checkNoRecatch", "checkWarc", "labelWarcFile|editWarcFile", "layoutWarcOptions",
+                                  "labelWarcMaxSize|editWarcMaxSize", "checkLogFiles|comboLogType", "checkBuildTopIndex|", "checkMakeIndex|",
+                                  "checkMakeWordbase", "checkMailIndex", "checkSingleFile", "labelSingleFileMax|editSingleFileMax",
+                                  "checkChanges", "checkManifest", "checkEvents"
+                                 };
+    expect(rows == expected, "the Log page rows: WARC first, Manifest and Events last", rows.join(' '));
 
     d.show();
     const QRect warc = d.findChild<QWidget *>("checkWarc")->geometry();
     const QRect cdx = d.findChild<QWidget *>("checkWarcCdx")->geometry();
     const QRect wacz = d.findChild<QWidget *>("checkWacz")->geometry();
-    expect(row == 4 && cdx.top() == wacz.top() && cdx.left() - warc.left() >= 16 && wacz.left() > cdx.right(), "CDXJ and WACZ sit side by side, indented under WARC");
-    expect(cell("labelWarcMaxSize") == QPoint(0, 5) && cell("checkLogFiles") == QPoint(0, 6), "the WARC segment size, then the log row, follow them");
-    expect(cell("checkChanges") == QPoint(0, 13) && cell("checkManifest") == QPoint(0, 14) && cell("checkEvents") == QPoint(0, 15),
-           "Manifest and Events are the last rows, after \"Report what changed\"");
-    expect(cell("editWarcFile") == QPoint(1, 3) && cell("editWarcMaxSize") == QPoint(1, 5) && cell("comboLogType") == QPoint(1, 6),
-           "the fields sit beside their labels");
+    expect(cdx.top() == wacz.top() && cdx.left() - warc.left() >= 16 && wacz.left() > cdx.right(), "CDXJ and WACZ sit side by side, indented under WARC");
 
     QStringList tabOrder;
     QWidget *page = d.findChild<QWidget *>("logForm");
@@ -2325,6 +2460,7 @@ int main(int argc, char *argv[])
     pausePastInt(app);
     saveDefaultKeepsProject(app);
     warcRowsFirst(app);
+    optionPageLayout(app);
     tabRows(app);
     listOutOfRange(app);
     acceptHelp(app);

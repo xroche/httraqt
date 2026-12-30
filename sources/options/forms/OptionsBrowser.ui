@@ -123,8 +123,17 @@
       </widget>
      </item>
      <item>
-      <layout class="QHBoxLayout" name="layoutFromEmail">
-       <item>
+      <layout class="QFormLayout" name="layoutHeaderFields">
+       <property name="fieldGrowthPolicy">
+        <enum>QFormLayout::AllNonFixedFieldsGrow</enum>
+       </property>
+       <property name="labelAlignment">
+        <set>Qt::AlignLeading|Qt::AlignVCenter</set>
+       </property>
+       <property name="formAlignment">
+        <set>Qt::AlignLeading|Qt::AlignTop</set>
+       </property>
+       <item row="0" column="0">
         <widget class="QLabel" name="labelFromEmail">
          <property name="buddy">
           <cstring>editFromEmail</cstring>
@@ -134,15 +143,11 @@
          </property>
         </widget>
        </item>
-       <item>
+       <item row="0" column="1">
         <widget class="QLineEdit" name="editFromEmail">
         </widget>
        </item>
-      </layout>
-     </item>
-     <item>
-      <layout class="QHBoxLayout" name="layoutAcceptLanguage">
-       <item>
+       <item row="1" column="0">
         <widget class="QLabel" name="labelAcceptLanguage">
          <property name="buddy">
           <cstring>editAcceptLanguage</cstring>
@@ -152,38 +157,34 @@
          </property>
         </widget>
        </item>
-       <item>
+       <item row="1" column="1">
         <widget class="QLineEdit" name="editAcceptLanguage">
         </widget>
        </item>
-      </layout>
-     </item>
-     <item>
-      <widget class="QLabel" name="labelOtherHeaders">
-       <property name="buddy">
-        <cstring>editOtherHeaders</cstring>
-       </property>
-       <property name="text">
-        <string>Additional HTTP Headers</string>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QPlainTextEdit" name="editOtherHeaders">
-       <property name="tabChangesFocus">
-        <bool>true</bool>
-       </property>
-       <property name="minimumSize">
-        <size>
-         <width>0</width>
-         <height>50</height>
-        </size>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <layout class="QHBoxLayout" name="layoutDefaultReferer">
-       <item>
+       <item row="2" column="0" colspan="2">
+        <widget class="QLabel" name="labelOtherHeaders">
+         <property name="buddy">
+          <cstring>editOtherHeaders</cstring>
+         </property>
+         <property name="text">
+          <string>Additional HTTP Headers</string>
+         </property>
+        </widget>
+       </item>
+       <item row="3" column="0" colspan="2">
+        <widget class="QPlainTextEdit" name="editOtherHeaders">
+         <property name="tabChangesFocus">
+          <bool>true</bool>
+         </property>
+         <property name="minimumSize">
+          <size>
+           <width>0</width>
+           <height>50</height>
+          </size>
+         </property>
+        </widget>
+       </item>
+       <item row="4" column="0">
         <widget class="QLabel" name="labelDefaultReferer">
          <property name="buddy">
           <cstring>editDefaultReferer</cstring>
@@ -193,7 +194,7 @@
          </property>
         </widget>
        </item>
-       <item>
+       <item row="4" column="1">
         <widget class="QLineEdit" name="editDefaultReferer">
         </widget>
        </item>

@@ -82,21 +82,9 @@
       </widget>
      </item>
      <item>
-      <widget class="QPushButton" name="label12">
-       <property name="sizePolicy">
-        <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
-         <horstretch>0</horstretch>
-         <verstretch>0</verstretch>
-        </sizepolicy>
-       </property>
-       <property name="minimumSize">
-        <size>
-         <width>50</width>
-         <height>25</height>
-        </size>
-       </property>
+      <widget class="QToolButton" name="label12">
        <property name="text">
-        <string>..</string>
+        <string>...</string>
        </property>
       </widget>
      </item>

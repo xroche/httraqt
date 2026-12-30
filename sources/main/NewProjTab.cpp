@@ -61,7 +61,7 @@ NewProjTab::NewProjTab(QWidget* parent, Qt::WindowFlags fl)
     connect(comboProjCat, &QComboBox::activated, this, [this] { categoryEdited = true; });
     // The name box keeps Enter when the name matches a project, so Next is pressed here, once.
     comboProjName->installEventFilter(this);
-    connect(label1228, &QPushButton::clicked, this, &NewProjTab::onBrowseProject);
+    connect(label1228, &QToolButton::clicked, this, &NewProjTab::onBrowseProject);
     setAcceptDrops(true);
     label03->setTextFormat(Qt::PlainText); // a project's URL may hold markup
 #if !defined(Q_OS_WIN) && !defined(Q_OS_MACOS)
