@@ -12,6 +12,7 @@
 #include <QListWidget>
 #include <QPushButton>
 #include <QStandardPaths>
+#include <QTemporaryDir>
 #include <QTextEdit>
 #include "check.h"
 #include "httraqt.h"
@@ -181,14 +182,33 @@ int main(int argc, char **argv)
         expectHeard("", "a second structure that also greys Clean URLs");
     }
 
-    // The end of the mirror.
-    app.global_opt = hts_create_opt();
-    app.currentTab = HTTraQt::ProgressPage;
-    const MirrorEnd end = readMirrorEnd(app.global_opt);
-    QMetaObject::invokeMethod(&app, "threadFinished");
-    const QString outcome = app.finalTab()->label1176->text();
-    expect(!outcome.isEmpty(), "the end page shows the outcome");
-    expectHeard(app.translate(mirrorEndTitleId(end)) + "\n" + outcome, "the end of the mirror, with its outcome", app.finalTab()->label1176);
+    // The end of a mirror that never started, then of one refused by the server: the title follows the outcome.
+    hts_init();
+#ifdef _WIN32
+    expect(hts_winsock_start(), "Winsock does not start");
+#endif
+    QTemporaryDir out;
+    const std::string outPath = out.path().toStdString();
+    const char *refused[] = {"announce_test", "http://127.0.0.1:1/", "-O", outPath.c_str(), "-q", "-Q", nullptr};
+    QList<MirrorEnd> ends;
+
+    for (int run = 0; run < 2; run++) {
+        app.global_opt = hts_create_opt();
+
+        if (run == 1) {
+            (void) hts_main2(6, const_cast<char **>(refused), app.global_opt);
+        }
+
+        app.currentTab = HTTraQt::ProgressPage;
+        const MirrorEnd end = readMirrorEnd(app.global_opt);
+        ends << end;
+        QMetaObject::invokeMethod(&app, "threadFinished");
+        const QString outcome = app.finalTab()->label1176->text();
+        expect(!outcome.isEmpty(), "the end page shows the outcome");
+        expectHeard(app.translate(mirrorEndTitleId(end)) + "\n" + outcome, "the end of the mirror, with its outcome", app.finalTab()->label1176);
+    }
+
+    expect(ends.size() == 2 && mirrorEndTitleId(ends[0]) != mirrorEndTitleId(ends[1]), "the two mirrors end with different titles");
 
     return exitCode();
 #endif
