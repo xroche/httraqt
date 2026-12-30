@@ -1266,20 +1266,41 @@ jobs:
           PKG_CONFIG_PATH="$INST/lib/pkgconfig" \
             cmake -S . -B "$RUNNER_TEMP/bld" -DHTTRAQT_LOGIN_BROWSER=OFF -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
           cmake --build "$RUNNER_TEMP/bld" --target httraqt_generated -j"$(nproc)"
+          # run-clang-tidy passes when its regex matches no file.
+          grep -q "\"$GITHUB_WORKSPACE/sources/" "$RUNNER_TEMP/bld/compile_commands.json"
           run-clang-tidy-18 -p "$RUNNER_TEMP/bld" -quiet -j"$(nproc)" "^$GITHUB_WORKSPACE/sources/"
+
+  reuse:
+    name: REUSE licensing
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Check that REUSE.toml and the SPDX headers match COPYRIGHT
+        run: |
+          set -euo pipefail
+          python3 tools/gen-reuse-toml.py
+          if [ -n "$(git status --porcelain -- REUSE.toml)" ]; then
+            git diff REUSE.toml
+            echo "::error::REUSE.toml is stale: run 'python3 tools/gen-reuse-toml.py' and commit"
+            exit 1
+          fi
+      # The repo's Actions allowlist refuses fsfe/reuse-action, so run the tool itself.
+      - name: reuse lint
+        run: pipx run --spec reuse==6.3.0 reuse lint
 
   # Require only this job, so a renamed matrix leg stays required.
   gate:
     name: ci gate
     if: always()
     # macOS is read from the API, so a PR need not wait for a runner that may never come.
-    needs: [build, windows, deb, rpm, clang-tidy]
+    needs: [build, windows, deb, rpm, reuse, clang-tidy]
     runs-on: ubuntu-24.04
     timeout-minutes: 240
     permissions:
       actions: read
     steps:
-      - name: Fail unless Linux, Debian, Fedora, clang-tidy and Windows x64 passed, and macOS and Windows ARM64 passed or (on a PR) never ran
+      - name: Fail unless Linux, Debian, Fedora, REUSE, clang-tidy and Windows x64 passed, and macOS and Windows ARM64 passed or (on a PR) never ran
         env:
           NEEDS: ${{ toJSON(needs) }}
           GH_TOKEN: ${{ github.token }}
