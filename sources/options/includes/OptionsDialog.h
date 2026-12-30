@@ -22,6 +22,7 @@
 #include <QWidget>
 #include <QString>
 #include <QVariant>
+#include <QSet>
 
 #ifndef OPTIONS_H
 #define OPTIONS_H
@@ -88,6 +89,8 @@ class optionsMime;
 
 
 class QKeyEvent;
+class QListWidget;
+class QPushButton;
 class QScrollArea;
 
 class OptionsDialog: public QDialog, public Ui::OptionsDialog, public cTranslator, public cOptions
@@ -110,11 +113,10 @@ class OptionsDialog: public QDialog, public Ui::OptionsDialog, public cTranslato
         void onOk();
         void onSaveDefOptions();
         void switchPages(int n);
-        void syncTabRows(int n);
 
     private:
         void fitPages();
-        // Focuses the first enabled field of @p page in Tab order, or the selected tab when there is none.
+        // Focuses the first enabled field of @p page in Tab order, or the page list when there is none.
         void focusFirstField(QWidget *page);
         // Greys every input a running mirror does not receive.
         void greyNonLivePages();
@@ -145,16 +147,20 @@ class OptionsDialog: public QDialog, public Ui::OptionsDialog, public cTranslato
         // max OPTION_SITES
         std::array<QWidget *, OPTION_SITES> pages;
         QScrollArea*    pagesScroll;
-        bool            openHeightSet = false;
+        bool            openSizeSet = false;
         static int      headers[OPTION_SITES];
-        // The visible tabs, in two rows as in WinHTTrack. tabBar stays the selector the code drives.
-        QTabBar*        tabRows[2];
-        // Is a tab row handling a key? Then a page switch keeps the focus on that row.
-        bool            tabRowKey = false;
+        // Is the page list handling a key? Then a page switch keeps the focus on the list.
+        bool            pageListKey = false;
+        QSet<QWidget *> lockedPages; ///< the pages a running mirror greys, in part or whole
 
         QString         helpText;
 
     public:
+        QListWidget*    pageList;
+        QPushButton*    buttonOk;
+        QPushButton*    buttonCancel;
+        QPushButton*    buttonHelp;
+        QPushButton*    pushDefault;
         QVector<trWidgets> _tabTextInfos;
         HTTraQt*        mainWindow;
 };

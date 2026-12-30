@@ -22,7 +22,7 @@
 #include <QSettings>
 #include <QStandardPaths>
 #include <QStyle>
-#include <QTabBar>
+#include <QListWidget>
 #include <QTimer>
 #include <functional>
 #include "httraqt.h"
@@ -475,23 +475,22 @@ int main(int argc, char *argv[])
         dialog.show();
         settle();
         QScrollArea *area = dialog.findChild<QScrollArea *>("widgetOptionsScroll");
-        dialog.tabBar->setCurrentIndex(dialog.tabBar->count() - 1);
+        dialog.pageList->setCurrentRow(dialog.pageList->count() - 1);
 
-        for (const char *name : {"tabRowFirst", "tabRowSecond"}) {
-            const QTabBar *row = dialog.findChild<QTabBar *>(name);
-
-            expect(row->sizeHint().width() <= row->width(), QString("options %1 shows its labels whole").arg(name),
-                   QString("%1 > %2").arg(row->sizeHint().width()).arg(row->width()));
-
-            for (int i = 0; i < row->count(); i++) {
-                expect(!row->isTabVisible(i) || row->rect().contains(row->tabRect(i)), "options tab " + row->tabText(i) + " is in view");
-            }
+        for (int i = 0; i < dialog.pageList->count(); i++) {
+            const QListWidgetItem *item = dialog.pageList->item(i);
+            const QRect where = dialog.pageList->visualItemRect(item);
+            const int text = dialog.pageList->fontMetrics().horizontalAdvance(item->text());
+            const bool whole = where.width() >= text && dialog.pageList->viewport()->rect().contains(where);
+            expect(whole || dialog.frameGeometry().width() >= dialog.screen()->availableGeometry().width(),
+                   "options page name " + item->text() + " shows whole, or the dialog is as wide as the screen",
+                   QString("%1 in %2").arg(text).arg(dialog.pageList->viewport()->width()));
         }
 
-        for (int i = 0; i < dialog.tabBar->count(); i++) {
-            const QString where = "options " + dialog.tabBar->tabText(i);
+        for (int i = 0; i < dialog.pageList->count(); i++) {
+            const QString where = "options " + dialog.pageList->item(i)->text();
             unfit(area);
-            dialog.tabBar->setCurrentIndex(i);
+            dialog.pageList->setCurrentRow(i);
             checkShown(&dialog, where);
             checkFits(&dialog, where);
             checkScroll(area, where);
@@ -558,7 +557,7 @@ int main(int argc, char *argv[])
     checkModal("messagebox");
     MessageBox::exec(app, "Title", "Some text", QMessageBox::Question);
 
-    // At a common desktop size nothing scrolls, and the options keep one size from tab to tab.
+    // At a common desktop size nothing scrolls, and the options keep one size from page to page.
     setPointSize(9);
 
     for (int i = 0; i < 6; i++) {
@@ -609,19 +608,16 @@ int main(int argc, char *argv[])
         QScrollArea *area = dialog.findChild<QScrollArea *>("widgetOptionsScroll");
         const QSize start = dialog.size();
 
-        for (int i = 0; i < dialog.tabBar->count(); i++) {
-            const QString where = "9 pt options " + dialog.tabBar->tabText(i);
-            dialog.tabBar->setCurrentIndex(i);
+        for (int i = 0; i < dialog.pageList->count(); i++) {
+            const QString where = "9 pt options " + dialog.pageList->item(i)->text();
+            dialog.pageList->setCurrentRow(i);
             checkNoScroll(area, where);
             checkTop(area->widget(), where);
             checkFits(&dialog, where);
             expect(dialog.size() == start, where + " size", sizeText(dialog.size()) + " != " + sizeText(start));
 
-            // The page, not the tabs or the buttons, takes the spare height.
-            for (QWidget *w : {static_cast<QWidget *>(dialog.buttonOk), dialog.findChild<QWidget *>("tabRowFirst"),
-                               dialog.findChild<QWidget *>("tabRowSecond")}) {
-                expect(w->height() <= w->sizeHint().height(), where + "/" + w->objectName() + " grows", sizeText(w->size()));
-            }
+            // The page, not the buttons, takes the spare height.
+            expect(dialog.buttonOk->height() <= dialog.buttonOk->sizeHint().height(), where + "/buttonOk grows", sizeText(dialog.buttonOk->size()));
         }
     }
 

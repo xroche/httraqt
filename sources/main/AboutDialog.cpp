@@ -20,6 +20,7 @@
 
 #include <QUrl>
 #include <QDialog>
+#include <QDialogButtonBox>
 #include <QPushButton>
 #include <QString>
 #include <QWidget>
@@ -36,6 +37,8 @@ AboutDialog::AboutDialog(QWidget *parent, Qt::WindowFlags fl)
     : QDialog(parent, fl)
 {
     setupUi(this);
+    pushButton = buttonBox->button(QDialogButtonBox::Close);
+    pushButton->setObjectName("pushButton");
 
     this->mainWindow = static_cast<HTTraQt*>(parent);
 

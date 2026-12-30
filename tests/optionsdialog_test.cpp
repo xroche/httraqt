@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Xavier Roche
 
+#include <algorithm>
 #include <cfloat>
 #include <climits>
 #include <cstdio>
@@ -33,7 +34,10 @@
 #include <QScreen>
 #include <QFileDialog>
 #include <QFormLayout>
+#include <QListWidget>
+#include <QStackedWidget>
 #include <QTabBar>
+#include <QDialogButtonBox>
 #include <QTest>
 #include <QTextCursor>
 #include <QTextEdit>
@@ -45,6 +49,8 @@
 #include "usersettings.h"
 #include "OptionsDialog.h"
 #include "BuildStringDialog.h"
+#include "AboutDialog.h"
+#include "InsertUrlDialog.h"
 #include "NewProjTab.h"
 #include "buttonPanel.h"
 #include "OptionsTab.h"
@@ -969,7 +975,7 @@ static void livePages(HTTraQt *app)
         const QStringList wrong = wrongInputs(d, pages, false, liveNames);
         expect(wrong.isEmpty(), "during a mirror, only live inputs stay enabled", wrong.join(" "));
 
-        for (const char *button : {"buttonOk", "buttonCancel", "tabBar"}) {
+        for (const char *button : {"buttonOk", "buttonCancel", "pageList"}) {
             QWidget *w = d.findChild<QWidget *>(button);
             expect(w != nullptr && w->isEnabledTo(&d), QString("during a mirror, %1 stays enabled").arg(button));
         }
@@ -1722,7 +1728,7 @@ static void mimePresets(HTTraQt *app)
     expect(cOptions::prOptions["MIMEDefsExt1"].toString().isEmpty() && cOptions::prOptions["MIMEDefsMime1"].toString().isEmpty(), "empty row stays empty");
 }
 
-// Each tab needs its own guide section for Help.
+// Each page needs its own guide section for Help.
 static void helpTopicPerTab()
 {
     for (int tab = 0; tab < OPTION_SITES; ++tab) {
@@ -1732,11 +1738,18 @@ static void helpTopicPerTab()
     expect(optionsHelpTopic(OPTION_SITES).isEmpty(), "no guide section past the last tab");
 }
 
-// Do the tabs follow WinHTTrack's order, each with its own page and guide section, opening on Proxy?
+// Clicks page @p n in @p list, as a mouse does.
+static void clickPage(QListWidget *list, int n)
+{
+    QTest::mouseClick(list->viewport(), Qt::LeftButton, Qt::NoModifier, list->visualItemRect(list->item(n)).center());
+    QCoreApplication::processEvents();
+}
+
+// Do the pages follow WinHTTrack's order, each with its own page and guide section, opening on Proxy?
 static void tabOrder(HTTraQt *app)
 {
     OptionsDialog d(app);
-    QTabBar *tabs = d.findChild<QTabBar *>("tabBar");
+    QListWidget *list = d.findChild<QListWidget *>("pageList");
     const struct {
         int header;
         const char *form, *topic;
@@ -1746,74 +1759,147 @@ static void tabOrder(HTTraQt *app)
         {_LOGINDEX, "logForm", "opt-log-index-cache"}, {_EXPERTS, "expertsForm", "opt-experts-only"}
     };
     static_assert(std::size(want) == OPTION_SITES, "one entry per tab");
-    expect(tabs->currentIndex() == 0, "the dialog opens on the first tab");
+    expect(list->currentRow() == 0, "the dialog opens on the first page");
 
     for (int i = 0; i < OPTION_SITES; i++) {
-        tabs->setCurrentIndex(i);
-        expect(tabs->tabText(i) == cTranslator::translate(want[i].header) && d.findChild<QWidget *>(want[i].form)->isVisibleTo(&d)
-               && optionsHelpTopic(i) == want[i].topic, QString("tab %1 is %2").arg(i).arg(want[i].form), tabs->tabText(i));
+        list->setCurrentRow(i);
+        expect(list->item(i)->text() == cTranslator::translate(want[i].header) && d.findChild<QWidget *>(want[i].form)->isVisibleTo(&d)
+               && optionsHelpTopic(i) == want[i].topic, QString("page %1 is %2").arg(i).arg(want[i].form), list->item(i)->text());
     }
 }
 
-// Do the two tab rows follow the selected page, with one tab shown as selected?
-static void tabRows(HTTraQt *app)
+// Does the page list switch pages, and keep the dialog's size?
+static void pageList(HTTraQt *app)
 {
+    userSettings().remove("sizeSettings");
     OptionsDialog d(app);
     d.show();
     QCoreApplication::processEvents();
-    QTabBar *pages = d.findChild<QTabBar *>("tabBar");
-    QTabBar *first = d.findChild<QTabBar *>("tabRowFirst");
-    QTabBar *second = d.findChild<QTabBar *>("tabRowSecond");
-    expect(first != nullptr && second != nullptr && !pages->isVisible(), "two tab rows replace the single tab bar");
-    expect(first->tabText(0) == pages->tabText(0) && second->tabText(0) == pages->tabText(7)
-           && second->tabText(3) == pages->tabText(OPTION_SITES - 1), "the rows hold the tabs in order");
-    expect(first->count() == 8 && second->count() == 5, "each row holds its tabs and one hidden tab");
-
-    second->setCurrentIndex(3);
+    QListWidget *list = d.findChild<QListWidget *>("pageList");
+    QStackedWidget *stack = d.findChild<QStackedWidget *>("pageStack");
+    expect(list != nullptr && list->isVisible() && list->count() == OPTION_SITES, "a list on the side names every page");
+    expect(list->geometry().right() < stack->mapTo(&d, QPoint()).x(), "the list sits left of the pages");
+    expect(d.findChildren<QTabBar *>().isEmpty(), "no tab bar is left");
     QCoreApplication::processEvents();
-    expect(pages->currentIndex() == 10, "a click in the second row opens its page");
-    expect(!first->isTabVisible(first->currentIndex()), "the first row then shows no tab selected");
-    expect(second->y() > first->y(), "the second row moves next to the page");
+    const QSize start = d.size();
 
-    first->setCurrentIndex(3);
+    for (int i = OPTION_SITES - 1; i >= 0; i--) {
+        clickPage(list, i);
+        expect(list->currentRow() == i && stack->currentIndex() == i, QString("a click on %1 shows its page").arg(list->item(i)->text()));
+        expect(d.size() == start, QString("the dialog keeps its size on %1").arg(list->item(i)->text()),
+               QString("%1x%2 != %3x%4").arg(d.width()).arg(d.height()).arg(start.width()).arg(start.height()));
+    }
+
+}
+
+// Does the options dialog, with no saved place, open where Qt places a dialog of its size, rather than at a fixed point?
+static void optionsCentred(HTTraQt *app)
+{
+    QPoint saved;
+    userSettings().remove("posSettings");
+    app->show();
     QCoreApplication::processEvents();
-    expect(pages->currentIndex() == 3, "a click in the first row opens its page");
-    expect(first->y() > second->y(), "the first row moves back next to the page");
-    d.close();
-
-    // Tabs wider than the page, as in the macOS style, widen a dialog saved too narrow.
-    QFont tabFont = QApplication::font();
-    tabFont.setPointSize(14);
-    QApplication::setFont(tabFont, "QTabBar");
-    userSettings().setValue("sizeSettings", QSize(300, 300));
     {
-        OptionsDialog narrow(app);
-        narrow.show();
+        OptionsDialog d(app);
+        d.show();
+        QCoreApplication::processEvents();
+        QDialog qtPlaced(app);
+        qtPlaced.resize(d.size());
+        qtPlaced.show();
+        QCoreApplication::processEvents();
+        const QPoint off = d.pos() - qtPlaced.pos();
+        expect(qAbs(off.x()) <= 4 && qAbs(off.y()) <= 4, "with no saved place, Qt places the options dialog",
+               QString("%1,%2 != %3,%4").arg(d.x()).arg(d.y()).arg(qtPlaced.x()).arg(qtPlaced.y()));
+        // Qt keeps a wide dialog on the screen, so the saved place must leave room for it.
+        const QRect screen = d.screen()->availableGeometry();
+        saved = screen.topLeft() + QPoint(qBound(0, screen.width() - d.frameGeometry().width(), 40), 60);
+        d.move(saved);
+    }
+    {
+        OptionsDialog d(app);
+        d.show();
+        QCoreApplication::processEvents();
+        expect(d.pos() == saved, "the options open where they were closed", QString("%1,%2 != %3,%4").arg(d.x()).arg(d.y()).arg(saved.x()).arg(saved.y()));
+    }
+    userSettings().remove("posSettings");
+    app->hide();
+}
+
+// During a mirror, does one line say why a page is grey, on the greyed pages only, without moving the pages?
+static void lockedLine(HTTraQt *app)
+{
+    {
+        OptionsDialog d(app);
+        d.show();
         QCoreApplication::processEvents();
 
-        for (const char *name : {"tabRowFirst", "tabRowSecond"}) {
-            const QTabBar *row = narrow.findChild<QTabBar *>(name);
-            const bool fits = row->sizeHint().width() <= row->width();
-            expect(fits || narrow.width() >= narrow.screen()->availableGeometry().width(),
-                   QString("the dialog opens wide enough for %1, or as wide as the screen").arg(name),
-                   QString("%1 > %2").arg(row->sizeHint().width()).arg(row->width()));
+        for (int i = 0; i < OPTION_SITES; i++) {
+            d.pageList->setCurrentRow(i);
+            expect(!d.findChild<QLabel *>("labelLocked")->isVisible(), QString("with no mirror, page %1 has no locked line").arg(i));
         }
     }
 
-    // Tabs wider than the screen still leave the dialog on it.
-    tabFont.setPointSize(24);
-    QApplication::setFont(tabFont, "QTabBar");
+    app->global_opt = hts_create_opt(); // as during a mirror
     {
-        OptionsDialog wide(app);
-        expect(wide.width() <= wide.screen()->availableGeometry().width(), "the tab rows never widen the dialog past the screen",
-               QString::number(wide.width()));
-    }
-    QApplication::setFont(QApplication::font());
-    userSettings().remove("sizeSettings");
+        OptionsDialog d(app);
+        d.show();
+        QCoreApplication::processEvents();
+        QLabel *line = d.findChild<QLabel *>("labelLocked");
+        const QPoint top = d.pageStack->mapTo(&d, QPoint());
+        int shown = 0;
 
-    pages->setCurrentIndex(9);
-    QCoreApplication::processEvents();
-    expect(second->currentIndex() == 2 && !first->isTabVisible(first->currentIndex()), "the rows follow a page chosen by code");
+        for (int i = 0; i < OPTION_SITES; i++) {
+            d.pageList->setCurrentRow(i);
+            QCoreApplication::processEvents();
+            QWidget *page = d.pageStack->currentWidget();
+            const QList<QWidget *> inputs = page->findChildren<QWidget *>();
+            const bool grey = std::any_of(inputs.cbegin(), inputs.cend(), [page](const QWidget * w) {
+                return (w->focusPolicy() & Qt::TabFocus) != 0 && !w->isEnabledTo(page);
+            });
+            expect(line->isVisible() == grey, QString("the locked line shows on page %1 exactly when it has a grey input").arg(i));
+            expect(d.pageStack->mapTo(&d, QPoint()) == top, QString("the line does not move page %1").arg(i));
+            shown += line->isVisible() ? 1 : 0;
+        }
+
+        expect(shown == OPTION_SITES - 1, "every page but Scan Rules has the locked line", QString::number(shown));
+        expect(line->text() == cTranslator::translate(_OPTIONS_LOCKED) && line->geometry().bottom() < top.y(), "the line says why, above the pages");
+    }
+    hts_free_opt(app->global_opt);
+    app->global_opt = NULL;
+}
+
+// Do the dialogs use a button box, so the platform orders their buttons, with no stretched button?
+static void buttonBoxes(HTTraQt *app)
+{
+    OptionsDialog options(app);
+    BuildStringDialog build(app, QString());
+    InsertUrlDialog addUrl(app);
+    AboutDialog about(app);
+    const struct {
+        QDialog *dialog;
+        QStringList buttons;
+    } dialogs[] = {{&options, {"buttonOk", "buttonCancel", "buttonHelp", "pushDefault"}}, {&build, {"okButton", "pushButton"}},
+        {&addUrl, {"label1", "label2"}}, {&about, {"pushButton"}}};
+
+    for (const auto &t : dialogs) {
+        t.dialog->show();
+        QCoreApplication::processEvents();
+
+        for (const QString &name : t.buttons) {
+            QPushButton *b = t.dialog->findChild<QPushButton *>(name);
+            QDialogButtonBox *box = b != nullptr ? qobject_cast<QDialogButtonBox *>(b->parentWidget()) : nullptr;
+            expect(box != nullptr && box->buttons().size() == t.buttons.size(), QString("%1 is in the button box").arg(name));
+            expect(b != nullptr && b->width() <= b->sizeHint().width() + 1, QString("%1 keeps its own width").arg(name));
+        }
+
+        t.dialog->hide();
+    }
+
+    QDialogButtonBox *box = options.findChild<QDialogButtonBox *>("buttonBox");
+    expect(box->buttonRole(options.buttonOk) == QDialogButtonBox::AcceptRole && box->buttonRole(options.buttonCancel) == QDialogButtonBox::RejectRole
+           && box->buttonRole(options.buttonHelp) == QDialogButtonBox::HelpRole && box->buttonRole(options.pushDefault) == QDialogButtonBox::ResetRole,
+           "the options buttons have their roles");
+    expect(options.buttonOk->isDefault() && !options.pushDefault->autoDefault(), "OK stays the default button");
 }
 
 // Does the Build page put Options alone at the right, with ISO9660 beside DOS names, as WinHTTrack does?
@@ -1821,7 +1907,7 @@ static void buildPageRows(HTTraQt *app)
 {
     OptionsDialog d(app);
     d.show();
-    d.findChild<QTabBar *>("tabBar")->setCurrentIndex(5);
+    d.findChild<QListWidget *>("pageList")->setCurrentRow(5);
     QCoreApplication::processEvents();
     const QRect combo = d.findChild<QWidget *>("label1045")->geometry();
     const QRect button = d.findChild<QWidget *>("label1209")->geometry();
@@ -1853,10 +1939,10 @@ static int textRight(QWidget *w, QWidget *page)
 // Do the @p fields of page @p tab start at one x, at most @p gap px after the longest label?
 static void fieldsAligned(OptionsDialog &d, int tab, const QStringList &fields, int gap)
 {
-    d.tabBar->setCurrentIndex(tab);
+    d.pageList->setCurrentRow(tab);
     QCoreApplication::processEvents();
     QWidget *page = pageAt(d, tab);
-    const QString where = d.tabBar->tabText(tab);
+    const QString where = d.pageList->item(tab)->text();
     QStringList at;
     int first = -1;
     bool same = true;
@@ -1892,7 +1978,7 @@ static void fieldsAligned(OptionsDialog &d, int tab, const QStringList &fields, 
 // Are the check boxes @p names of page @p tab evenly spaced?
 static void evenlySpaced(OptionsDialog &d, int tab, const QStringList &names)
 {
-    d.tabBar->setCurrentIndex(tab);
+    d.pageList->setCurrentRow(tab);
     QCoreApplication::processEvents();
     QStringList steps;
     int previous = -1;
@@ -1910,7 +1996,7 @@ static void evenlySpaced(OptionsDialog &d, int tab, const QStringList &names)
         previous = top;
     }
 
-    expect(high - low <= 1, d.tabBar->tabText(tab) + " check boxes are evenly spaced", steps.join(' '));
+    expect(high - low <= 1, d.pageList->item(tab)->text() + " check boxes are evenly spaced", steps.join(' '));
 }
 
 // Do the option pages line up their fields and space their check boxes evenly, with the three browse buttons alike?
@@ -1933,7 +2019,7 @@ static void optionPageLayout(HTTraQt *app)
     // WinHTTrack gives the proxy labels a wide column of their own.
     fieldsAligned(d, 0, {"editProxy", "editPort", "comboProxyType"}, INT_MAX);
 
-    d.tabBar->setCurrentIndex(2);
+    d.pageList->setCurrentRow(2);
     QCoreApplication::processEvents();
     bool line = false;
 
@@ -1943,7 +2029,7 @@ static void optionPageLayout(HTTraQt *app)
 
     expect(!line, "Limits has no separator line");
 
-    d.tabBar->setCurrentIndex(3);
+    d.pageList->setCurrentRow(3);
     QCoreApplication::processEvents();
     const int width = d.findChild<QWidget *>("labelRetries")->width();
     expect(d.findChild<QWidget *>("editPauseFiles")->width() == width && d.findChild<QWidget *>("editMaxRetryAfter")->width() == width,
@@ -1961,7 +2047,7 @@ static void optionPageLayout(HTTraQt *app)
                        });
     evenlySpaced(d, 5, {"label1030", "label1034", "label1035", "label1037", "label1038", "label1036", "checkCleanUrls", "checkKeepExtension"});
 
-    d.tabBar->setCurrentIndex(6);
+    d.pageList->setCurrentRow(6);
     QCoreApplication::processEvents();
     QAbstractButton *spider = d.findChild<QAbstractButton *>("browseCookiesFile");
     const QList<QAbstractButton *> browse = {app->widgets[1]->findChild<QAbstractButton *>("label1228"),
@@ -2426,7 +2512,7 @@ int main(int argc, char *argv[])
         expect(box->toPlainText() == unreadable, "the refused edit stays in the box");
         expect(cOptions::prOptions["WildCardFilters"].toString() == before, "the refused edit is not saved");
         expect(d.findChild<QLabel *>("labelExt")->text() == cTranslator::translate(_LIVE_RULES_BAD), "the rules tip says why");
-        expect(d.findChild<QTabBar *>("tabBar")->currentIndex() == 1, "the dialog shows the Scan Rules page");
+        expect(d.findChild<QListWidget *>("pageList")->currentRow() == 1, "the dialog shows the Scan Rules page");
         box->setPlainText("+*.png");
         d.findChild<QPushButton *>("buttonOk")->click();
         expect(d.result() == QDialog::Accepted, "OK closes once the rules are fixed");
@@ -2442,30 +2528,28 @@ int main(int argc, char *argv[])
         expect(cOptions::prOptions["WildCardFilters"].toString() == before, "the edit with the refused rule is not saved");
         expect(d.findChild<QLabel *>("labelExt")->text() == cTranslator::translate(_LIVE_RULES_BAD) + "\n\"+*.jpg\"",
                "the rules tip names the refused rule");
-        expect(d.findChild<QTabBar *>("tabBar")->currentIndex() == 1, "the dialog shows the Scan Rules page for the refused rule");
+        expect(d.findChild<QListWidget *>("pageList")->currentRow() == 1, "the dialog shows the Scan Rules page for the refused rule");
     }
     {
         OptionsDialog d(app);
-        QTabBar *tabs = d.findChild<QTabBar *>("tabBar");
-        QTabBar *firstRow = d.findChild<QTabBar *>("tabRowFirst");
-        tabs->setCurrentIndex(1);
+        QListWidget *list = d.findChild<QListWidget *>("pageList");
+        d.show();
+        list->setCurrentRow(1);
         QTextEdit *box = d.findChild<QTextEdit *>("scanList");
         box->setPlainText("+*.png\n\"+*.jpg\"");
-        firstRow->setCurrentIndex(2); // a click on the Limits tab
-        expect(tabs->currentIndex() == 1 && firstRow->currentIndex() == 1 && d.findChild<QWidget *>("rulezForm")->isVisibleTo(&d),
-               "the Scan Rules page cannot be left over a rule the mirror refuses", QString::number(tabs->currentIndex()));
+        clickPage(list, 2); // Limits
+        expect(list->currentRow() == 1 && list->selectedItems() == QList<QListWidgetItem *> {list->item(1)} && d.findChild<QWidget *>("rulezForm")->isVisible(),
+               "the Scan Rules page cannot be left over a rule the mirror refuses, and stays the selected name", QString::number(list->currentRow()));
         expect(d.findChild<QLabel *>("labelExt")->text() == cTranslator::translate(_LIVE_RULES_BAD) + "\n\"+*.jpg\"", "leaving the page names the refused rule");
         box->setPlainText("+*.png");
-        firstRow->setCurrentIndex(2);
-        tabs->setCurrentIndex(1);
+        clickPage(list, 2);
+        list->setCurrentRow(1);
         expect(d.findChild<QLabel *>("labelExt")->text() == cTranslator::translate(_LIVE_RULES), "fixed rules bring the usual live tip back");
         box->setPlainText("+*.png\n\"+*.jpg\"");
-        d.show();
-        tabs->setCurrentIndex(1);
         box->setFocus();
-        d.findChild<QTabBar *>("tabRowSecond")->setCurrentIndex(1); // a click on a second-row tab
-        expect(tabs->currentIndex() == 1 && firstRow->currentIndex() == 1 && d.focusWidget() == box, "a second-row tab cannot take the page either, and the box keeps the focus",
-               QString::number(tabs->currentIndex()));
+        list->setCurrentRow(9); // a page chosen by code
+        expect(list->currentRow() == 1 && d.focusWidget() == box, "a page chosen by code cannot take the page either, and the box keeps the focus",
+               QString::number(list->currentRow()));
         QStringList boxes;
         QTimer closer;
         QObject::connect(&closer, &QTimer::timeout, &closer, [&boxes] {
@@ -2477,22 +2561,22 @@ int main(int argc, char *argv[])
         closer.start(20);
         d.findChild<QLineEdit *>("editPause")->setText("99999999999999999999"); // too large in any build
         d.findChild<QPushButton *>("pushDefault")->click();
-        expect(boxes.isEmpty() && tabs->currentIndex() == 1, "a bad number elsewhere does not pull the page off a refused rule", boxes.join(" | "));
+        expect(boxes.isEmpty() && list->currentRow() == 1, "a bad number elsewhere does not pull the page off a refused rule", boxes.join(" | "));
         d.findChild<QLineEdit *>("editPause")->clear();
         box->setPlainText("+*.png");
-        firstRow->setCurrentIndex(2);
-        expect(tabs->currentIndex() == 2, "the page can be left once the rules are fixed", QString::number(tabs->currentIndex()));
+        clickPage(list, 2);
+        expect(list->currentRow() == 2, "the page can be left once the rules are fixed", QString::number(list->currentRow()));
     }
     {
         OptionsDialog d(app);
-        QTabBar *tabs = d.findChild<QTabBar *>("tabBar");
-        tabs->setCurrentIndex(1);
+        QListWidget *list = d.findChild<QListWidget *>("pageList");
+        list->setCurrentRow(1);
         d.findChild<QTextEdit *>("scanList")->setPlainText("+*.png\n\"+*.jpg\"");
         httrackp *running = app->global_opt;
         app->global_opt = NULL; // the mirror ended
-        tabs->setCurrentIndex(2);
+        list->setCurrentRow(2);
         app->global_opt = running;
-        expect(tabs->currentIndex() == 2, "once the mirror ends, the page can be left", QString::number(tabs->currentIndex()));
+        expect(list->currentRow() == 2, "once the mirror ends, the page can be left", QString::number(list->currentRow()));
     }
     hts_free_opt(app->global_opt);
     mirrorEndsUnderWarning(app);
@@ -2524,7 +2608,10 @@ int main(int argc, char *argv[])
     saveDefaultKeepsProject(app);
     warcRowsFirst(app);
     optionPageLayout(app);
-    tabRows(app);
+    pageList(app);
+    optionsCentred(app);
+    buttonBoxes(app);
+    lockedLine(app);
     listOutOfRange(app);
     acceptHelp(app);
 

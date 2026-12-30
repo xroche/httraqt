@@ -14,7 +14,7 @@
 #include <QDir>
 #include <QElapsedTimer>
 #include <QLineEdit>
-#include <QTabBar>
+#include <QListWidget>
 #include <QTextEdit>
 #include <QTimer>
 #include "httraqt.h"
@@ -122,7 +122,7 @@ void addDialogShot(const char *cls, const QString &stem)
 
 void buildWalk()
 {
-    // OptionsDialog tabs in order. A file's number is not its tab position.
+    // OptionsDialog pages in order. A file's number is not its page position.
     static const struct {
         int name;
         const char *stem;
@@ -166,18 +166,18 @@ void buildWalk()
 
     for (int i = 0; i < tabCount; i++) {
         add(optionTabs[i].stem, [] { return onTop("OptionsDialog"); }, [i, tabCount] {
-            QTabBar *bar = find<QTabBar>(modal(), "tabBar");
-            QString name = bar->tabText(i);
+            QListWidget *list = find<QListWidget>(modal(), "pageList");
+            QString name = list->item(i) != nullptr ? list->item(i)->text() : QString();
 
             // A new or moved tab would give every later shot the wrong name.
             const QString want = cTranslator::translate(optionTabs[i].name);
 
-            if (bar->count() != tabCount || name.isEmpty() || name != want) {
+            if (list->count() != tabCount || name.isEmpty() || name != want) {
                 fail(QString("options tab %1 is \"%2\" of %3, expected \"%4\" of %5")
-                     .arg(i).arg(name).arg(bar->count()).arg(want).arg(tabCount));
+                     .arg(i).arg(name).arg(list->count()).arg(want).arg(tabCount));
             }
 
-            bar->setCurrentIndex(i);
+            list->setCurrentRow(i);
         });
         addDialogShot("OptionsDialog", optionTabs[i].stem);
 

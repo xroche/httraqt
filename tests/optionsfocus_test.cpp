@@ -3,6 +3,7 @@
 
 // Keyboard use of the Options dialog: first field focused, Tab order, default button, Esc, page keys.
 
+#include <algorithm>
 #include <QAbstractButton>
 #include <QApplication>
 #include <QComboBox>
@@ -10,7 +11,7 @@
 #include <QPushButton>
 #include <QStandardPaths>
 #include <QStringList>
-#include <QTabBar>
+#include <QListWidget>
 #include <QTest>
 #include <QTextEdit>
 #include "check.h"
@@ -53,16 +54,30 @@ static void open(OptionsDialog &d)
     expect(waitFor([&d] { return QApplication::activeWindow() == &d; }), "the Options dialog is active");
 }
 
-// Clicks tab @p n of the two visible rows, as a mouse does.
-static void clickTab(OptionsDialog &d, int n)
+// Clicks page @p n in the page list, as a mouse does.
+static void clickPage(OptionsDialog &d, int n)
 {
-    const int first = d.findChild<QTabBar *>("tabRowFirst")->count() - 1; // each row ends with a hidden tab
-    QTabBar *row = d.findChild<QTabBar *>(n < first ? "tabRowFirst" : "tabRowSecond");
-    const int i = n < first ? n : n - first;
-    QTest::mouseClick(row, Qt::LeftButton, Qt::NoModifier, row->tabRect(i).center());
+    QListWidget *list = d.findChild<QListWidget *>("pageList");
+    QTest::mouseClick(list->viewport(), Qt::LeftButton, Qt::NoModifier, list->visualItemRect(list->item(n)).center());
 }
 
-// Does the dialog open with the first field focused, and does each tab click focus its page's first field?
+// Returns the names of the dialog buttons, from left to right as the platform places them.
+static QStringList buttonsInView(OptionsDialog &d)
+{
+    QList<QPushButton *> buttons = {d.buttonOk, d.buttonCancel, d.buttonHelp, d.pushDefault};
+    std::sort(buttons.begin(), buttons.end(), [](const QPushButton * a, const QPushButton * b) {
+        return a->mapToGlobal(QPoint()).x() < b->mapToGlobal(QPoint()).x();
+    });
+    QStringList names;
+
+    for (const QPushButton *b : buttons) {
+        names << b->objectName();
+    }
+
+    return names;
+}
+
+// Does the dialog open with the first field focused, and does each page click focus its page's first field?
 static void firstField(HTTraQt *app)
 {
     app->initOptions();
@@ -71,29 +86,29 @@ static void firstField(HTTraQt *app)
     expect(focusName() == "editProxy", "the dialog opens in the proxy address", focusName());
 
     for (int n : {2, 0, 3, 1, 4, 5, 6, 7, 8, 9, 10, 3}) {
-        clickTab(d, n);
+        clickPage(d, n);
         QApplication::processEvents();
-        expect(d.findChild<QTabBar *>("tabBar")->currentIndex() == n, QString("the click selects tab %1").arg(n));
+        expect(d.findChild<QListWidget *>("pageList")->currentRow() == n, QString("the click selects tab %1").arg(n));
         expect(focusName() == firstFields[n], QString("a click on tab %1 focuses %2").arg(n).arg(firstFields[n]), focusName());
     }
 
-    // A click on a tab, made while the tab row has the focus, still focuses the page.
-    d.findChild<QTabBar *>("tabRowFirst")->setFocus(Qt::TabFocusReason);
-    clickTab(d, 2);
-    expect(focusName() == "comboMaxDep", "a click from the focused tab row focuses the page's first field", focusName());
+    // A click on a page name, made while the list has the focus, still focuses the page.
+    QListWidget *list = d.findChild<QListWidget *>("pageList");
+    list->setFocus(Qt::TabFocusReason);
+    clickPage(d, 2);
+    expect(focusName() == "comboMaxDep", "a click from the focused page list focuses the page's first field", focusName());
 
-    // Arrow keys on a tab row keep the focus there, so the next arrow moves on.
-    QTabBar *row = d.findChild<QTabBar *>("tabRowFirst");
-    clickTab(d, 1);
-    row->setFocus(Qt::TabFocusReason);
-    QTest::keyClick(row, Qt::Key_Right);
-    expect(d.findChild<QTabBar *>("tabBar")->currentIndex() == 2 && QApplication::focusWidget() == row,
-           "Right on the tab row selects the next tab and keeps the focus on the row", focusName());
-    clickTab(d, 3);
+    // Arrow keys on the list keep the focus there, so the next arrow moves on.
+    clickPage(d, 1);
+    list->setFocus(Qt::TabFocusReason);
+    QTest::keyClick(list, Qt::Key_Down);
+    expect(list->currentRow() == 2 && QApplication::focusWidget() == list,
+           "Down on the page list selects the next page and keeps the focus on the list", focusName());
+    clickPage(d, 3);
     expect(focusName() == "labelConn", "a click after an arrow key still focuses the page's first field", focusName());
 }
 
-// Does Tab go through each page in the order the fields show, then the buttons and the tabs, and skip the scroll area?
+// Does Tab go through each page in the order the fields show, then the buttons and the page list, and skip the scroll area?
 static void tabOrder(HTTraQt *app)
 {
     const QMap<int, QStringList> want = {
@@ -108,7 +123,7 @@ static void tabOrder(HTTraQt *app)
         app->initOptions();
         OptionsDialog d(app);
         open(d);
-        d.findChild<QTabBar *>("tabBar")->setCurrentIndex(it.key());
+        d.findChild<QListWidget *>("pageList")->setCurrentRow(it.key());
         QApplication::processEvents();
         QStringList fields;
 
@@ -126,8 +141,8 @@ static void tabOrder(HTTraQt *app)
         }
 
         // If the scroll area took the focus, widgetOptionsScroll would appear here.
-        const QStringList chain = fields + QStringList{"pushDefault", "buttonHelp", "buttonCancel", "buttonOk", "tabRowFirst", "tabRowSecond", fields.first()};
-        expect(seen == chain, QString("Tab on %1 goes through the fields, the buttons and the tabs").arg(forms[it.key()]), seen.join(' '));
+        const QStringList chain = fields + buttonsInView(d) + QStringList{"pageList", fields.first()};
+        expect(seen == chain, QString("Tab on %1 goes through the fields, the buttons and the page list").arg(forms[it.key()]), seen.join(' '));
     }
 }
 
@@ -143,7 +158,7 @@ static void tabLeavesBoxes(HTTraQt *app)
         app->initOptions();
         OptionsDialog d(app);
         open(d);
-        d.findChild<QTabBar *>("tabBar")->setCurrentIndex(b.page);
+        d.findChild<QListWidget *>("pageList")->setCurrentRow(b.page);
         QWidget *box = d.findChild<QWidget *>(b.box);
         box->setFocus(Qt::TabFocusReason);
         const QString before = box->property("plainText").toString();
@@ -161,7 +176,7 @@ static void pageKeys(HTTraQt *app)
     app->initOptions();
     OptionsDialog d(app);
     open(d);
-    QTabBar *tabs = d.findChild<QTabBar *>("tabBar");
+    QListWidget *list = d.findChild<QListWidget *>("pageList");
     const struct {
         int key;
         Qt::KeyboardModifiers mods;
@@ -184,8 +199,8 @@ static void pageKeys(HTTraQt *app)
         }
 
         QTest::keyClick(QApplication::focusWidget(), Qt::Key(s.key), s.mods);
-        expect(tabs->currentIndex() == s.page && focusName() == firstFields[s.page], QString("%1 shows page %2 with its first field focused").arg(s.name).arg(s.page),
-               QString::number(tabs->currentIndex()) + " " + focusName());
+        expect(list->currentRow() == s.page && focusName() == firstFields[s.page], QString("%1 shows page %2 with its first field focused").arg(s.name).arg(s.page),
+               QString::number(list->currentRow()) + " " + focusName());
     }
 }
 
@@ -205,7 +220,7 @@ static void enterAndEsc(HTTraQt *app)
         app->initOptions();
         OptionsDialog d(app);
         open(d);
-        d.findChild<QTabBar *>("tabBar")->setCurrentIndex(2);
+        d.findChild<QListWidget *>("pageList")->setCurrentRow(2);
         QComboBox *depth = d.findChild<QComboBox *>("comboMaxDep");
         depth->lineEdit()->setFocus(Qt::TabFocusReason);
         depth->lineEdit()->selectAll();
@@ -235,7 +250,7 @@ static void enterOnButton(HTTraQt *app)
         app->initOptions();
         OptionsDialog d(app);
         open(d);
-        d.findChild<QTabBar *>("tabBar")->setCurrentIndex(b.page);
+        d.findChild<QListWidget *>("pageList")->setCurrentRow(b.page);
         QAbstractButton *button = d.findChild<QAbstractButton *>(b.button);
         // Count the clicks, rather than open a file dialog or the help.
         QObject::disconnect(button, &QAbstractButton::clicked, nullptr, nullptr);
@@ -269,7 +284,7 @@ static void enterOnButton(HTTraQt *app)
         app->initOptions();
         OptionsDialog d(app);
         open(d);
-        d.findChild<QTabBar *>("tabBar")->setCurrentIndex(f.page);
+        d.findChild<QListWidget *>("pageList")->setCurrentRow(f.page);
         QWidget *field = d.findChild<QWidget *>(f.field);
         const QVariant before = field->property(qobject_cast<QComboBox *>(field) != nullptr ? "currentIndex" : "checked");
         field->setFocus(Qt::TabFocusReason);
@@ -286,7 +301,7 @@ static void enterOnButton(HTTraQt *app)
     expect(!d.isVisible() && d.result() == QDialog::Rejected, "Enter on Cancel cancels");
 }
 
-// During a mirror, does a page with no live field focus its tab, and do clicks and page keys still reach later fields?
+// During a mirror, does a page with no live field focus the page list, and do clicks and page keys still reach later fields?
 static void mirrorFocus(HTTraQt *app)
 {
     app->global_opt = hts_create_opt(); // as during a mirror
@@ -294,15 +309,15 @@ static void mirrorFocus(HTTraQt *app)
         app->initOptions();
         OptionsDialog d(app);
         open(d);
-        expect(focusName() == "tabRowFirst", "a greyed proxy page leaves the focus on its tab", focusName());
-        clickTab(d, 3);
+        expect(focusName() == "pageList", "a greyed proxy page leaves the focus on the page list", focusName());
+        clickPage(d, 3);
         expect(focusName() == "labelConn", "a click on the Flow tab focuses its first live field", focusName());
-        clickTab(d, 6);
-        expect(focusName() == "tabRowFirst", "a greyed Spider page leaves the focus on its tab", focusName());
+        clickPage(d, 6);
+        expect(focusName() == "pageList", "a greyed Spider page leaves the focus on the page list", focusName());
         QTest::keyClick(d.windowHandle(), Qt::Key_PageUp, Qt::ControlModifier);
-        expect(focusName() == "label1034", "Ctrl+PgUp from the tab row focuses the Build page's first live field", focusName());
-        clickTab(d, 7);
-        expect(focusName() == "tabRowSecond", "a greyed MIME page leaves the focus on its tab in the second row", focusName());
+        expect(focusName() == "label1034", "Ctrl+PgUp from the page list focuses the Build page's first live field", focusName());
+        clickPage(d, 7);
+        expect(focusName() == "pageList", "a greyed MIME page leaves the focus on the page list", focusName());
     }
     hts_free_opt(app->global_opt);
     app->global_opt = NULL;

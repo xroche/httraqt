@@ -38,6 +38,8 @@ class InsertUrlDialog: public QDialog, public Ui::InsertUrlDialog, public cTrans
         void translateDialog();
 
     public:
+        QPushButton *label1; ///< OK
+        QPushButton *label2; ///< Cancel
         QString m_urllogin;
         QString m_urlpass;
         QString m_urladr;
