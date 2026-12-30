@@ -250,6 +250,11 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WindowFlags fl)
 
     pBuild->watchCleanUrlsConflicts();
     setToGUI();
+
+    for (OptionsPage *page : {static_cast<OptionsPage *>(pFlow), static_cast<OptionsPage *>(pSpider), static_cast<OptionsPage *>(pLog)}) {
+        page->alignGroupColumns();
+    }
+
     rulesAtOpen = savedText(pRulez->findChild<QTextEdit *>("scanList"));
 
     if (this->mainWindow->global_opt != nullptr) {
@@ -332,7 +337,11 @@ void OptionsDialog::fitPages()
         int widest = 0;
 
         for (QWidget *page : pages) {
-            // A hidden page's layout keeps the sizes it had before the font changed.
+            // A hidden page's layouts keep the sizes they had before the font or a text changed, those in group boxes too.
+            for (QLayout *layout : page->findChildren<QLayout *>()) {
+                layout->activate();
+            }
+
             if (page->layout() != nullptr) {
                 page->layout()->activate();
             }
@@ -390,7 +399,8 @@ void OptionsDialog::getFromGUI()
 
         switch (info.wtype) {
             case CHECKBOX:
-                info.value = static_cast<QCheckBox *>(info.wg)->isChecked() ? 1 : 0;
+            case CHECKBOX_OFF:
+                info.value = static_cast<QCheckBox *>(info.wg)->isChecked() != (info.wtype == CHECKBOX_OFF) ? 1 : 0;
                 break;
 
             case EDITLINE: {
@@ -526,7 +536,8 @@ void OptionsDialog::setToGUI()
                 break;
             }
 
-            case CHECKBOX: {
+            case CHECKBOX:
+            case CHECKBOX_OFF: {
                 QCheckBox *box = static_cast<QCheckBox *>(info.wg);
                 if(info.idTr != -1) {
                     QString t = translate(info.idTr);
@@ -535,7 +546,7 @@ void OptionsDialog::setToGUI()
 
                 // a box with no profile key, such as a rule preset, keeps the state its page gave it
                 if (optTypeLo != QMetaType::QString && !info.idString.isEmpty()) {
-                    if (info.value.toInt() == 1) {
+                    if ((info.value.toInt() == 1) != (info.wtype == CHECKBOX_OFF)) {
                         box->setCheckState(Qt::Checked);
                     } else {
                         box->setCheckState(Qt::Checked); // for toggling

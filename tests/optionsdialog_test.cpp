@@ -2054,7 +2054,8 @@ static void optionPageLayout(HTTraQt *app)
     evenlySpaced(d, 4, {"label1023", "label1022", "label1021", "label1024", "checkUtf8Links", "checkKeepWww", "checkKeepSlashes",
                         "checkKeepQueryOrder"
                        });
-    evenlySpaced(d, 5, {"label1030", "label1034", "label1035", "label1037", "label1038", "label1036", "checkCleanUrls", "checkKeepExtension"});
+    evenlySpaced(d, 5, {"label1030", "checkCleanUrls", "checkKeepExtension"});
+    evenlySpaced(d, 5, {"label1034", "label1035", "label1037", "label1038"});
 
     d.pageList->setCurrentRow(6);
     QCoreApplication::processEvents();
@@ -2071,32 +2072,113 @@ static void optionPageLayout(HTTraQt *app)
     expect(spider->width() == spider->sizeHint().width(), "the browse button keeps its natural width", QString::number(spider->width()));
 }
 
-// Does the Log page show the WARC rows before the log and index rows, as WinHTTrack does?
-static void warcRowsFirst(HTTraQt *app)
+// Does each grouped page show its group boxes in order, titled from the catalog, each holding its inputs top to bottom?
+static void optionGroups(HTTraQt *app)
 {
-    OptionsDialog d(app);
-    QFormLayout *form = d.findChild<QWidget *>("logForm")->findChild<QFormLayout *>("formLayout");
-    expect(form != nullptr && form->indexOf(d.findChild<QWidget *>("checkWarc")) >= 0, "the Log page has its form");
-    // One "label|field" or spanning entry per row, top to bottom.
-    QStringList rows;
+    const struct {
+        int tab;
+        const char *name, *title;
+        QStringList inputs;
+    } groups[] = {
+        {9, "groupCache", "Cache", {"checkStoreAll", "checkNoRecatch"}},
+        {9, "groupWebArchives", "Web archives", {"checkWarc", "editWarcFile", "checkWarcCdx", "checkWacz", "editWarcMaxSize", "checkMailIndex", "checkSingleFile", "editSingleFileMax"}},
+        {9, "groupIndexes", "Indexes", {"checkBuildTopIndex", "checkMakeIndex", "checkMakeWordbase"}},
+        {9, "groupLog", "Log", {"checkLogFiles", "comboLogType", "checkChanges", "checkManifest", "checkEvents"}},
+        {3, "groupConnections", "Connections", {"labelConn", "label1033", "comboIPVersion", "comboMptcp", "editBind"}},
+        {3, "groupTimeouts", "Timeouts and retries", {"labelTimeout", "label1031_2", "labelRetries", "editMaxRetryAfter"}},
+        {3, "groupSpeed", "Speed", {"label1055", "label1032", "editPauseFiles"}},
+        {3, "groupFlowRequests", "Requests", {"checkCheckCert", "checkNoCompression"}},
+        {6, "groupFindingLinks", "Finding links", {"label1238", "label1239", "label1033_2", "checkSitemap", "editSitemapUrl"}},
+        {6, "groupCookies", "Cookies", {"label1237", "editCookiesFile", "browseCookiesFile"}},
+        {6, "groupSpiderRequests", "Requests", {"label1241", "label1240", "label1242", "label1243", "editHostAlias"}},
+        {5, "groupFileNames", "File names and folders", {"label1045", "label1209", "label1030", "label1031", "checkCleanUrls", "checkKeepExtension"}},
+        {5, "groupPageContent", "Page content", {"label1034", "label1035", "label1037", "label1038"}},
+        {5, "groupUpdates", "Updates", {"label1036"}},
+    };
+    QByteArray body = "LANGUAGE_NAME\r\nTest\r\n";
 
-    for (int r = 0; form != nullptr && r < form->rowCount(); r++) {
-        auto name = [form, r](QFormLayout::ItemRole role) {
-            QLayoutItem *item = form->itemAt(r, role);
-            return item == nullptr ? QString() : item->widget() != nullptr ? item->widget()->objectName() : item->layout()->objectName();
-        };
-        rows << (form->itemAt(r, QFormLayout::SpanningRole) != nullptr ? name(QFormLayout::SpanningRole)
-                 : name(QFormLayout::LabelRole) + "|" + name(QFormLayout::FieldRole));
+    for (const auto &g : groups) {
+        body += QByteArray(g.title) + "\r\n=" + g.title + "\r\n";
     }
 
-    const QStringList expected = {"checkStoreAll", "checkNoRecatch", "checkWarc", "labelWarcFile|editWarcFile", "layoutWarcOptions",
-                                  "labelWarcMaxSize|editWarcMaxSize", "checkLogFiles|comboLogType", "checkBuildTopIndex|", "checkMakeIndex|",
-                                  "checkMakeWordbase", "checkMailIndex", "checkSingleFile", "labelSingleFileMax|editSingleFileMax",
-                                  "checkChanges", "checkManifest", "checkEvents"
-                                 };
-    expect(rows == expected, "the Log page rows: WARC first, Manifest and Events last", rows.join(' '));
+    body += "Delete local files that were removed from the site\r\n=purge\r\n";
+    body += "On an update, delete the local copies of files that the site no longer has\r\n=purgeTip\r\n";
+    QTemporaryDir dir;
+    QFile catalog(dir.filePath("Test.txt"));
+    expect(catalog.open(QIODevice::WriteOnly) && catalog.write(body) > 0, "write a catalog");
+    catalog.close();
+    cTranslator tr;
+    tr.loadTranslation(catalog.fileName());
+    {
+        OptionsDialog d(app);
+        d.show();
 
+        for (int tab : {9, 3, 6, 5}) {
+            d.pageList->setCurrentRow(tab);
+            QCoreApplication::processEvents();
+            QWidget *page = pageAt(d, tab);
+            QStringList want, got;
+
+            for (const auto &g : groups) {
+                if (g.tab == tab) {
+                    want << g.name;
+                }
+            }
+
+            for (const QGroupBox *box : page->findChildren<QGroupBox *>(QString(), Qt::FindDirectChildrenOnly)) {
+                got << box->objectName();
+            }
+
+            expect(got == want, page->objectName() + " shows its groups in order", got.join(' '));
+            QStringList loose;
+
+            // Every input of the page sits in a group.
+            for (QWidget *w : page->findChildren<QWidget *>()) {
+                const bool input = w->inherits("QAbstractButton") || w->inherits("QComboBox") || w->inherits("QLineEdit") || w->inherits("QPlainTextEdit");
+
+                if (input && !w->objectName().isEmpty() && !w->objectName().startsWith("qt_") && qobject_cast<QGroupBox *>(w->parentWidget()) == nullptr) {
+                    loose << w->objectName();
+                }
+            }
+
+            expect(loose.isEmpty(), page->objectName() + " has no input outside a group", loose.join(' '));
+        }
+
+        for (const auto &g : groups) {
+            d.pageList->setCurrentRow(g.tab);
+            QCoreApplication::processEvents();
+            QWidget *page = pageAt(d, g.tab);
+            const QGroupBox *box = page->findChild<QGroupBox *>(g.name);
+            expect(box != nullptr && box->title() == QString("=") + g.title, QString(g.name) + " is titled from the key \"" + g.title + "\"",
+                   box != nullptr ? box->title() : "missing");
+            int previous = -1;
+            QStringList wrong;
+
+            for (const QString &name : g.inputs) {
+                QWidget *w = page->findChild<QWidget *>(name);
+                const int y = w != nullptr ? w->mapTo(page, w->rect().center()).y() : 0;
+
+                // Two inputs on one row may be a few pixels apart.
+                if (box == nullptr || w == nullptr || !box->isAncestorOf(w) || y < previous - 3) {
+                    wrong << name;
+                }
+
+                previous = qMax(previous, y);
+            }
+
+            expect(wrong.isEmpty(), QString(g.name) + " holds its inputs top to bottom", wrong.join(' '));
+        }
+
+        const QCheckBox *purge = d.findChild<QCheckBox *>("label1036");
+        expect(noAlt(purge->text()) == "=purge" && purge->toolTip() == "=purgeTip", "the purge box and its tooltip come from the catalog",
+               purge->text() + " / " + purge->toolTip());
+    }
+    tr.loadTranslation(QString()); // back to English
+
+    OptionsDialog d(app);
     d.show();
+    d.pageList->setCurrentRow(9);
+    QCoreApplication::processEvents();
     const QRect warc = d.findChild<QWidget *>("checkWarc")->geometry();
     const QRect cdx = d.findChild<QWidget *>("checkWarcCdx")->geometry();
     const QRect wacz = d.findChild<QWidget *>("checkWacz")->geometry();
@@ -2615,7 +2697,7 @@ int main(int argc, char *argv[])
     presetLists(app);
     pausePastInt(app);
     saveDefaultKeepsProject(app);
-    warcRowsFirst(app);
+    optionGroups(app);
     optionPageLayout(app);
     pageList(app);
     optionsCentred(app);

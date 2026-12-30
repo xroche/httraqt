@@ -41,7 +41,7 @@ optionsBuild::optionsBuild(QWidget* parent, Qt::WindowFlags fl)
     buildForm::label1035->setToolTip(this->dialog->translate(_NO_EXTERNAL_TIP));
     buildForm::label1037->setToolTip(this->dialog->translate(_HIDE_PASS_TIP));
     buildForm::label1038->setToolTip(this->dialog->translate(_HIDE_QUERY_TIP));
-    buildForm::label1036->setToolTip(this->dialog->translate(_NOT_PURGE_TIP));
+    buildForm::label1036->setToolTip(this->dialog->translate(_PURGE_OLD_TIP));
     buildForm::checkKeepExtension->setToolTip(this->dialog->translate(_KEEP_EXT_TIP));
     buildForm::checkCleanUrls->setProperty("helpTopic", "opt-clean-urls");
     buildForm::labelCleanUrlsBlocked->setText(this->dialog->translate(_CLEAN_URLS_BLOCKED));
@@ -97,6 +97,15 @@ void optionsBuild::updateCleanUrls()
 void optionsBuild::initTextPoints()
 {
     *opts << trWidgets {
+        buildForm::groupFileNames, _GROUP_FILE_NAMES, "", GROUPBOX, 0
+    };
+    *opts << trWidgets {
+        buildForm::groupPageContent, _GROUP_PAGE_CONTENT, "", GROUPBOX, 0
+    };
+    *opts << trWidgets {
+        buildForm::groupUpdates, _GROUP_UPDATES, "", GROUPBOX, 0
+    };
+    *opts << trWidgets {
         buildForm::label1192, _STRUCT_TYPE, "", LABEL, 0
     };
     *opts << trWidgets {
@@ -115,7 +124,7 @@ void optionsBuild::initTextPoints()
         buildForm::label1038, _HIDE_QUERY, "NoQueryStrings", CHECKBOX, 0
     };
     *opts << trWidgets {
-        buildForm::label1036, _NOT_PURGE, "NoPurgeOldFiles", CHECKBOX, 0
+        buildForm::label1036, _PURGE_OLD, "NoPurgeOldFiles", CHECKBOX_OFF, 0
     };
     *opts << trWidgets {
         buildForm::label1031, _ISO9660_NAMES, "ISO9660", CHECKBOX, 0
