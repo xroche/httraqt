@@ -35,6 +35,7 @@ int MessageBox::exec(QWidget *parent, const QString &title, const QString &text,
     QMessageBox msgBox(parent);
     msgBox.setIcon(icon);
     msgBox.setWindowTitle(title);
+    msgBox.setTextFormat(Qt::PlainText); // texts carry paths and URLs
     msgBox.setText(text);
 
     if (icon == QMessageBox::Question) {
@@ -65,8 +66,27 @@ bool MessageBox::askWords(QWidget *parent, const QString &title, const QString &
 }
 
 
+bool MessageBox::confirm(QWidget *parent, const QString &title, const QString &text, const QString &verb)
+{
+    QMessageBox msgBox(QMessageBox::Question, title, text, QMessageBox::NoButton, parent);
+    QPushButton *act = msgBox.addButton(verb, QMessageBox::AcceptRole);
+    QPushButton *cancel = msgBox.addButton(QMessageBox::Cancel);
+    cancel->setText(translate(_CANCEL));
+    msgBox.setDefaultButton(cancel);
+    giveMnemonics({&msgBox});
+    msgBox.exec();
+    return msgBox.clickedButton() == act;
+}
+
+
+bool MessageBox::confirmWords(QWidget *parent, const QString &title, const QString &above, const QString &words, const QString &verb)
+{
+    return wordsBox(parent, title, QStyle::SP_MessageBoxQuestion, above, words, QString(), verb) == QDialog::Accepted;
+}
+
+
 int MessageBox::wordsBox(QWidget *parent, const QString &title, QStyle::StandardPixmap iconId, const QString &aboveText,
-                         const QString &words, const QString &belowText)
+                         const QString &words, const QString &belowText, const QString &verb)
 {
     QDialog box(parent);
     box.setWindowTitle(title);
@@ -94,7 +114,11 @@ int MessageBox::wordsBox(QWidget *parent, const QString &title, QStyle::Standard
 
     QDialogButtonBox *buttons;
 
-    if (iconId == QStyle::SP_MessageBoxQuestion) {
+    if (!verb.isEmpty()) {
+        buttons = new QDialogButtonBox(QDialogButtonBox::Cancel);
+        buttons->addButton(verb, QDialogButtonBox::AcceptRole);
+        buttons->button(QDialogButtonBox::Cancel)->setText(translate(_CANCEL));
+    } else if (iconId == QStyle::SP_MessageBoxQuestion) {
         buttons = new QDialogButtonBox(QDialogButtonBox::Yes | QDialogButtonBox::No);
         buttons->button(QDialogButtonBox::Yes)->setText(translate(_YES));
         buttons->button(QDialogButtonBox::No)->setText(translate(_NO));
@@ -113,7 +137,8 @@ int MessageBox::wordsBox(QWidget *parent, const QString &title, QStyle::Standard
     grid->addWidget(below, 2, 1);
     grid->addWidget(buttons, 3, 0, 1, 2);
     // The question warns before a start, so a reflex Enter answers No.
-    QPushButton *def = buttons->button(iconId == QStyle::SP_MessageBoxQuestion ? QDialogButtonBox::No : QDialogButtonBox::Ok);
+    QPushButton *def = buttons->button(!verb.isEmpty() ? QDialogButtonBox::Cancel
+                                       : iconId == QStyle::SP_MessageBoxQuestion ? QDialogButtonBox::No : QDialogButtonBox::Ok);
     def->setDefault(true);
     def->setFocus();
     return box.exec();

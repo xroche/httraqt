@@ -170,7 +170,7 @@ void buttonPanel::onNext()
 
             mainWindow->rememberProject();
             mainWindow->writeLoginBundles();
-            mainWindow->buildTopIndex(); // as WinHTTrack does, so the new project shows in the base folder's index
+            mainWindow->buildTopIndex(mainWindow->currentWorkDir); // as WinHTTrack does, so the new project shows in the base folder's index
             mainWindow->restartWizard();
             return;
         }

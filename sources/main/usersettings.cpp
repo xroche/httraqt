@@ -3,6 +3,7 @@
 
 #include "includes/usersettings.h"
 
+#include <QDir>
 #include <QFileInfo>
 #include <QStandardPaths>
 #include <QtGlobal>
@@ -25,6 +26,15 @@ QSettings userSettings()
     }
 
     return QSettings(QSettings::UserScope, settingsOrganization, settingsApplication);
+}
+
+QString defaultWorkDir()
+{
+#if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
+    return QDir::homePath() + "/My Web Sites";
+#else
+    return QDir::homePath() + "/websites";
+#endif
 }
 
 bool copySettings(QSettings *from, QSettings &to)

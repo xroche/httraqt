@@ -99,6 +99,7 @@ OptionsTab::OptionsTab(QWidget *parent, Qt::WindowFlags fl)
     updateLoginButton();
     connect(textEdit, &QTextEdit::textChanged, this, &OptionsTab::hideUrlError);
     connect(label1286, &QLineEdit::textChanged, this, &OptionsTab::hideUrlError);
+    label1286->installEventFilter(new NetworkDropBlocker(label1286));
 
     // WinHTTrack's Tab order. Tab must leave the URL box, not type in it.
     textEdit->setTabChangesFocus(true);
