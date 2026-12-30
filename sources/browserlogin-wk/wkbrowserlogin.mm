@@ -43,7 +43,7 @@
 
 @class HtsBlDelegate;
 
-/// One popup window of a session, and the delegates of its view. It holds the session id, as HtsBlDelegate does.
+/// One popup window of a session, and its view's delegate. It finds the session by id.
 @interface HtsBlPopup : NSObject <WKNavigationDelegate, WKUIDelegate, NSWindowDelegate>
 @property(nonatomic) hts_browser_login_id sid;
 @property(nonatomic, strong) NSWindow *window;
@@ -1019,15 +1019,16 @@ bool blankUrl(NSURL *u)
     return u == nil || u.absoluteString.length == 0 || [u.absoluteString isEqualToString:@"about:blank"];
 }
 
-/// Opens a popup window for ACTION on CFG, which WebKit derived from the opener so the page keeps window.opener.
-/// Only a web page or a blank one may open, and the window shows once a web page loads in it.
+/// Opens a popup of session SID for ACTION, sized by FEATURES. CFG comes from the opener, so the page keeps window.opener.
+/// Only a web page or a blank one may open, and the window shows once a web page loads in it. Returns the popup's view, or nil.
 WKWebView *openPopup(hts_browser_login_id sid, WKWebViewConfiguration *cfg, WKNavigationAction *action,
                      WKWindowFeatures *features)
 {
     Session *s = findSession(sid);
     NSURL *u = action.request.URL;
 
-    if (s == nullptr || s->state != State::Open || s->window == nil || (siteOf(u).empty() && !blankUrl(u))) {
+    if (s == nullptr || s->state != State::Open || s->profile->clearing || s->window == nil
+        || (siteOf(u).empty() && !blankUrl(u))) {
         return nil;
     }
 
@@ -1304,6 +1305,7 @@ void harvest(Session *s, int32_t result)
     s->result = result;
     s->harvestStart = nowMs();
     captureEnd(s);
+    closePopups(s);
     [s->window orderOut:nil];
     after(bk().harvestBoundMs, ^{
         if (Session *t = findSession(sid)) {
@@ -1357,6 +1359,11 @@ void clearClicked(hts_browser_login_id sid)
 
     const std::string key = p->key;
     p->clearing = true;
+
+    for (Session *o : sessionsOn(p)) {
+        closePopups(o);
+    }
+
     deliverOpen(s);
     trace(sid, HTS_BL_EV_CLEAR);
     WKWebsiteDataStore *store = p->store;
@@ -1603,7 +1610,7 @@ bool testPinned(SecTrustRef trust)
 {
     (void) webView;
     (void) action;
-    // A target=_blank link then asks for a popup window.
+    // Allow target=_blank too, so WebKit asks createWebView for a window.
     handler(WKNavigationActionPolicyAllow);
 }
 
@@ -1783,10 +1790,24 @@ bool testPinned(SecTrustRef trust)
 {
     (void) webView;
     NSURL *u = action.request.URL;
-    // The popup's main frame stays on web pages, past a blank start.
-    const bool ok = action.targetFrame == nil || !action.targetFrame.isMainFrame || !siteOf(u).empty()
-                    || (!self.webSeen && blankUrl(u));
-    handler(ok ? WKNavigationActionPolicyAllow : WKNavigationActionPolicyCancel);
+
+    // The popup's main frame loads only web pages, except a first about:blank.
+    if (action.targetFrame != nil && !action.targetFrame.isMainFrame) {
+        handler(WKNavigationActionPolicyAllow);
+        return;
+    }
+
+    if (!siteOf(u).empty()) {
+        handler(WKNavigationActionPolicyAllow);
+        return;
+    }
+
+    if (!self.webSeen && blankUrl(u)) {
+        handler(WKNavigationActionPolicyAllow);
+        return;
+    }
+
+    handler(WKNavigationActionPolicyCancel);
 }
 
 - (WKWebView *)webView:(WKWebView *)webView
@@ -1802,7 +1823,7 @@ bool testPinned(SecTrustRef trust)
 {
     (void) navigation;
 
-    // A javascript: or blank popup never shows.
+    // A blank popup stays hidden until a web page loads in it.
     if (!self.webSeen && !siteOf(webView.URL).empty()) {
         self.webSeen = YES;
         [self.window makeKeyAndOrderFront:nil];

@@ -523,6 +523,12 @@ void setStatus(Session *s, const QString &text)
 void buildPage(Session *s, const QUrl &url);
 void openPopup(hts_browser_login_id id, QWebEngineNewWindowRequest &r);
 
+/// Is U blank, as a popup that gets its address later starts?
+bool blankUrl(const QUrl &u)
+{
+    return u.isEmpty() || u == QUrl(QStringLiteral("about:blank"));
+}
+
 /// Deletes the popup windows of S, and their pages with them.
 void deletePopups(Session *s)
 {
@@ -718,6 +724,9 @@ void harvest(Session *s, int32_t result)
     // The parent may destroy the window early.
     noteView(s);
 
+    // A hidden login window does not hide its popups.
+    deletePopups(s);
+
     if (!s->window.isNull()) {
         blockParent(s, true);
         s->window->hide();
@@ -741,7 +750,6 @@ void wipe(Profile *p, hts_browser_login_id traceId)
 
     for (Session *s : sessionsOn(p)) {
         if (s->page == nullptr) {
-            deletePopups(s);
             continue;
         }
 
@@ -1033,15 +1041,14 @@ void buildPage(Session *s, const QUrl &url)
     keepForeignParent(s);
 }
 
-/// Opens the window that R asks for on the profile of session ID, so the page keeps window.opener.
+/// Opens R's popup on the profile of session ID. openIn() keeps window.opener.
 /// Only a web page or a blank one may open, and the window shows once a web page loads in it.
 void openPopup(hts_browser_login_id id, QWebEngineNewWindowRequest &r)
 {
     Session *s = findSession(id);
     const QUrl url = r.requestedUrl();
 
-    if (s == nullptr || s->state != State::Open || s->window.isNull() || s->profile->clearing
-            || !(isWebUrl(url) || url.isEmpty() || url == QUrl(QStringLiteral("about:blank")))) {
+    if (s == nullptr || s->state != State::Open || s->profile->clearing || (!isWebUrl(url) && !blankUrl(url))) {
         return;
     }
 
@@ -1358,7 +1365,7 @@ int32_t HTS_BL_CALL blAvailable(char *version, size_t versionSize)
 }
 
 /// Closes each open popup once, and at most eight, because one that ignores close() or opens another would loop.
-void closePopups()
+void closeMenuPopups()
 {
     QList<QPointer<QWidget>> closed;
 
@@ -1394,7 +1401,7 @@ hts_browser_login_id HTS_BL_CALL blOpen(const hts_browser_login_request *request
     const QPointer<QWidget> watchedParent = request->parent == nullptr
                                             ? nullptr : QWidget::find(reinterpret_cast<WId>(request->parent));
     const bool qtParent = !watchedParent.isNull();
-    closePopups();
+    closeMenuPopups();
 
     if (qtParent && watchedParent.isNull()) {
         res = HTS_BL_RESULT_BAD_REQUEST;
