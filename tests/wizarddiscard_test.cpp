@@ -61,12 +61,12 @@ void tick(const QString &, const QString &base)
 
     switch (step) {
     case Setup: {
-        // A mirrored project whose profile still holds the Download action.
+        // A mirrored project whose profile still holds the Download action, and a blank line between its URLs.
         QFile profile(base + "/mirrored/hts-cache/winprofile.ini");
         QFile cache(base + "/mirrored/hts-cache/new.zip");
 
         if (!QDir().mkpath(base + "/mirrored/hts-cache") || !profile.open(QIODevice::WriteOnly)
-                || profile.write("CurrentAction=0\nCurrentUrl=http://127.0.0.1:1/mirrored\n") < 0 || !cache.open(QIODevice::WriteOnly)) {
+                || profile.write("CurrentAction=0\nCurrentUrl=http://127.0.0.1:1/a%0d%0a%0d%0ahttp://127.0.0.1:1/b\n") < 0 || !cache.open(QIODevice::WriteOnly)) {
             fail("cannot write the mirrored project");
         }
 

@@ -427,7 +427,10 @@ bool HTTraQt::WizardInput::operator==(const WizardInput &o) const
 HTTraQt::WizardInput HTTraQt::wizardInput() const
 {
     WizardInput input;
-    input.urls = optionsTab()->textEdit->toPlainText();
+    // Leaving the page drops blank lines, which loses nothing.
+    QStringList urls = optionsTab()->textEdit->toPlainText().split('\n');
+    urls.removeAll(QString());
+    input.urls = urls.join('\n');
     input.urlList = optionsTab()->label1286->text();
     input.action = optionsTab()->comboAction->currentIndex();
     input.options = prOptions;
