@@ -17,6 +17,8 @@ SET(CMAKE_CXX_STANDARD 17)
 SET(CMAKE_CXX_STANDARD_REQUIRED ON)
 SET(CMAKE_CXX_EXTENSIONS OFF)
 
+# Hide the APIs that Qt 6.4, the oldest Qt we build with, deprecates. Qt 6.4 reads only the _BEFORE spelling.
+ADD_COMPILE_DEFINITIONS(QT_DISABLE_DEPRECATED_UP_TO=0x060400 QT_DISABLE_DEPRECATED_BEFORE=0x060400)
 # QStringBuilder in every build type, so Debug also catches a dangling `auto` of a QString sum.
 ADD_COMPILE_DEFINITIONS(QT_USE_QSTRINGBUILDER QT_NO_FOREACH QT_NO_CAST_FROM_BYTEARRAY QT_NO_URL_CAST_FROM_STRING QT_NO_CONTEXTLESS_CONNECT QT_NO_CAST_TO_ASCII $<$<NOT:$<CONFIG:Debug>>:QT_NO_DEBUG_OUTPUT>)
 
@@ -674,6 +676,12 @@ IF(Python3_Interpreter_FOUND)
         $<TARGET_FILE:${CMAKE_PROJECT_NAME}> HOME smoke_mirror ENV QT_QPA_PLATFORM=offscreen
         PROPERTIES TIMEOUT 900)
     HTTRAQT_ADD_TEST(prune_locales COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/prune_locales_test.py)
+    FIND_PACKAGE(Git)
+    IF(GIT_FOUND)
+        HTTRAQT_ADD_TEST(gen_reuse_toml COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/gen_reuse_toml_test.py)
+    ELSE()
+        MESSAGE(STATUS "No git: the gen_reuse_toml test does not run")
+    ENDIF()
 ELSE()
     MESSAGE(WARNING "No Python 3 interpreter: the smoke_mirror and prune_locales tests do not run")
 ENDIF()

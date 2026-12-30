@@ -76,7 +76,7 @@ QString transferStatus(const hts_transfer &t)
             }
 
             if (t.statuscode >= 100 && t.statuscode <= 599) {
-                char msg[256];
+                char msg[256] = ""; // the engine leaves a non-empty msg unchanged for an unknown code
                 infostatuscode_sized(msg, sizeof(msg), t.statuscode);
                 return msg;
             }
