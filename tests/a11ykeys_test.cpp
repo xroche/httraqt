@@ -23,10 +23,12 @@
 #include <QPushButton>
 #include <QRadioButton>
 #include <QScrollBar>
-#include <QSet>
+#include <QSpinBox>
 #include <QStandardPaths>
 #include <QStyleHints>
 #include <QTabBar>
+#include <QTabWidget>
+#include <QTreeView>
 #include <QTemporaryDir>
 #include <QTest>
 #include <QTextEdit>
@@ -34,15 +36,15 @@
 #include "a11ywindows.h"
 #include "buttonPanel.h"
 
-// Controls that Tab may miss for now, and why.
+// Which controls may Tab miss for now, and why?
 static const QMap<QString, QString> keyGaps = {
-    {"AboutDialog::label_2", "the clickable banner, which P3 of the WCAG audit makes a button"},
-    {"StartTab::label", "the clickable banner, which P3 of the WCAG audit makes a button"},
+    {"AboutDialog::label_2: Tab never reaches it", "the clickable banner, which is not a button yet"},
+    {"StartTab::label: Tab never reaches it", "the clickable banner, which is not a button yet"},
 };
 
 // Reaches the private page switch of HTTraQt.
 struct A11yProbe {
-    // Shows wizard page @p n as activatePage() does, without entering it.
+    // Shows wizard page @p n as activatePage() does, without running the page's entry actions.
     static void showPage(HTTraQt *app, int n)
     {
         app->buttonsWidget->onButtons(n);
@@ -55,9 +57,15 @@ struct A11yProbe {
             }
         }
     }
+
+    // Returns where page @p n must open with the focus. Start and Final focus Next, as WinHTTrack does.
+    static QWidget *focusHome(HTTraQt *app, int n)
+    {
+        return n == HTTraQt::StartPage || n == HTTraQt::FinalPage ? app->buttonsWidget->nextButton : app->widgets[n];
+    }
 };
 
-// Returns the control the user sees around @p w: the combo or spin box of its line edit, the view of its viewport.
+// Returns the control the user sees for @p w, such as the combo box that owns a line edit or the view of a viewport.
 static QWidget *controlOf(QWidget *w)
 {
     QWidget *control = w;
@@ -103,7 +111,7 @@ static bool isControl(QWidget *w, QWidget *top)
            || qobject_cast<QTextEdit *>(w) || qobject_cast<QPlainTextEdit *>(w) || qobject_cast<QTabBar *>(w);
 }
 
-// Returns what Tab must reach for @p w: an exclusive radio button stands for its group, because arrows move inside it.
+// Returns what Tab must reach for @p w. An exclusive radio button returns its group, because arrows move inside it.
 static const QObject *stopOf(QWidget *w)
 {
     QRadioButton *r = qobject_cast<QRadioButton *>(w);
@@ -115,8 +123,8 @@ static const QObject *stopOf(QWidget *w)
     return r->group() != nullptr ? static_cast<const QObject *>(static_cast<QObject *>(r->group())) : r->parentWidget();
 }
 
-// How many widgets of @p top can take the focus from Tab?
-static int tabStops(QWidget *top)
+// How many controls of @p top can take the focus from Tab?
+static int focusableCount(QWidget *top)
 {
     int n = 0;
 
@@ -127,29 +135,29 @@ static int tabStops(QWidget *top)
     return n;
 }
 
-// Checks window @p top as it shows now, named @p where in the failures. Returns one line per failure, keyed as in keyGaps.
-static QStringList checkKeys(QWidget *top, const QString &where)
+// Checks window @p top as it shows now, whose focus must start in @p page, named @p where in the failures. Returns one line per failure, keyed as in keyGaps.
+static QStringList checkKeys(QWidget *top, QWidget *page, const QString &where)
 {
     QStringList found;
     QWidget *start = QApplication::focusWidget();
 
-    if (start == nullptr || start->window() != top) {
+    if (start == nullptr || (start != page && !page->isAncestorOf(start))) {
         found << where + ": opens with no focus in it";
         QTest::keyClick(top, Qt::Key_Tab);
         start = QApplication::focusWidget();
     }
 
-    QMap<const QObject *, QWidget *> stops;
+    QMap<const QObject *, QWidget *> mustReach;
 
     for (QWidget *w : top->findChildren<QWidget *>()) {
-        if (isControl(w, top) && !stops.contains(stopOf(w))) {
-            stops[stopOf(w)] = w;
+        if (isControl(w, top) && !mustReach.contains(stopOf(w))) {
+            mustReach[stopOf(w)] = w;
         }
     }
 
     QSet<const QObject *> reached;
 
-    const int steps = top->findChildren<QWidget *>().size(); // cell widgets take Tab stops too
+    const int steps = top->findChildren<QWidget *>().size(); // cell widgets take Tab mustReach too
 
     for (int i = 0; start != nullptr && i < steps; i++) {
         QWidget *before = QApplication::focusWidget();
@@ -168,17 +176,17 @@ static QStringList checkKeys(QWidget *top, const QString &where)
             break;
         }
 
-        if (after == before && tabStops(top) > 1) {
+        if (after == before && focusableCount(top) > 1) {
             found << a11yKey(controlOf(before)) + ": Tab stays in it, a keyboard trap (" + where + ")";
             break;
         }
 
         if (controlOf(after) == controlOf(start)) {
-            break;
+            break; // back at the start
         }
     }
 
-    for (auto it = stops.cbegin(); it != stops.cend(); ++it) {
+    for (auto it = mustReach.cbegin(); it != mustReach.cend(); ++it) {
         if (!reached.contains(it.key())) {
             found << a11yKey(it.value()) + ": Tab never reaches it (" + where + ")";
         }
@@ -187,29 +195,33 @@ static QStringList checkKeys(QWidget *top, const QString &where)
     return found;
 }
 
-// Shows and activates @p w, then checks it.
-static QStringList openAndCheck(QWidget *w, const QString &where)
+// Shows and activates @p w, then checks it and each tab of its tab widgets. The focus must start in @p page.
+static QStringList openAndCheck(QWidget *w, QWidget *page, const QString &where)
 {
     w->show();
     w->activateWindow();
     expect(waitFor([w] { return QApplication::activeWindow() == w; }), qPrintable(where + " becomes active"));
-    return checkKeys(w, where);
+    QStringList found = checkKeys(w, page, where);
+
+    for (QTabWidget *tabs : w->findChildren<QTabWidget *>()) {
+        for (int i = 1; tabs->isVisible() && i < tabs->count(); i++) {
+            tabs->setCurrentIndex(i);
+            found << checkKeys(w, w, where + " tab " + tabs->tabText(i));
+        }
+
+        tabs->setCurrentIndex(0);
+    }
+
+    return found;
 }
 
 // Runs a probe dialog built by @p build through the checker, and returns the keys it flags.
-static QStringList probe(const std::function<void(QDialog *)> &build)
+static QStringList flaggedKeys(const std::function<void(QDialog *)> &build)
 {
     QDialog d;
     new QHBoxLayout(&d);
     build(&d);
-    QStringList keys;
-
-    for (const QString &f : openAndCheck(&d, "probe")) {
-        keys << f.section(": ", 0, 0);
-    }
-
-    keys.sort();
-
+    const QStringList keys = a11yKeysOf(openAndCheck(&d, &d, "probe"));
     d.hide();
     return keys;
 }
@@ -228,34 +240,41 @@ int main(int argc, char *argv[])
     QGuiApplication::styleHints()->setTabFocusBehavior(Qt::TabFocusAllControls); // as macOS with full keyboard access
 
     // Each probe must flag exactly its bad controls.
-    const QStringList skipped = probe([](QDialog * d) {
+    const QStringList skipped = flaggedKeys([](QDialog * d) {
         add(d, new QLineEdit, "first");
         add(d, new QPushButton("Skipped"), "skipped")->setFocusPolicy(Qt::ClickFocus);
+        add(d, new QSpinBox, "skippedSpin")->setFocusPolicy(Qt::ClickFocus);
+        add(d, new QTreeView, "skippedTree")->setFocusPolicy(Qt::ClickFocus);
         add(d, new QPushButton("Last"), "last");
     });
-    expect(skipped == QStringList{"QDialog::skipped"}, qPrintable("a button with no Tab focus is flagged: " + skipped.join(", ")));
-    const QStringList trapped = probe([](QDialog * d) {
+    expect(skipped == QStringList({"QDialog::skipped", "QDialog::skippedSpin", "QDialog::skippedTree"}), qPrintable("a button with no Tab focus is flagged: " + skipped.join(", ")));
+    const QStringList trapped = flaggedKeys([](QDialog * d) {
         add(d, new QLineEdit, "first");
         add(d, new QPlainTextEdit, "trap");
         add(d, new QPushButton("Last"), "last");
     });
     expect(trapped == QStringList{"QDialog::last", "QDialog::trap"}, qPrintable("a text box that keeps Tab is flagged: " + trapped.join(", ")));
-    const QStringList unfocused = probe([](QDialog * d) {
+    const QStringList unfocused = flaggedKeys([](QDialog * d) {
         add(d, new QPushButton("Mouse"), "mouse")->setFocusPolicy(Qt::NoFocus);
     });
-    expect(unfocused == QStringList{"QDialog::mouse", "probe"}, qPrintable("a dialog with no focus is flagged: " + unfocused.join(", ")));
-    const QStringList clickables = probe([](QDialog * d) {
+    expect(unfocused == QStringList{"QDialog::mouse", "probe"} /* the no-focus line is keyed by the window */, qPrintable("a dialog with no focus is flagged: " + unfocused.join(", ")));
+    const QStringList clickables = flaggedKeys([](QDialog * d) {
         add(d, new QLineEdit, "first");
         add(d, new QLabel("<a href=\"https://www.httrack.com/\">Site</a>"), "link");
         add(d, new QLabel("Banner"), "banner")->setCursor(Qt::PointingHandCursor);
     });
     expect(clickables == QStringList{"QDialog::banner", "QDialog::link"}, qPrintable("a link or a clickable label out of Tab's reach is flagged: " + clickables.join(", ")));
-    const QStringList radios = probe([](QDialog * d) {
+    const QStringList radios = flaggedKeys([](QDialog * d) {
         add(d, new QRadioButton("One"), "one");
         add(d, new QRadioButton("Two"), "two");
         add(d, new QPushButton("Last"), "last");
     });
     expect(radios.isEmpty(), qPrintable("Tab may skip the other buttons of a radio group: " + radios.join(", ")));
+
+    const QStringList gapLeft = a11yGapFailures({"A: Tab never reaches it (x)", "A: Tab stays in it (x)", "B: x"},
+    {{"A: Tab never reaches it", "kept"}, {"C", "stale"}});
+    expect(gapLeft == QStringList({"A: Tab stays in it (x)", "B: x", "C: is in the allowlist, but passes now"}),
+           qPrintable("an allowlist entry covers only its own failure: " + gapLeft.join(", ")));
 
     QTemporaryDir dir;
     HTTraQt *app = new HTTraQt(0, Qt::Window);
@@ -271,15 +290,15 @@ int main(int argc, char *argv[])
 
             for (int n = 0; n < HTTraQt::PageCount; n++) {
                 A11yProbe::showPage(app, n);
-                found << openAndCheck(app, name + " page " + QString::number(n));
+                found << openAndCheck(app, A11yProbe::focusHome(app, n), name + " page " + QString::number(n));
             }
         } else if (QListWidget *pages = w->findChild<QListWidget *>("pageList")) {
             for (int n = 0; n < pages->count(); n++) {
                 pages->setCurrentRow(n);
-                found << openAndCheck(w, name + " page " + QString::number(n));
+                found << openAndCheck(w, w, name + " page " + QString::number(n));
             }
         } else {
-            found << openAndCheck(w, name);
+            found << openAndCheck(w, w, name);
         }
 
         if (w != app) {
@@ -287,21 +306,7 @@ int main(int argc, char *argv[])
         }
     }
 
-    QSet<QString> used;
-
-    for (const QString &f : found) {
-        const QString key = f.section(": ", 0, 0);
-
-        if (keyGaps.contains(key)) {
-            used << key;
-        } else {
-            expect(false, qPrintable(f));
-        }
-    }
-
-    for (auto it = keyGaps.cbegin(); it != keyGaps.cend(); ++it) {
-        expect(used.contains(it.key()), qPrintable(it.key() + ": is listed in keyGaps, but Tab reaches it now"));
-    }
+    a11yExpectGaps(found, keyGaps);
 
     if (exitCode() == 0) {
         std::printf("a11ykeys: all checks passed (%d gaps left)\n", int(keyGaps.size()));

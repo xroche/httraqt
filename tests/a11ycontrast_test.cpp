@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Xavier Roche
 
-// Text contrast on Fusion, light and dark (WCAG 1.4.3 and 1.4.11), and controls the app shrinks below 24 px (2.5.8).
+// Checks text and focus frame contrast on Fusion, light and dark (WCAG 1.4.3, 1.4.11), and controls shrunk below 24 px (2.5.8).
 
 #include <cmath>
 #include <cstdio>
 #include <QAbstractButton>
 #include <QAbstractItemView>
-#include <QAbstractScrollArea>
 #include <QAbstractSpinBox>
 #include <QApplication>
 #include <QCheckBox>
@@ -22,7 +21,6 @@
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QRadioButton>
-#include <QSet>
 #include <QStandardPaths>
 #include <QStyle>
 #include <QStyleFactory>
@@ -35,15 +33,19 @@
 #include "check.h"
 #include "a11ywindows.h"
 
-// Colour pairs or controls that may fail for now, and why. A key is a failure line up to its first ": ".
+// Which colour pairs or controls may fail for now, and why? A colour-pair key covers the controls that keep Qt's colours.
 static const QMap<QString, QString> lookGaps = {
-    {"dark HighlightedText on Highlight", "Qt's selection colours, which count as the user agent's as in decision D4"},
-    {"light HighlightedText on Highlight", "Qt's selection colours, which count as the user agent's as in decision D4"},
-    {"dark PlaceholderText on Base", "Qt's half-transparent placeholder, which P6 of the WCAG audit recolours"},
-    {"light PlaceholderText on Base", "Qt's half-transparent placeholder, which P6 of the WCAG audit recolours"},
+    {"dark HighlightedText on Highlight", "Qt's own selection colours, which the app does not set"},
+    {"light HighlightedText on Highlight", "Qt's own selection colours, which the app does not set"},
+    {"dark AboutDialog::label", "Qt's dark link colour, which the app does not set"},
+    {"light PlaceholderText on Base", "Qt's half-transparent placeholder, which the app does not recolour yet"},
+    {"dark focus frame on Base", "Fusion's own focus frame, which the app does not redraw yet"},
+    {"dark focus frame on Button", "Fusion's own focus frame, which the app does not redraw yet"},
+    {"dark focus frame on Window", "Fusion's own focus frame, which the app does not redraw yet"},
 };
 
 // Returns Qt's Fusion palette, copied from qt_fusionPalette() in Qt 6.8, because offscreen Qt never turns dark.
+// Only the light half can be compared with Qt here.
 static QPalette fusionPalette(bool dark)
 {
     const QColor windowText = dark ? QColor(240, 240, 240) : QColor(Qt::black);
@@ -140,7 +142,7 @@ static QStringList checkContrast(QWidget *top, const QString &scheme)
 
             pairs << qMakePair(l->foregroundRole(), around);
 
-            if (Qt::mightBeRichText(l->text())) {
+            if (l->textFormat() == Qt::RichText || (l->textFormat() == Qt::AutoText && Qt::mightBeRichText(l->text()))) {
                 QTextDocument doc;
                 doc.setHtml(l->text());
 
@@ -148,10 +150,11 @@ static QStringList checkContrast(QWidget *top, const QString &scheme)
                     for (auto it = b.begin(); !it.atEnd(); ++it) {
                         const QTextCharFormat cf = it.fragment().charFormat();
 
-                        if (cf.isAnchor()) {
-                            pairs << qMakePair(QPalette::Link, around);
-                        } else if (cf.foreground().style() != Qt::NoBrush) {
+                        // A link takes the Link colour of the palette in use when the text is set, and keeps it.
+                        if (cf.foreground().style() != Qt::NoBrush) {
                             inks << qMakePair(cf.foreground().color(), it.fragment().text());
+                        } else if (cf.isAnchor()) {
+                            pairs << qMakePair(QPalette::Link, around);
                         }
                     }
                 }
@@ -186,8 +189,13 @@ static QStringList checkContrast(QWidget *top, const QString &scheme)
         for (const auto &p : pairs) {
             const double c = contrast(pal.color(QPalette::Active, p.first), pal.color(QPalette::Active, p.second));
 
-            if (c < need) {
-                found << QString("%1 %2 on %3: %4 has %5:1, needs %6:1").arg(scheme, roleName(p.first), roleName(p.second), a11yKey(w))
+            const QPalette app = QApplication::palette();
+            const bool own = pal.color(QPalette::Active, p.first) != app.color(QPalette::Active, p.first)
+                             || pal.color(QPalette::Active, p.second) != app.color(QPalette::Active, p.second);
+            const QString pair = QString(roleName(p.first)) + " on " + roleName(p.second);
+
+            if (c < need) { // a control with its own colours gets its own key
+                found << QString("%1 %2: %3 has %4:1, needs %5:1").arg(scheme, own ? a11yKey(w) + " " + pair : pair, a11yKey(w))
                       .arg(c, 0, 'f', 2).arg(need);
             }
         }
@@ -205,13 +213,13 @@ static QStringList checkContrast(QWidget *top, const QString &scheme)
     return found;
 }
 
-// Checks the focus frame, which Fusion draws in Highlight, against what it surrounds. 3:1 as non-text (1.4.11).
+// Checks the focus frame, which Fusion draws in Highlight darkened by 25%, against what it surrounds. It needs 3:1.
 static QStringList checkFocusFrame(const QPalette &pal, const QString &scheme)
 {
     QStringList found;
 
     for (QPalette::ColorRole r : {QPalette::Window, QPalette::Base, QPalette::Button}) {
-        const double c = contrast(pal.color(QPalette::Highlight), pal.color(r));
+        const double c = contrast(pal.color(QPalette::Highlight).darker(125), pal.color(r));
 
         if (c < 3.0) {
             found << QString("%1 focus frame on %2: has %3:1, needs 3:1").arg(scheme, roleName(r)).arg(c, 0, 'f', 2);
@@ -221,8 +229,8 @@ static QStringList checkFocusFrame(const QPalette &pal, const QString &scheme)
     return found;
 }
 
-// Checks the shown window @p top for controls laid out smaller than 24 px and than Qt's own size for them.
-// Qt's default sizes count as the user agent's (decision D4 of the WCAG audit), so only a size the app forces fails.
+// Checks the shown window @p top for controls laid out below both 24 px and Qt's size hint.
+// Qt's default sizes are exempt, as WCAG exempts the user agent's, so only a size the app forces fails.
 static QStringList checkSizes(QWidget *top)
 {
     QStringList found;
@@ -245,19 +253,6 @@ static QStringList checkSizes(QWidget *top)
     }
 
     return found;
-}
-
-// Returns the keys of @p lines, sorted.
-static QStringList keysOf(const QStringList &lines)
-{
-    QStringList keys;
-
-    for (const QString &f : lines) {
-        keys << f.section(": ", 0, 0);
-    }
-
-    keys.sort();
-    return keys;
 }
 
 int main(int argc, char *argv[])
@@ -283,7 +278,7 @@ int main(int argc, char *argv[])
     QDialog probe;
     QHBoxLayout *row = new QHBoxLayout(&probe);
     QPalette grey = probe.palette();
-    grey.setColor(QPalette::WindowText, QColor(0x88, 0x88, 0x88)); // 3.1:1 on Fusion's light window
+    grey.setColor(QPalette::WindowText, QColor(0x88, 0x88, 0x88)); // 3.1:1 on Fusion's light window, so it fails
     QLabel *faint = new QLabel("Faint");
     faint->setObjectName("faint");
     faint->setPalette(grey);
@@ -295,62 +290,94 @@ int main(int argc, char *argv[])
     big->setFont(bigFont);
     QLabel *inked = new QLabel("<span style=\"color:#aaaaaa\">Pale</span>");
     inked->setObjectName("inked");
+    QLabel *medium = new QLabel("Medium"); // 14 pt is large only in bold
+    medium->setObjectName("medium");
+    medium->setPalette(grey);
+    QFont mediumFont = medium->font();
+    mediumFont.setPointSize(14);
+    medium->setFont(mediumFont);
+    QLabel *bold = new QLabel("Bold"); // passes
+    bold->setObjectName("bold");
+    bold->setPalette(grey);
+    mediumFont.setBold(true);
+    bold->setFont(mediumFont);
+    QWidget *panel = new QWidget; // a Base background: 4.6:1 there, 4.1:1 on the window
+    panel->setAutoFillBackground(true);
+    panel->setBackgroundRole(QPalette::Base);
+    QLabel *onBase = new QLabel("On base", panel);
+    onBase->setObjectName("onBase");
+    QPalette mid = onBase->palette();
+    mid.setColor(QPalette::WindowText, QColor(0x75, 0x75, 0x75));
+    onBase->setPalette(mid);
+    QPushButton *dim = new QPushButton("Dim");
+    dim->setObjectName("dim");
+    QPalette dimText = dim->palette();
+    dimText.setColor(QPalette::ButtonText, QColor(0xaa, 0xaa, 0xaa));
+    dim->setPalette(dimText);
+    QLineEdit *field = new QLineEdit("Field");
+    field->setObjectName("field");
+    QPalette fieldText = field->palette();
+    fieldText.setColor(QPalette::Text, QColor(0xaa, 0xaa, 0xaa));
+    field->setPalette(fieldText);
     QPushButton *tiny = new QPushButton("Tiny");
     tiny->setObjectName("tiny");
     tiny->setFixedSize(40, 16);
+    QPushButton *narrow = new QPushButton("Narrow");
+    narrow->setObjectName("narrow");
+    narrow->setFixedSize(16, 30);
     row->addWidget(faint);
     row->addWidget(big);
     row->addWidget(inked);
+    row->addWidget(medium);
+    row->addWidget(bold);
+    row->addWidget(panel);
+    row->addWidget(dim);
+    row->addWidget(field);
     row->addWidget(tiny);
+    row->addWidget(narrow);
     probe.show();
-    const QStringList probeKeys = keysOf(checkContrast(&probe, "light") + checkSizes(&probe));
-    const QStringList wantKeys = {"QDialog::tiny", "light QDialog::inked", "light WindowText on Window"};
+    const QStringList probeKeys = a11yKeysOf(checkContrast(&probe, "light") + checkSizes(&probe));
+    const QStringList wantKeys = {"QDialog::narrow", "QDialog::tiny", "light HighlightedText on Highlight",
+                                  "light QDialog::dim ButtonText on Button", "light QDialog::faint WindowText on Window",
+                                  "light QDialog::field Text on Base", "light QDialog::inked",
+                                  "light QDialog::medium WindowText on Window"};
     expect(probeKeys == wantKeys, qPrintable("the probe flags its bad controls: " + probeKeys.join(", ")));
-    QPalette dim = fusionPalette(false);
-    dim.setColor(QPalette::Highlight, QColor(0xc0, 0xd8, 0xe8));
-    expect(checkFocusFrame(dim, "light").size() == 3, "a pale focus frame is flagged");
+    QPalette pale = fusionPalette(false);
+    pale.setColor(QPalette::Highlight, QColor(192, 192, 192)); // 2.8:1 once darkened, just below 3:1
+    expect(checkFocusFrame(pale, "light").size() == 3, "a pale focus frame is flagged");
     probe.hide();
 
     QTemporaryDir dir;
-    HTTraQt *app = new HTTraQt(0, Qt::Window);
-    app->initOptions();
-    const QList<QWidget *> windows = a11yWindows(app, dir.path());
     QStringList found;
 
     for (bool dark : {false, true}) {
         const QString scheme = dark ? "dark" : "light";
-        QApplication::setPalette(fusionPalette(dark));
-        found << checkFocusFrame(fusionPalette(dark), scheme);
+        const QPalette pal = fusionPalette(dark);
+        QApplication::setPalette(pal);
+        // Each scheme builds its own windows, because rich text keeps the link colour it was set with.
+        HTTraQt *app = new HTTraQt(0, Qt::Window);
+        app->initOptions();
+        const QList<QWidget *> windows = a11yWindows(app, dir.path());
+        QApplication::processEvents(); // a palette reaches widgets through the event loop
+        expect(app->palette().color(QPalette::Window) == pal.color(QPalette::Window)
+               && windows.last()->palette().color(QPalette::Text) == pal.color(QPalette::Text),
+               qPrintable("the windows use the " + scheme + " palette"));
+        found << checkFocusFrame(pal, scheme);
 
         for (QWidget *w : windows) {
             found << checkContrast(w, scheme);
+
+            if (!dark) {
+                w->show();
+                found << checkSizes(w);
+                w->hide();
+            }
         }
+
+        delete app;
     }
 
-    for (QWidget *w : windows) {
-        w->show();
-        found << checkSizes(w);
-
-        if (w != app) {
-            w->hide();
-        }
-    }
-
-    QSet<QString> used;
-
-    for (const QString &f : found) {
-        const QString key = f.section(": ", 0, 0);
-
-        if (lookGaps.contains(key)) {
-            used << key;
-        } else {
-            expect(false, qPrintable(f));
-        }
-    }
-
-    for (auto it = lookGaps.cbegin(); it != lookGaps.cend(); ++it) {
-        expect(used.contains(it.key()), qPrintable(it.key() + ": is listed in lookGaps, but passes now"));
-    }
+    a11yExpectGaps(found, lookGaps);
 
     if (exitCode() == 0) {
         std::printf("a11ycontrast: all checks passed (%d gaps left)\n", int(lookGaps.size()));

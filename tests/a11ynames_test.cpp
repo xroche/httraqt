@@ -17,12 +17,12 @@
 #include <QGroupBox>
 #include <QHBoxLayout>
 #include <QHeaderView>
-#include <QKeySequence>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMap>
 #include <QPlainTextEdit>
 #include <QPushButton>
+#include <QSpinBox>
 #include <QScrollBar>
 #include <QSet>
 #include <QStackedWidget>
@@ -31,6 +31,7 @@
 #include <QTemporaryDir>
 #include <QTextEdit>
 #include "a11ywindows.h"
+#include "altletter.h"
 
 // Controls that need a new translated string to get a name.
 static const QSet<QString> nameGaps = {
@@ -113,14 +114,16 @@ static bool namedByGroup(const QWidget *w, const QString &name)
 // Checks every input control of window @p top, adds the keys it finds to @p seen, and returns one line per failure.
 static QStringList checkWindow(QWidget *top, QSet<QString> &seen)
 {
-    QStringList failures;
+    QStringList found;
     QMap<QWidget *, QMap<QString, QString>> names; // owner -> name -> first key
 
     for (const QLabel *l : top->findChildren<QLabel *>()) {
+        int letters = 0;
+
         if (l->buddy() != nullptr && l->buddy()->parentWidget() != l->parentWidget()) {
-            failures << l->objectName() + ": its buddy has another parent, so Qt cannot take the name from it";
-        } else if (l->buddy() == nullptr && !QKeySequence::mnemonic(l->text()).isEmpty() && shownIn(l, a11yOwner(l))) {
-            failures << l->objectName() + ": its Alt key goes nowhere, so give it a buddy";
+            found << l->objectName() + ": its buddy has another parent, so Qt cannot take the name from it";
+        } else if (l->buddy() == nullptr && letterAt(l->text(), letters) >= 0 && shownIn(l, a11yOwner(l))) {
+            found << l->objectName() + ": its Alt key goes nowhere, so give it a buddy";
         }
     }
 
@@ -137,26 +140,26 @@ static QStringList checkWindow(QWidget *top, QSet<QString> &seen)
 
         if (name.isEmpty()) {
             if (!nameGaps.contains(key)) {
-                failures << key + ": no accessible name, so give its label a buddy or set one from a translated string";
+                found << key + ": no accessible name, so give its label a buddy or set one from a translated string";
             }
 
             continue;
         }
 
         if (std::none_of(name.begin(), name.end(), [](QChar c) { return c.isLetter(); })) {
-            failures << key + ": its name \"" + name + "\" has no word in it, so set one from a translated string";
+            found << key + ": its name \"" + name + "\" has no word in it, so set one from a translated string";
         } else if (nameGaps.contains(key)) {
-            failures << key + ": has a name now, so remove it from nameGaps";
+            found << key + ": has a name now, so remove it from nameGaps";
         } else if (namedByGroup(w, name)) {
-            failures << key + ": its name \"" + name + "\" is its group box title, so give its label a buddy";
+            found << key + ": its name \"" + name + "\" is its group box title, so give its label a buddy";
         } else if (names[owner].contains(name)) {
-            failures << key + ": has the same name as " + names[owner][name] + ": \"" + name + "\"";
+            found << key + ": has the same name as " + names[owner][name] + ": \"" + name + "\"";
         } else {
             names[owner][name] = key;
         }
     }
 
-    return failures;
+    return found;
 }
 
 int main(int argc, char *argv[])
@@ -182,6 +185,13 @@ int main(int argc, char *argv[])
     blank->setObjectName("blank");
     QLabel *lost = new QLabel("&Lost:"); // flagged: no buddy for its Alt key
     lost->setObjectName("lost");
+    QSpinBox *spin = new QSpinBox; // flagged: no name
+    spin->setObjectName("spin");
+    QPlainTextEdit *notes = new QPlainTextEdit; // flagged: no name
+    notes->setObjectName("notes");
+    QLabel *hidden = new QLabel("&Hidden:"); // passes: a hidden label's Alt key is never pressed
+    hidden->setObjectName("hidden");
+    hidden->hide();
     QPushButton *dots = new QPushButton("..."); // flagged: no word in its name
     dots->setObjectName("dots");
     QWidget *box = new QWidget;
@@ -199,20 +209,17 @@ int main(int argc, char *argv[])
     row->addWidget(twin);
     row->addWidget(blank);
     row->addWidget(lost);
+    row->addWidget(spin);
+    row->addWidget(notes);
+    row->addWidget(hidden);
     row->addWidget(dots);
     row->addWidget(box);
     row->addWidget(group);
     QSet<QString> probeSeen;
     const QStringList probeFailures = checkWindow(&probe, probeSeen);
-    QStringList probeKeys;
-
-    for (const QString &f : probeFailures) {
-        probeKeys << f.section(": ", 0, 0);
-    }
-
-    probeKeys.sort();
-    const QStringList wantKeys = {"QDialog::bare", "QDialog::blank", "QDialog::dots", "QDialog::grouped", "QDialog::twin", "farLabel", "lost"};
-    const QSet<QString> wantSeen = {"QDialog::named", "QDialog::bare", "QDialog::blank", "QDialog::twin", "QDialog::dots", "QDialog::grouped"};
+    const QStringList probeKeys = a11yKeysOf(probeFailures);
+    const QStringList wantKeys = {"QDialog::bare", "QDialog::blank", "QDialog::dots", "QDialog::grouped", "QDialog::notes", "QDialog::spin", "QDialog::twin", "farLabel", "lost"};
+    const QSet<QString> wantSeen = {"QDialog::named", "QDialog::bare", "QDialog::blank", "QDialog::spin", "QDialog::notes", "QDialog::twin", "QDialog::dots", "QDialog::grouped"};
 
     if (probeKeys != wantKeys || probeSeen != wantSeen) {
         std::printf("FAIL: self-test: the checker flagged the wrong controls\n");
@@ -226,25 +233,25 @@ int main(int argc, char *argv[])
 
     const QList<QWidget *> windows = a11yWindows(app, dir.path());
     QSet<QString> seen;
-    QStringList failures;
+    QStringList found;
 
     for (QWidget *w : windows) {
-        failures << checkWindow(w, seen);
+        found << checkWindow(w, seen);
     }
 
     for (const QString &key : nameGaps) {
         if (!seen.contains(key)) {
-            failures << key + ": is listed in nameGaps, but no visible control has this key";
+            found << key + ": is listed in nameGaps, but no visible control has this key";
         }
     }
 
-    for (const QString &f : failures) {
+    for (const QString &f : found) {
         std::printf("FAIL: %s\n", qPrintable(f));
     }
 
-    if (failures.isEmpty()) {
+    if (found.isEmpty()) {
         std::printf("a11ynames: all checks passed (%d gaps left)\n", int(nameGaps.size()));
     }
 
-    return failures.isEmpty() ? 0 : 1;
+    return found.isEmpty() ? 0 : 1;
 }
