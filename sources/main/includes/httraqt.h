@@ -136,7 +136,7 @@ class QTextEdit;
 class LogDialog;
 
 
-typedef struct {
+struct t_StatsBuffer {
     QString name;
     QString file;
     QString strStatus;
@@ -148,7 +148,7 @@ typedef struct {
     qint64 sizeTotal = 0; // -1: busy bar (receiving, length unknown); 0: nothing to show
     int offset = 0;
     QString details; // the text of the transfer details window
-} t_StatsBuffer;
+};
 
 
 struct ProjectRef;
