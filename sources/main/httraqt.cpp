@@ -397,8 +397,8 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
 
     createActions();
 
-    // WinHTTrack greys the Mirror and Log titles while none of their items can be used.
-    for (QMenu *menu : {menuMirror, menuLog}) {
+    // WinHTTrack greys the Mirror and Log titles while none of their items can be used, and Window has none without a tray.
+    for (QMenu *menu : {menuMirror, menuLog, menuWindow}) {
         for (QAction *act : menu->actions()) {
             connect(act, &QAction::changed, menu, [menu] {
                 enableByItems(menu);
@@ -1024,15 +1024,19 @@ void HTTraQt::activatePage(int pageNum)
 
     currentTab = pageNum;
 
-    // WinHTTrack greys Preferences only during and after a mirror.
     const bool running = pageNum == 4;
     viewLogAct->setEnabled(running);
     viewErrLogAct->setEnabled(running);
     pauseOptAct->setEnabled(running);
     viewTransferAct->setEnabled(running);
     modifyOptAct->setEnabled(running);
-    menuPreferences->setEnabled(pageNum < 4);
-    macPrefsAct->setEnabled(pageNum < 4);
+
+    // WinHTTrack greys Preferences during and after a mirror, but the end notice is read at the end, so it stays usable.
+    for (QAction *act : menuPreferences->actions()) {
+        act->setEnabled(pageNum < 4 || act == endNoticeAct);
+    }
+
+    macPrefsAct->setEnabled(pageNum < 4); // in no menu outside macOS
 
     if (running) {
         for (int i = 1; i < NStatsBuffer; i++) {

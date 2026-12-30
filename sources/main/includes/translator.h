@@ -35,6 +35,10 @@ class cTranslator
         static const QString translate(int id);
         /// Returns the text for @p id split into its lines, for a combo box.
         static QStringList translatedList(int id);
+        /// Returns @p text without its trailing dots or "…".
+        static QString withoutEllipsis(QString text);
+        /// Returns @p text ending with one "…", whatever dots it ended with.
+        static QString withEllipsis(const QString &text);
         static QString engText[];
     private:
         static QVector<QString> translateTable;

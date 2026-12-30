@@ -116,19 +116,6 @@ void HTTraQt::setLang(QAction* mnu)
 }
 
 
-// Returns the language dialog title, without the menu item's dots.
-static QString languageTitle()
-{
-    QString title = cTranslator::translate(_LANGPREF);
-
-    while (title.endsWith('.') || title.endsWith(QChar(0x2026))) {
-        title.chop(1);
-    }
-
-    return title.trimmed();
-}
-
-
 // Triggers the language menu's entry at @p index, unless it is already checked.
 static void pickLanguage(QActionGroup *group, int index)
 {
@@ -157,7 +144,7 @@ void HTTraQt::chooseLanguage()
     }
 
     QInputDialog dialog(this);
-    dialog.setWindowTitle(languageTitle());
+    dialog.setWindowTitle(cTranslator::withoutEllipsis(translate(_LANGPREF)));
     dialog.setLabelText(translate(_LANGUAGE));
     dialog.setComboBoxItems(names);
     dialog.setComboBoxEditable(false);
@@ -185,7 +172,7 @@ void HTTraQt::offerLanguage()
 
     QDialog dialog(this);
     dialog.setObjectName("firstRunLanguage");
-    dialog.setWindowTitle(languageTitle());
+    dialog.setWindowTitle(cTranslator::withoutEllipsis(translate(_LANGPREF)));
 
     QComboBox *box = new QComboBox(&dialog);
 
@@ -264,7 +251,11 @@ void HTTraQt::translateActions(QAction* act, int id)
         return;
     }
 
-    act->setText(str.section('\t', 0, 0));
+    const QString text = str.section('\t', 0, 0);
+
+    // An item shows "…" when its English text has dots, so a translation that drops them changes nothing.
+    act->setText(cTranslator::engText[id].section('\t', 0, 0).endsWith("...") ? cTranslator::withEllipsis(text)
+                 : cTranslator::withoutEllipsis(text));
 }
 
 
@@ -330,7 +321,7 @@ void HTTraQt::translateActions()
     translateActions(delProjAct, _DELPROJ);
     recentMenu->setTitle(translate(_RECENTPROJ));
     translateActions(browseAct, _P23);
-    browsProjAct->setStatusTip ( translate ( _BROWSEEXISTS ) );
+    browsProjAct->setStatusTip(cTranslator::withoutEllipsis(translate(_BROWSEEXISTS)));
 
     translateActions(exitAct, _EXIT);
 
@@ -345,8 +336,8 @@ void HTTraQt::translateActions()
     translateActions(loadOptAct,  _LOADOPT);
 
     translateActions(saveOptAsAct, _SAVEOPTAS);
-    langMenu->setTitle(translate(_LANGPREF));
-    macPrefsAct->setText(translate(_LANGPREF));
+    langMenu->setTitle(cTranslator::withoutEllipsis(translate(_LANGPREF)));
+    translateActions(macPrefsAct, _LANGPREF);
 
     menuMirror->setTitle(translate(_MIRROR));
     translateActions(modifyOptAct, _MODIFYOPT);
@@ -373,6 +364,15 @@ void HTTraQt::translateActions()
     translateActions(aboutAct, _ABOUTPROG);
     translateActions(aboutQtAct, _ABOUTQT);
 
+    // Only an item that asks for more before it acts ends with "…".
+    for (QAction *a : {browseAct, checkAct, stepByStepAct, contentAct, aboutAct, trayAboutAct}) {
+        a->setText(cTranslator::withoutEllipsis(a->text()));
+    }
+
+    for (QAction *a : {loadDefOptAct, saveOptAct, resetOptToDefAct}) {
+        a->setText(cTranslator::withEllipsis(a->text()));
+    }
+
     // WinHTTrack's letters, which other languages replace with free ones.
     addMnemonics(menuBar()->actions(), {{menuFile->menuAction(), 'F'}, {menuPreferences->menuAction(), 'P'},
         {menuMirror->menuAction(), 'M'}, {menuLog->menuAction(), 'L'}, {menuWindow->menuAction(), 'W'}, {menuHelp->menuAction(), 'H'}});
@@ -385,24 +385,24 @@ void HTTraQt::translateActions()
     wizardMnemonics();
 
     // Here and not in createActions(), which runs before the catalog loads.
-    newProjAct->setStatusTip(translate(_OPENGUI));
-    browseAct->setStatusTip(translate(_BROWSEEXISTS));
-    loadDefOptAct->setStatusTip(translate(_LOADDEF));
-    saveOptAct->setStatusTip(translate(_SAVEDEF));
-    resetOptToDefAct->setStatusTip(translate(_RESETTODEF));
-    loadOptAct->setStatusTip(translate(_LOADOPT));
-    exitAct->setStatusTip(translate(_EXIT));
-    saveOptAsAct->setStatusTip(translate(_SAVEOPTAS));
-    langPrefAct->setStatusTip(translate(_LANGPREF));
-    modifyOptAct->setStatusTip(translate(_MODIFYOPT));
-    pauseOptAct->setStatusTip(translate(_PAUSETRANSF));
-    viewLogAct->setStatusTip(translate(_VIEW_LOG));
-    viewErrLogAct->setStatusTip(translate(_VIEWERRLOG));
-    viewTransferAct->setStatusTip(translate(_VIEWFILETRANSFERS));
-    hideAct->setStatusTip(translate(_HIDE));
-    checkAct->setStatusTip(translate(_CHECK_UPDATES));
-    contentAct->setStatusTip(translate(_CONTENTS));
-    stepByStepAct->setStatusTip(translate(_STEPBYSTEP));
-    aboutAct->setStatusTip(translate(_ABOUTPROG));
-    aboutQtAct->setStatusTip(translate(_ABOUTQT));
+    newProjAct->setStatusTip(cTranslator::withoutEllipsis(translate(_OPENGUI)));
+    browseAct->setStatusTip(cTranslator::withoutEllipsis(translate(_BROWSEEXISTS)));
+    loadDefOptAct->setStatusTip(cTranslator::withoutEllipsis(translate(_LOADDEF)));
+    saveOptAct->setStatusTip(cTranslator::withoutEllipsis(translate(_SAVEDEF)));
+    resetOptToDefAct->setStatusTip(cTranslator::withoutEllipsis(translate(_RESETTODEF)));
+    loadOptAct->setStatusTip(cTranslator::withoutEllipsis(translate(_LOADOPT)));
+    exitAct->setStatusTip(cTranslator::withoutEllipsis(translate(_EXIT)));
+    saveOptAsAct->setStatusTip(cTranslator::withoutEllipsis(translate(_SAVEOPTAS)));
+    langPrefAct->setStatusTip(cTranslator::withoutEllipsis(translate(_LANGPREF)));
+    modifyOptAct->setStatusTip(cTranslator::withoutEllipsis(translate(_MODIFYOPT)));
+    pauseOptAct->setStatusTip(cTranslator::withoutEllipsis(translate(_PAUSETRANSF)));
+    viewLogAct->setStatusTip(cTranslator::withoutEllipsis(translate(_VIEW_LOG)));
+    viewErrLogAct->setStatusTip(cTranslator::withoutEllipsis(translate(_VIEWERRLOG)));
+    viewTransferAct->setStatusTip(cTranslator::withoutEllipsis(translate(_VIEWFILETRANSFERS)));
+    hideAct->setStatusTip(cTranslator::withoutEllipsis(translate(_HIDE)));
+    checkAct->setStatusTip(cTranslator::withoutEllipsis(translate(_CHECK_UPDATES)));
+    contentAct->setStatusTip(cTranslator::withoutEllipsis(translate(_CONTENTS)));
+    stepByStepAct->setStatusTip(cTranslator::withoutEllipsis(translate(_STEPBYSTEP)));
+    aboutAct->setStatusTip(cTranslator::withoutEllipsis(translate(_ABOUTPROG)));
+    aboutQtAct->setStatusTip(cTranslator::withoutEllipsis(translate(_ABOUTQT)));
 }

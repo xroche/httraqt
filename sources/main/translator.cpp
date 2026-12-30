@@ -91,6 +91,22 @@ QStringList cTranslator::translatedList(int id)
 }
 
 
+QString cTranslator::withoutEllipsis(QString text)
+{
+    while (text.endsWith('.') || text.endsWith(QChar(0x2026))) {
+        text.chop(1);
+    }
+
+    return text.trimmed();
+}
+
+
+QString cTranslator::withEllipsis(const QString &text)
+{
+    return withoutEllipsis(text) + QChar(0x2026);
+}
+
+
 const QString cTranslator::translate( int id )
 {
     QString m;
