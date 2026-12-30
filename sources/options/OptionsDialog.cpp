@@ -312,11 +312,12 @@ void OptionsDialog::fitPages()
         int tallest = 0;
 
         for (QWidget *page : pages) {
-            // A hidden page keeps the sizes it had before the font changed, so measure it shown.
-            const bool hidden = page->isHidden();
-            page->show();
+            // A hidden page's layout keeps the sizes it had before the font changed.
+            if (page->layout() != nullptr) {
+                page->layout()->activate();
+            }
+
             tallest = qMax(tallest, page->hasHeightForWidth() ? page->heightForWidth(width) : page->minimumSizeHint().height());
-            page->setHidden(hidden);
         }
 
         widgetOptions->setMinimumHeight(tallest + m.top() + m.bottom());
