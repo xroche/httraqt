@@ -1137,8 +1137,9 @@ jobs:
   # Debian ships a libhttrack too old for us, so the job packages httrack master first.
   deb:
     name: deb package (lintian)
-    runs-on: ubuntu-24.04
-    container: debian:sid
+    # The sid slot runs sid itself and has no container engine.
+    runs-on: ${{ vars.SELFHOSTED_SID_ON == '1' && github.actor == 'xroche' && github.triggering_actor == 'xroche' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == 'xroche/httraqt' && github.event.pull_request.user.login == 'xroche')) && 'selfhosted-httraqt-sid' || 'ubuntu-24.04' }}
+    container: ${{ !(vars.SELFHOSTED_SID_ON == '1' && github.actor == 'xroche' && github.triggering_actor == 'xroche' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == 'xroche/httraqt' && github.event.pull_request.user.login == 'xroche'))) && 'debian:sid' || '' }}
     timeout-minutes: 60
     # A container job runs sh by default.
     defaults:
@@ -1266,9 +1267,10 @@ jobs:
 
   rpm:
     name: rpm package (rpmlint)
-    runs-on: ubuntu-24.04
+    # The Fedora slot is built on this same image; see gh-runner/Containerfile.fedora in httrack-works.
+    runs-on: ${{ vars.SELFHOSTED_FEDORA_ON == '1' && github.actor == 'xroche' && github.triggering_actor == 'xroche' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == 'xroche/httraqt' && github.event.pull_request.user.login == 'xroche')) && 'selfhosted-httraqt-fedora' || 'ubuntu-24.04' }}
     # fedora:45
-    container: fedora@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c
+    container: ${{ !(vars.SELFHOSTED_FEDORA_ON == '1' && github.actor == 'xroche' && github.triggering_actor == 'xroche' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == 'xroche/httraqt' && github.event.pull_request.user.login == 'xroche'))) && 'fedora@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c' || '' }}
     timeout-minutes: 60
     defaults:
       run:

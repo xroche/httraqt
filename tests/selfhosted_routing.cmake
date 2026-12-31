@@ -8,6 +8,13 @@ set(routed [==[runner: &selfhosted ${{ vars.SELFHOSTED_ON == '1' && github.actor
 file(GLOB workflows "${SRC}/.github/workflows/*.yml" "${SRC}/.github/workflows/*.yaml")
 # The PR gate may follow clang-tidy there, so it needs no guard of its own.
 set(gate [==[runs-on: ${{ github.event_name == 'pull_request' && needs.clang-tidy.outputs.environment == 'self-hosted' && 'selfhosted-linux' || 'ubuntu-24.04' }}]==])
+# deb and rpm run on their distro slot, without their container, under that slot's own flag.
+set(distro
+    [==[runs-on: ${{ vars.SELFHOSTED_SID_ON == '1' && github.actor == 'xroche' && github.triggering_actor == 'xroche' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == 'xroche/httraqt' && github.event.pull_request.user.login == 'xroche')) && 'selfhosted-httraqt-sid' || 'ubuntu-24.04' }}]==]
+    [==[runs-on: ${{ vars.SELFHOSTED_FEDORA_ON == '1' && github.actor == 'xroche' && github.triggering_actor == 'xroche' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == 'xroche/httraqt' && github.event.pull_request.user.login == 'xroche')) && 'selfhosted-httraqt-fedora' || 'ubuntu-24.04' }}]==]
+    [==[container: ${{ !(vars.SELFHOSTED_SID_ON == '1' && github.actor == 'xroche' && github.triggering_actor == 'xroche' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == 'xroche/httraqt' && github.event.pull_request.user.login == 'xroche'))) && 'debian:sid' || '' }}]==]
+    [==[container: ${{ !(vars.SELFHOSTED_FEDORA_ON == '1' && github.actor == 'xroche' && github.triggering_actor == 'xroche' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == 'xroche/httraqt' && github.event.pull_request.user.login == 'xroche'))) && 'fedora@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c' || '' }}]==]
+)
 set(count 0)
 set(gates 0)
 set(aliases 0)
@@ -20,8 +27,11 @@ foreach(wf ${workflows})
     file(STRINGS "${wf}" lines REGEX "runs-on|^ *runner:")
     foreach(line IN LISTS lines)
         string(STRIP "${line}" line)
+        list(FIND distro "${line}" distro_at)
         if(line STREQUAL routed)
             math(EXPR count "${count} + 1")
+        elseif(NOT distro_at EQUAL -1)
+            # Checked once each below.
         elseif(line STREQUAL gate)
             math(EXPR gates "${gates} + 1")
         elseif(line STREQUAL "runs-on: *selfhosted")
@@ -57,5 +67,19 @@ foreach(want
     string(FIND "${build}" "\n${want}\n" at)
     if(at EQUAL -1)
         message(FATAL_ERROR "the ci gate must need every gating job and fail when one did not succeed; missing:\n${want}")
+    endif()
+endforeach()
+
+# Each line sits once in build.yml, inside its own job: deb, rpm, deb, rpm.
+set(jobs deb rpm deb rpm)
+foreach(want job IN ZIP_LISTS distro jobs)
+    string(FIND "${build}" "\n    ${want}\n" first)
+    string(FIND "${build}" "\n    ${want}\n" last REVERSE)
+    string(FIND "${build}" "\n  ${job}:\n" start)
+    string(SUBSTRING "${build}" ${start} -1 body)
+    string(REGEX MATCH "^\n  ${job}:\n(    [^\n]*\n|\n)*" body "${body}")
+    string(FIND "${body}" "\n    ${want}\n" inside)
+    if(first EQUAL -1 OR NOT first EQUAL last OR inside EQUAL -1)
+        message(FATAL_ERROR "expected this line once in build.yml, in the ${job} job:\n${want}")
     endif()
 endforeach()
