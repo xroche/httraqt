@@ -60,6 +60,7 @@
 @property(nonatomic, strong) NSAlert *alert; // JavaScript dialogs only
 @property(nonatomic, strong) NSTextField *input; // prompt() only
 @property(nonatomic, copy) void (^handler)(BOOL ok, NSString *text); // the page's completion handler
+@property(nonatomic, copy) NSArray<NSURL *> * (^files)(void); // the chooser's pick, which a test can replace
 - (void)answer:(BOOL)ok;
 @end
 
@@ -1004,7 +1005,7 @@ NSString *appKitText(NSString *key)
     return [[NSBundle bundleForClass:[NSAlert class]] localizedStringForKey:key value:key table:@"Common"];
 }
 
-/// Returns the window a sheet of V goes on, or nil when S is not open or the window is hidden. S may be nullptr.
+/// Returns V's window, or nil if it is hidden or S is not open or nullptr.
 NSWindow *dialogWindow(Session *s, WKWebView *v)
 {
     NSWindow *win = v.window;
@@ -1013,8 +1014,10 @@ NSWindow *dialogWindow(Session *s, WKWebView *v)
     return s == nullptr || s->state != State::Open || win == nil || !(win.visible || win.miniaturized) ? nil : win;
 }
 
-/// Lists D among the session's dialogs, and returns the sheet's completion, which answers yes on YES.
-void (^beginDialog(hts_browser_login_id sid, Session *s, HtsBlJsDialog *d, NSModalResponse yes))(NSModalResponse)
+using SheetDone = void (^)(NSModalResponse);
+
+/// Adds D to S's dialogs. Returns the sheet's completion, which removes D and answers ok when the sheet returns ACCEPT.
+SheetDone trackDialog(hts_browser_login_id sid, Session *s, HtsBlJsDialog *d, NSModalResponse accept)
 {
     [s->dialogs addObject:d];
     return ^(NSModalResponse r) {
@@ -1022,11 +1025,11 @@ void (^beginDialog(hts_browser_login_id sid, Session *s, HtsBlJsDialog *d, NSMod
             [t->dialogs removeObject:d];
         }
 
-        [d answer:r == yes];
+        [d answer:r == accept];
     };
 }
 
-/// Shows a KIND dialog of V as a sheet on its window. ANSWER gets no at once where dialogWindow() refuses.
+/// Shows a KIND dialog of V as a sheet on its window. ANSWER gets no at once if dialogWindow() is nil.
 void showDialog(hts_browser_login_id sid, WKWebView *v, WKFrameInfo *frame, JsKind kind, NSString *message,
                 NSString *defaultText, void (^answer)(BOOL ok, NSString *text))
 {
@@ -1072,11 +1075,12 @@ void showDialog(hts_browser_login_id sid, WKWebView *v, WKFrameInfo *frame, JsKi
     d.sheet = a.window;
     d.alert = a;
     d.handler = answer;
-    [a beginSheetModalForWindow:win completionHandler:beginDialog(sid, s, d, NSAlertFirstButtonReturn)];
+    [a beginSheetModalForWindow:win completionHandler:trackDialog(sid, s, d, NSAlertFirstButtonReturn)];
 }
 
-/// Shows the file chooser of V as a sheet on its window. ANSWER gets nil at once where dialogWindow() refuses.
-void showOpenPanel(hts_browser_login_id sid, WKWebView *v, WKOpenPanelParameters *p, void (^answer)(NSArray<NSURL *> *urls))
+/// Shows the file chooser of V as a sheet on its window. ANSWER gets nil at once if dialogWindow() is nil.
+void showOpenPanel(hts_browser_login_id sid, WKWebView *v, WKOpenPanelParameters *params,
+                   void (^answer)(NSArray<NSURL *> *urls))
 {
     Session *s = findSession(sid);
     NSWindow *win = dialogWindow(s, v);
@@ -1087,16 +1091,22 @@ void showOpenPanel(hts_browser_login_id sid, WKWebView *v, WKOpenPanelParameters
     }
 
     NSOpenPanel *panel = [NSOpenPanel openPanel];
-    panel.allowsMultipleSelection = p.allowsMultipleSelection;
-    panel.canChooseDirectories = p.allowsDirectories;
+    // A folder input picks folders only, as Qt's does. WebKit gives no public accepted types, so every file shows.
+    panel.allowsMultipleSelection = params.allowsMultipleSelection;
+    panel.canChooseDirectories = params.allowsDirectories;
+    panel.canChooseFiles = !params.allowsDirectories;
     HtsBlJsDialog *d = [HtsBlJsDialog new];
     d.view = v;
     d.parent = win;
     d.sheet = panel;
-    d.handler = ^(BOOL ok, NSString *) {
-        answer(ok ? panel.URLs : nil);
+    d.files = ^{
+        return panel.URLs;
     };
-    [panel beginSheetModalForWindow:win completionHandler:beginDialog(sid, s, d, NSModalResponseOK)];
+    __weak HtsBlJsDialog *weak = d;
+    d.handler = ^(BOOL ok, NSString *) {
+        answer(ok ? weak.files() : nil);
+    };
+    [panel beginSheetModalForWindow:win completionHandler:trackDialog(sid, s, d, NSModalResponseOK)];
 }
 
 /// Closes popup P and forgets it.
