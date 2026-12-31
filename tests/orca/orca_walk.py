@@ -285,6 +285,15 @@ def self_test():
     except RuntimeError:
         print("self-test: tab_to misses a stop reached by its last Tab")
         bad += 1
+    presses = []
+    walk.press = lambda key: presses.append(key) or []
+    try:
+        walk.tab_to("Nowhere", limit=3)
+    except RuntimeError:
+        pass
+    if len(presses) != 3:
+        print(f"self-test: tab_to pressed Tab {len(presses)} times with limit 3")
+        bad += 1
     return 1 if bad else 0
 
 
