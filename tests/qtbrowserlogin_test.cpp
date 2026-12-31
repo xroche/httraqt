@@ -1269,6 +1269,7 @@ static void testForgetInAlert(QWidget *parent, bool clear)
     const QString oldPath = oldWeb->persistentStoragePath();
     QString newName, newPath;
     bool forgot = false;
+    int32_t forgotRes = -1, openRes = -1;
     QTimer poll;
     QObject::connect(&poll, &QTimer::timeout, &poll, [&]() {
         const QList<QMessageBox *> boxes = jsDialogs(parent);
@@ -1284,12 +1285,12 @@ static void testForgetInAlert(QWidget *parent, bool clear)
             button(wa, "Clear login")->click();
         }
 
-        expect(api->forget(folder.constData(), HTS_BL_PROFILE_KEEP, 0) == HTS_BL_RESULT_OK, "forget() during an alert answers OK");
+        forgotRes = api->forget(folder.constData(), HTS_BL_PROFILE_KEEP, 0);
         forgot = true;
         expect(!oldWeb.isNull(), "control: the forgotten profile lives until the alert returns");
         hts_browser_login_request rb = request(&b, folder.constData(), "/home", HTS_BL_PROFILE_KEEP);
-        api->open(&rb, nullptr);
-        QDialog *wb = windowOf(parent);
+        const bool opened = api->open(&rb, &openRes) != 0;
+        QDialog *wb = opened ? windowOf(parent) : nullptr;
         QWebEngineView *vb = wb == nullptr ? nullptr : wb->findChild<QWebEngineView *>();
 
         if (vb != nullptr) {
@@ -1306,8 +1307,17 @@ static void testForgetInAlert(QWidget *parent, bool clear)
     expect(waitFor([&]() {
         return forgot;
     }), "control: the page shows an alert box");
-    expect(!newName.isEmpty() && newName != oldName && newPath != oldPath,
-           "a profile opened during an alert gets its own storage, not the forgotten one's");
+    // Windows locks a live profile's files, so the folder waits and the same folder is refused meanwhile.
+    const bool deferred = forgotRes == HTS_BL_RESULT_DEFERRED;
+    expect(forgotRes == HTS_BL_RESULT_OK || deferred, "forget() during an alert answers OK or DEFERRED");
+
+    if (deferred) {
+        expect(openRes == HTS_BL_RESULT_BUSY, "a profile opened during a deferred forget() is refused as BUSY");
+    } else {
+        expect(!newName.isEmpty() && newName != oldName && newPath != oldPath,
+               "a profile opened during an alert gets its own storage, not the forgotten one's");
+    }
+
     expect(waitFor([&]() {
         return oldWeb.isNull();
     }, 10000), "the forgotten profile is deleted once the alert returns");
@@ -1319,13 +1329,17 @@ static void testForgetInAlert(QWidget *parent, bool clear)
         return false;
     }, 2 * qtBrowserLoginStaleDeleteMs);
     const QStringList left = QDir(QString::fromUtf8(folder)).entryList(QStringList() << "gen-*", QDir::Dirs);
-    expect(!QDir(oldPath).exists() && left == QStringList() << QFileInfo(newPath).fileName(),
-           "the forgotten profile's folders stay deleted");
-    expect(!newPath.isEmpty() && QDir(newPath).exists(), "the new profile keeps its folder");
-    api->close(b.id, HTS_BL_CLOSE_DISCARD);
+    const QStringList kept = deferred ? QStringList() : QStringList() << QFileInfo(newPath).fileName();
+    expect(!QDir(oldPath).exists() && left == kept, "the forgotten profile's folders stay deleted");
+
+    if (!deferred) {
+        expect(!newPath.isEmpty() && QDir(newPath).exists(), "the new profile keeps its folder");
+        api->close(b.id, HTS_BL_CLOSE_DISCARD);
+    }
+
     api->close(y.id, HTS_BL_CLOSE_DISCARD);
     expect(waitFor([&]() {
-        return a.finished > 0 && b.finished > 0 && y.finished > 0;
+        return a.finished > 0 && (deferred || b.finished > 0) && y.finished > 0;
     }), "the sessions end");
     api->forget(folder.constData(), HTS_BL_PROFILE_KEEP, 5000);
 }
