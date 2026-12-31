@@ -270,7 +270,7 @@ jobs:
       - name: Check for the browser-login API
         run: |
           set -euo pipefail
-          # An engine without the browser-login API, such as the release pin, builds no WKWebView backend.
+          # An engine without the browser-login API builds no WKWebView backend.
           if [ ! -f "$INST/include/httrack/htsbrowserlogin.h" ]; then
             [ "$HTTRACK_REF" != master ] || { echo "::error::httrack master has no htsbrowserlogin.h"; exit 1; }
             exit 0
@@ -386,13 +386,14 @@ jobs:
           mkdir -p "$RUNNER_TEMP/wkpick"
           ditto "$RUNNER_TEMP/bld/HTTraQt.app" "$probe"
           cp "$RUNNER_TEMP/bld/loginbackend_test" "$probe/Contents/MacOS/"
-          QT_QPA_PLATFORM=offscreen "$probe/Contents/MacOS/loginbackend_test" --bundled
-          # Control: without its backend, the app falls back to the in-process table, so the check fails.
+          # Qt comes from the bundle, which ships only the cocoa platform plugin.
+          export DYLD_FRAMEWORK_PATH="$probe/Contents/Frameworks" DYLD_LIBRARY_PATH="$probe/Contents/Frameworks"
+          "$probe/Contents/MacOS/loginbackend_test" --bundled
+          # Control: without the dylib, the check must fail.
           rm "$probe/Contents/PlugIns/libhtsbrowserlogin-wk.dylib"
-          if QT_QPA_PLATFORM=offscreen "$probe/Contents/MacOS/loginbackend_test" --bundled; then
-            echo "::error::the check passed without the bundled backend"
-            exit 1
-          fi
+          out=$("$probe/Contents/MacOS/loginbackend_test" --bundled 2>&1) && rc=0 || rc=$?
+          echo "$out"
+          [ "$rc" = 1 ] && grep -qF "FAIL: the bundled library wins over the in-process table" <<<"$out"
 
       - name: Log in through the bundled WebEngine helper
         timeout-minutes: 5

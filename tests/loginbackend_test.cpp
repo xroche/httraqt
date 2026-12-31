@@ -1133,7 +1133,7 @@ static void checkLibrary(const QString &dir)
            "a library whose window outlives the host stays loaded, and that window ends safely");
 }
 
-/// Checks the library the app loads. BUNDLED: this test runs from inside an app that ships its backend.
+/// BUNDLED means this test runs from inside an app that ships its backend.
 static void checkSystemLibrary(bool bundled)
 {
     const QString lib = systemLoginLibrary();
@@ -1141,8 +1141,12 @@ static void checkSystemLibrary(bool bundled)
 #if defined(Q_OS_WIN)
     expect(lib == QDir::toNativeSeparators(appDir + "/WhttBrowserLogin.dll"), "Windows loads the DLL beside the program");
 #elif defined(Q_OS_MACOS)
-    expect(lib == QDir::cleanPath(appDir + "/../PlugIns/libhtsbrowserlogin-wk.dylib"),
-           "macOS loads the WKWebView backend from the app's PlugIns folder");
+    if (appDir.endsWith(".app/Contents/MacOS")) {
+        expect(lib == QDir::cleanPath(appDir + "/../PlugIns/libhtsbrowserlogin-wk.dylib"),
+               "macOS loads the WKWebView backend from the app's PlugIns folder");
+    } else {
+        expect(lib.isEmpty(), "outside an app bundle, macOS loads no login library");
+    }
 #else
     expect(lib.isEmpty(), "Linux has no system login library");
 #endif
