@@ -126,6 +126,8 @@ Files: .clang-tidy
        tests/*.h
        tests/*.mm
        tests/gen_reuse_toml_test.py
+       tests/orca/README.md
+       tests/orca/orca_walk.py
        tests/prune_locales_test.py
        tests/smoke_httrack_cli.py
        tests/smoke_mirror.py

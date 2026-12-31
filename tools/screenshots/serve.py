@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Xavier Roche
-"""Serve a small linked site slowly, so the progress page can be shot."""
+"""Serve a small linked site slowly, for the progress page: serve.py PORT [DELAY]."""
 import sys
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -45,5 +45,7 @@ class DemoHandler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     port = int(sys.argv[1])
+    if len(sys.argv) > 2:
+        DELAY = float(sys.argv[2])
     print(f"serving {N} pages on :{port}", flush=True)
     ThreadingHTTPServer(("0.0.0.0", port), DemoHandler).serve_forever()
