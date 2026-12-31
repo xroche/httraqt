@@ -724,7 +724,7 @@ IF(HTTRAQT_WK_BACKEND_BUILT)
     HTTRAQT_WK_OPTIONS(wkbrowserlogin_test)
     FILE(WRITE ${CMAKE_CURRENT_BINARY_DIR}/wkunit/wktestpin.h "#define HTS_BL_TEST_CERT_SHA256 \"\"\n")
     TARGET_INCLUDE_DIRECTORIES(wkbrowserlogin_test PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/wkunit)
-    HTTRAQT_ADD_TEST(wkbrowserlogin COMMAND $<TARGET_FILE:wkbrowserlogin_test> HOME wkbrowserlogin PROPERTIES TIMEOUT 300)
+    HTTRAQT_ADD_TEST(wkbrowserlogin COMMAND $<TARGET_FILE:wkbrowserlogin_test> HOME wkbrowserlogin PROPERTIES TIMEOUT 1800)
     SET(wk_test_targets wkbrowserlogin_test)
 
     # httrack's tests/browserlogin, for the conformance suite. Only this test copy has the test table.

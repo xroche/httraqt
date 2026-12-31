@@ -1744,6 +1744,8 @@ void testFileChooser()
         const int asked = counter.panels;
         clickWhenLoaded(s->view, input);
         HtsBlJsDialog *d = waitDialog(sid);
+        std::printf("PROBE %s asked=%d dialog=%d\n", input.UTF8String, counter.panels - asked, d != nil);
+        std::fflush(stdout);
         expect(counter.panels == asked + 1,
                ("WebKit asks once for the chooser of " + std::string(input.UTF8String) + ", asked " +
                 std::to_string(counter.panels - asked)).c_str());
@@ -2262,9 +2264,13 @@ int main(int argc, char **argv)
         @autoreleasepool {
             testJsDialogEnds(DialogIn::Popup, DialogEnd::ClosePopup);
         }
-        @autoreleasepool {
-            testFileChooser();
+        for (int i = 0; i < 20; i++) {
+            @autoreleasepool {
+                std::printf("PROBE round %d\n", i);
+                testFileChooser();
+            }
         }
+        expect(false, "the probe always fails, so ctest prints its output");
         @autoreleasepool {
             testJsDialogEnds(DialogIn::Chooser, DialogEnd::Discard);
         }
