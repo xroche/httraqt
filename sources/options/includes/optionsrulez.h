@@ -35,7 +35,7 @@ class optionsRulez : public OptionsPage, private Ui::rulezForm
         Q_OBJECT
 
     public:
-        optionsRulez(QWidget* parent = 0, Qt::WindowFlags fl = Qt::WindowType::Widget);
+        optionsRulez(QWidget* parent = nullptr, Qt::WindowFlags fl = Qt::WindowType::Widget);
 
     private:
         void initTextPoints();

@@ -533,6 +533,9 @@ void OptionsDialog::getFromGUI()
 
                 break;
             }
+
+            default:
+                break;
         }
 
         if (!info.idString.isEmpty()) { // rows with no option key
@@ -706,6 +709,9 @@ void OptionsDialog::setToGUI()
                     break;
                 }
             }
+
+            default:
+                break;
         }
     }
 

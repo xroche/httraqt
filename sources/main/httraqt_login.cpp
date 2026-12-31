@@ -350,7 +350,7 @@ void HTTraQt::nextRelogin()
         return;
     }
 
-    const ReloginRequest request = *next;
+    const ReloginRequest &request = *next;
     const QByteArray bundle = request.bundle.toUtf8();
     const int generation = reloginGeneration;
     hts_log_print(global_opt, LOG_NOTICE, "Login wall for bundle %s at %s. Asking for a new login.",

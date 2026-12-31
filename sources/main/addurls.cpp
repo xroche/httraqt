@@ -25,8 +25,8 @@ static bool queueUrls(httrackp *opt, const QStringList &urls)
     return hts_addurl(opt, list.data()) != 0;
 }
 
-void addUrlsToMirror(QObject *ctx, std::function<httrackp*()> liveOpt, const QStringList &urls,
-                     const std::function<void()> &resume, std::function<void(AddUrlsResult)> done,
+void addUrlsToMirror(QObject *ctx, const std::function<httrackp*()> &liveOpt, const QStringList &urls,
+                     const std::function<void()> &resume, const std::function<void(AddUrlsResult)> &done,
                      int tries, int intervalMs)
 {
     httrackp *const o = liveOpt();

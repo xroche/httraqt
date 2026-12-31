@@ -64,7 +64,7 @@ static QString projectFilter()
 /// Returns the project @p path names, or shows "File not found!" and returns nothing.
 static std::optional<ProjectRef> findProjectOrWarn(QWidget *parent, const QString &path)
 {
-    const std::optional<ProjectRef> project = projectFromPath(path);
+    std::optional<ProjectRef> project = projectFromPath(path);
 
     if (!project || (!QFileInfo::exists(project->whtt()) && !isProjectDir(*project))) {
         MessageBox::exec(parent, QStringLiteral(PROGRAM_NAME), cTranslator::translate(_FILENOTFOUND) + "\n" + QDir::toNativeSeparators(path), QMessageBox::Warning);

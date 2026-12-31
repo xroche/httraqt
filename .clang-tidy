@@ -1,0 +1,20 @@
+# SPDX-FileCopyrightText: 2026 Xavier Roche and HTTraQt contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Add one check at a time, once the code passes it.
+Checks: >
+  -*,
+  bugprone-*,
+  -bugprone-easily-swappable-parameters,
+  -bugprone-narrowing-conversions,
+  -bugprone-implicit-widening-of-multiplication-result,
+  -bugprone-reserved-identifier,
+  -bugprone-branch-clone,
+  performance-*,
+  -performance-enum-size,
+  -performance-inefficient-vector-operation,
+  modernize-use-override,
+  modernize-use-nullptr,
+  modernize-redundant-void-arg,
+  readability-misleading-indentation
+WarningsAsErrors: '*'
+HeaderFilterRegex: 'sources/.*'

@@ -125,7 +125,7 @@ class BrowserLoginHost : public QObject
         static void HTS_BL_CALL onFinished(void *ctx, hts_browser_login_id id, int32_t result);
 
         /// Runs F later, outside the backend's callback, then disables a Win32 parent again if a window is still on it.
-        void post(Session *s, std::function<void()> f);
+        void post(Session *s, const std::function<void()> &f);
         /// One teardown tick: closes the windows again, then forgets the pending profiles once nothing blocks.
         void tick();
         void unload();
