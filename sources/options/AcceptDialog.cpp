@@ -84,10 +84,9 @@ AcceptDialog::AcceptDialog(QWidget *parent, const QMap<QString, QString> &values
     buttons->button(QDialogButtonBox::Ok)->setText(cTranslator::translate(_OK));
     buttons->button(QDialogButtonBox::Cancel)->setObjectName("buttonCancel");
     buttons->button(QDialogButtonBox::Cancel)->setText(cTranslator::translate(_CANCEL));
-    // Help goes last on every platform, as in the wizard.
+    // A button box would put Help first on Linux and macOS.
     QPushButton *helpButton = new QPushButton(cTranslator::translate(_HELP));
     helpButton->setObjectName("buttonHelp");
-    helpButton->setAutoDefault(false);
     connect(helpButton, &QPushButton::clicked, this, [help]() {
         QDesktopServices::openUrl(help);
     });

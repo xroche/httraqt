@@ -169,7 +169,7 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WindowFlags fl)
 
     buttonOk = buttonBox->button(QDialogButtonBox::Ok);
     buttonCancel = buttonBox->button(QDialogButtonBox::Cancel);
-    // Help goes last on every platform, as in the wizard. A button box would put it first on Linux and macOS.
+    // A button box would put Help first on Linux and macOS.
     buttonHelp = new QPushButton(this);
     gridLayout->removeWidget(buttonBox);
     QHBoxLayout *buttonRow = new QHBoxLayout;
