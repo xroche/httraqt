@@ -325,7 +325,7 @@ static void mirrorFocus(HTTraQt *app)
     app->global_opt = NULL;
 }
 
-// Does the line under the page show the focused control's tooltip, as keyboard users see no tooltip?
+// Does the help line show the focused control's tooltip?
 static void helpLine(HTTraQt *app)
 {
     app->initOptions();
@@ -373,7 +373,7 @@ static void helpLine(HTTraQt *app)
 
     d.pushDefault->setFocus(Qt::TabFocusReason);
     const QString saveTip = line->text();
-    QDialog child(d.pageStack->currentWidget()); // as a file dialog or a message box opens
+    QDialog child(d.pageStack->currentWidget()); // stands for a file dialog or a message box
     QLineEdit other(&child);
     other.setToolTip("elsewhere");
     child.show();
