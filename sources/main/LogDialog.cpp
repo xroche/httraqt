@@ -5,6 +5,7 @@
 #include <QDialogButtonBox>
 #include <QFileInfo>
 #include <QHBoxLayout>
+#include <QLabel>
 #include <QLineEdit>
 #include <QPlainTextEdit>
 #include <QPushButton>
@@ -42,7 +43,8 @@ LogDialog::LogDialog(const QString &logDir, bool errorsOnly, QWidget *parent)
 {
     filter = new QComboBox(this);
     filter->addItems(cTranslator::translatedList(_LOG_FILTER_LIST));
-    filter->setAccessibleName(cTranslator::translate(_LOG_FILTER_NAME));
+    QLabel *filterLabel = new QLabel(cTranslator::translate(_LOG_FILTER_NAME), this);
+    filterLabel->setBuddy(filter); // Linux and macOS readers ignore a combo's accessible name
     findText = new QLineEdit(this);
     findText->setToolTip(cTranslator::translate(_FIND_TIP));
     findText->setAccessibleName(cTranslator::translate(_FIND_TIP));
@@ -60,6 +62,7 @@ LogDialog::LogDialog(const QString &logDir, bool errorsOnly, QWidget *parent)
     buttons->button(QDialogButtonBox::Close)->setToolTip(cTranslator::translate(_CLOSE_LOG_TIP));
 
     QHBoxLayout *top = new QHBoxLayout();
+    top->addWidget(filterLabel);
     top->addWidget(filter);
     top->addWidget(findText, 1);
     top->addWidget(findButton);

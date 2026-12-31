@@ -75,7 +75,7 @@ X(_BROWSEEXISTS, "Browse exists projects")
 X(_BROWSERID, "Browser ID")
 X(_BROWSER_HEADERS, "Send the other headers of the chosen browser")
 X(_BROWSER_HEADERS_TIP, "Also send the Accept values, header order and Sec-Fetch headers of the browser, and its client hints over HTTPS.")
-X(_BROWSER_OTHER, "Other") // saved as "Other" whatever the language
+X(_BROWSER_OTHER, "Other") // the profile saves "Other" in every language
 X(_BROWSEWEBSITE, "Browse Mirrored Website")
 X(_BROWSE_COOKIES_TIP, "Choose the cookies file")
 X(_BROWSE_START_TIP, "Browse HTML start page")

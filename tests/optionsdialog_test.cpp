@@ -2522,7 +2522,7 @@ int main(int argc, char *argv[])
         expect(f >= 0 && a.value(f + 1) == QString(126, QChar(0xe9)), "typed footer fits the engine in UTF-8", a.join('|'));
     }
 
-    // A catalog translates "Other" in the Browser name list only; "(none)" is a value sent to the engine.
+    // Only "Other" is translated, because the engine receives "(none)" as a value.
     QTemporaryDir langDir;
     QFile langFile(langDir.filePath("Test.txt"));
     expect(langFile.open(QIODevice::WriteOnly) && langFile.write("LANGUAGE_NAME\r\nTest\r\nOther\r\nAutre\r\n(none)\r\n(aucun)\r\n") > 0, "write a catalog");
@@ -2551,7 +2551,7 @@ int main(int argc, char *argv[])
     {
         OptionsDialog d(app);
         QComboBox *browsers = d.findChild<QComboBox *>("label1053_1");
-        expect(browsers->count() == 7 && browsers->currentIndex() == 6, "a saved Other picks the translated row", QString::number(browsers->count()));
+        expect(browsers->count() == 7 && browsers->currentIndex() == 6, "a saved Other adds no eighth row", QString::number(browsers->count()));
     }
     langTr.loadTranslation(QString()); // back to English
 
