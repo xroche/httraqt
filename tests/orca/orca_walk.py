@@ -221,13 +221,19 @@ class Walk:
                 return
         self.fail("Tab never came back to the first stop")
 
-    def tab_to(self, name, limit=40):
-        """Tab until the focus is on NAME, as Orca records it or says it."""
+    def tab_to(self, name, limit=40, seconds=None):
+        """Tab until the focus is on NAME, as Orca records it or says it.
+
+        With SECONDS, keep tabbing until that deadline in place of LIMIT presses.
+        """
         said = []
-        for _ in range(limit):
+        deadline = None if seconds is None else time.monotonic() + seconds
+        tabs = 0
+        while tabs < limit if deadline is None else time.monotonic() < deadline:
             if self.locus[1] == name or any(s.startswith(name + " ") for s in said):
                 return
             said = self.press("Tab")
+            tabs += 1
         raise RuntimeError(f"{self.page}: no focus stop named {name!r}")
 
 
@@ -404,7 +410,8 @@ def script(w):
     w.log("  Start: " + " | ".join(w.press("space")))
     w.cycle("progress page")
     w.page = "end of the mirror"
-    w.tab_to("View log file", limit=60)
+    # The mirror takes about 30 pages at 3 s each, and a Tab returns sooner than that.
+    w.tab_to("View log file", seconds=300)
     w.cycle("final page")
 
 
