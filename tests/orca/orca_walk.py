@@ -277,6 +277,8 @@ OPTIONS_TEST = [
         ["Project options List with 11 items", "Proxy."],
         ("Proxy", 11),
     ),
+    (("list", "Project options"), ["List with 11 items."], (None, 11)),
+    (("push button", "Proxy"), ["Project options List with 11 items"], None),
     (("list item", "Proxy"), ["Proxy."], None),
     (("list item", "a.txt"), ["Files List with 2 items", "a.txt."], None),
     (
