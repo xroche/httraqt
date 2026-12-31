@@ -40,6 +40,7 @@ struct Fake {
     QMap<hts_browser_login_id, hts_browser_login_request> open;
     QMap<hts_browser_login_id, QByteArray> profiles;
     hts_browser_login_id lastId = 0;
+    int32_t failWith = HTS_BL_RESULT_OK;
     QStringList texts;
     QStringList log;
 } fake;
@@ -52,6 +53,11 @@ int32_t HTS_BL_CALL fakeAvailable(char *version, size_t size)
 
 hts_browser_login_id HTS_BL_CALL fakeOpen(const hts_browser_login_request *r, int32_t *result)
 {
+    if (fake.failWith != HTS_BL_RESULT_OK) {
+        *result = fake.failWith;
+        return 0;
+    }
+
     fake.texts.clear();
 
     for (size_t i = 0; i < r->text_count; i++) {
@@ -161,8 +167,15 @@ int main(int argc, char **argv)
     fake.available = 0;
     app->pickLoginBackend(QString(), &fakeGet);
     expect(button->isVisibleTo(tab) && !button->isEnabled(), "without a browser runtime, the button is disabled");
-    expect(button->toolTip() == "No Microsoft Edge WebView2 runtime is installed on this computer",
-           "the button says why it is disabled");
+#ifdef Q_OS_WIN
+    const QString noRuntime = app->translate(_LOGIN_NO_WEBVIEW2);
+#else
+    const QString noRuntime = app->translate(_LOGIN_NO_ENGINE);
+#endif
+    expect(button->toolTip() == noRuntime, "the button says why it is disabled");
+    expect(HTTraQt::loginOpenError(HTS_BL_RESULT_NO_WINDOW) == app->translate(_LOGIN_NO_WINDOW)
+           && HTTraQt::loginOpenError(HTS_BL_RESULT_NO_BROWSER) == app->translate(_LOGIN_NOT_STARTED)
+           && HTTraQt::loginOpenError(HTS_BL_RESULT_BUSY).contains("(code 16)"), "each failed open has its own sentence");
 
     fake.available = 1;
     tab->updateLoginButton();
@@ -209,6 +222,13 @@ int main(int argc, char **argv)
     QCoreApplication::processEvents();
     expect(QFile::exists(project + "/old.hts"), "Clear keeps the project's bundles");
     endSession(fake.lastId, HTS_BL_RESULT_DONE_WINDOW);
+
+    fake.failWith = HTS_BL_RESULT_NO_WINDOW;
+    boxes.clear();
+    LoginHostProbe::openRelogin(app);
+    fake.failWith = HTS_BL_RESULT_OK;
+    expect(LoginHostProbe::reloginWindow(app) == 0 && boxes == QStringList(app->translate(_LOGIN_NO_WINDOW)),
+           "a window that cannot open says why");
 
     fake.log.clear();
     LoginHostProbe::openRelogin(app);

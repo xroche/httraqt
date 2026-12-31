@@ -40,7 +40,6 @@
 
 // Controls that need a new translated string to get a name.
 static const QSet<QString> nameGaps = {
-    "HTTraQt::dirView",
     "LogDialog::QComboBox#1",
 };
 

@@ -153,7 +153,7 @@ void OptionsTab::onGetClipboard()
     if (originalText.length() > 0) {
         appendUrls({originalText});
     } else {
-        MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), translate(_WRONGURLS), QMessageBox::Warning);
+        MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), translate(_CLIPBOARD_NO_URL), QMessageBox::Warning);
     }
 }
 
@@ -398,7 +398,7 @@ bool OptionsTab::testIt()
     if (found == true) {
         mainWindow->SetProfile("CurrentUrl", listOfUrls);
     } else {
-        MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), translate(_WRONGURLS), QMessageBox::Warning);
+        MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), translate(_NO_URLS), QMessageBox::Warning);
     }
 
     const QString urlFile = urlListFile();
