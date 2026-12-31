@@ -34,19 +34,22 @@ concurrency:
 
 jobs:
   build:
-    # Only xroche's own runs go to the self-hosted runners, for the events their job hook accepts.
-    # The WebEngine leg stays on GitHub because it checks the AppArmor profile of GitHub's image.
-    runs-on: ${{ matrix.login-browser == 'OFF' && vars.SELFHOSTED_ON == '1' && github.actor == 'xroche' && github.triggering_actor == 'xroche' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == 'xroche/httraqt' && github.event.pull_request.user.login == 'xroche')) && 'selfhosted-linux' || 'ubuntu-24.04' }}
+    name: build (${{ matrix.login-browser }}, ${{ matrix.login-line }})
+    runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
       matrix:
         # HTTraQt follows httrack master only.
         # login-line is what CMake must print: OFF has no WebEngine.
         include:
+          # This leg checks the AppArmor profile of GitHub's image, so it stays there.
           - login-browser: 'ON'
             login-line: 'Browser login: on'
+            runner: ubuntu-24.04
+          # Only xroche's own runs go to the self-hosted runners, for the events their job hook accepts.
           - login-browser: 'OFF'
             login-line: 'Browser login: off, HTTRAQT_LOGIN_BROWSER is OFF'
+            runner: &selfhosted ${{ vars.SELFHOSTED_ON == '1' && github.actor == 'xroche' && github.triggering_actor == 'xroche' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == 'xroche/httraqt' && github.event.pull_request.user.login == 'xroche')) && 'selfhosted-linux' || 'ubuntu-24.04' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
@@ -682,7 +685,7 @@ jobs:
   orca:
     name: screen reader (Orca)
     if: github.workflow == 'Build'
-    runs-on: ubuntu-24.04
+    runs-on: *selfhosted
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -1322,7 +1325,7 @@ jobs:
 
   clang-tidy:
     name: clang-tidy
-    runs-on: ubuntu-24.04
+    runs-on: *selfhosted
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
