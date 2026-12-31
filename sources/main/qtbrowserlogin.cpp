@@ -79,6 +79,8 @@ namespace
 /// Cookies may trail their page this long.
 const int settleMs = 300;
 const int staleDeleteMs = qtBrowserLoginStaleDeleteMs;
+/// A locked folder is retried this many times, each delay twice the last.
+const int eraseTries = 6;
 /// A pump wakes this often to check its condition.
 const int pumpSliceMs = 20;
 /// How long the quit waits after deleting the login profiles.
@@ -377,6 +379,24 @@ int chooseGen(const Profile *p, bool reuse)
     return gen;
 }
 
+#ifdef HTS_BROWSER_LOGIN_TEST
+bool (*eraseHook)(const QString &folder) = nullptr;
+#endif
+
+/// Does FOLDER no longer exist after one try to delete it? Windows refuses while Chromium holds a file.
+bool eraseFolder(const QString &folder)
+{
+#ifdef HTS_BROWSER_LOGIN_TEST
+
+    if (eraseHook != nullptr && !eraseHook(folder)) {
+        return false;
+    }
+
+#endif
+    QDir d(folder);
+    return !d.exists() || (d.removeRecursively() && !d.exists());
+}
+
 /// Deletes the old generations of FOLDER. A locked one survives until the next call.
 void deleteStaleGens(const QString &folder)
 {
@@ -384,9 +404,27 @@ void deleteStaleGens(const QString &folder)
 
     for (const int n : gensOnDisk(folder)) {
         if (n != current) {
-            QDir(genFolder(folder, n)).removeRecursively();
+            eraseFolder(genFolder(folder, n));
         }
     }
+}
+
+/// Deletes FOLDERS later, and retries the locked ones up to eraseTries runs. The retries end with the event loop.
+void eraseLater(const QStringList &folders, int run = 0)
+{
+    QTimer::singleShot(staleDeleteMs << run, bk().poster, [folders, run]() {
+        QStringList locked;
+
+        for (const QString &folder : folders) {
+            if (!eraseFolder(folder)) {
+                locked << folder;
+            }
+        }
+
+        if (!locked.isEmpty() && run + 1 < eraseTries) {
+            eraseLater(locked, run + 1);
+        }
+    });
 }
 
 /// Deleting this object disconnects the page's handlers.
@@ -419,14 +457,12 @@ void deleteDoomed()
     if (b.jsDialogs == 0 && !b.doomedGens.isEmpty()) {
         const QStringList gens = b.doomedGens;
         b.doomedGens.clear();
-        const auto erase = [gens]() {
-            for (const QString &gen : gens) {
-                QDir(gen).removeRecursively();
-            }
-        };
-        erase();
+        for (const QString &gen : gens) {
+            eraseFolder(gen);
+        }
+
         // Chromium still writes to a deleted profile's folder for a moment.
-        QTimer::singleShot(staleDeleteMs, b.poster, erase);
+        eraseLater(gens);
     }
 }
 
@@ -686,13 +722,6 @@ QList<QNetworkCookie> jarOf(Profile *p)
     }
 
     return p->jar.values();
-}
-
-/// Does FOLDER no longer exist, after one try to delete it?
-bool removeFolder(const QString &folder)
-{
-    QDir d(folder);
-    return !d.exists() || (d.removeRecursively() && !d.exists());
 }
 
 void deliverOpen(Session *s)
@@ -1000,12 +1029,15 @@ void wipe(Profile *p, hts_browser_login_id traceId)
 
     if (p->mode != HTS_BL_PROFILE_MEMORY) {
         // A new generation folder starts empty, web storage included.
+        QStringList stale;
+
+        for (const int n : gensOnDisk(p->folder)) {
+            stale << genFolder(p->folder, n);
+        }
+
         p->gen = chooseGen(p, /*reuse=*/false);
         p->earlierRun = false;
-        const QString folder = p->folder;
-        QTimer::singleShot(staleDeleteMs, bk().poster, [folder]() {
-            deleteStaleGens(folder);
-        });
+        eraseLater(stale);
     }
 
     makeWeb(p, traceId);
@@ -1700,7 +1732,7 @@ hts_browser_login_id HTS_BL_CALL blOpen(const hts_browser_login_request *request
             // A folder a forget() left behind holds a login, and FRESH starts empty.
             const bool mustGo = b.pendingDelete.contains(p->folder) || fresh;
 
-            if (mustGo && !removeFolder(p->folder)) {
+            if (mustGo && !eraseFolder(p->folder)) {
                 delete p;
                 res = HTS_BL_RESULT_BUSY;
                 return 0;
@@ -1939,9 +1971,9 @@ int32_t HTS_BL_CALL blForget(const char *profile, int32_t mode, uint32_t waitMs)
 
     if (mode != HTS_BL_PROFILE_MEMORY) {
         const QString folder = folderOf(profile);
-        bool gone = removeFolder(folder);
+        bool gone = eraseFolder(folder);
         pump(static_cast<int>(qMin<uint32_t>(waitMs, INT_MAX)), [&]() {
-            return gone || (gone = removeFolder(folder));
+            return gone || (gone = eraseFolder(folder));
         });
 
         if (gone) {
@@ -2186,5 +2218,10 @@ void qtBrowserLoginBlockByFilter(bool on)
 void qtBrowserLoginHoldSettle(bool on)
 {
     settleHeld = on;
+}
+
+void qtBrowserLoginEraseHook(bool (*hook)(const QString &folder))
+{
+    eraseHook = hook;
 }
 #endif
