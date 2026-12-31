@@ -1091,6 +1091,11 @@ static bool allGone(const QList<QPointer<QObject>> &objs)
     });
 }
 
+// PROBE #452: timestamped trace lines, read from the macOS CI log.
+static QElapsedTimer probeClock;
+#define PROBE(...) (std::fprintf(stderr, "PROBE %6lld ms: ", (long long) probeClock.elapsed()), \
+                    std::fprintf(stderr, __VA_ARGS__), std::fputc('\n', stderr), std::fflush(stderr))
+
 /// Ends every box under ROOT still open after a while, so a failing case cannot hang.
 struct BoxRescue {
     QTimer timer;
@@ -1100,6 +1105,10 @@ struct BoxRescue {
         timer.setSingleShot(true);
         QObject::connect(&timer, &QTimer::timeout, &timer, [root, what]() {
             const QList<QMessageBox *> boxes = jsDialogs(root);
+            PROBE("rescue fired, %d box(es) open", int(boxes.size()));
+            for (QMessageBox *m : boxes) {
+                PROBE("rescue sees box %p visible=%d", (void *) m, int(m->isVisible()));
+            }
             expect(boxes.isEmpty(), qPrintable("no alert box is left open" + what));
 
             for (QMessageBox *m : boxes) {
@@ -1146,6 +1155,7 @@ static void testAlertThen(QWidget *parent, const char *path, const char *what,
         // This runs inside the box's loop, so the box's page stays in its dialog until it returns.
         poll.stop();
         held = boxes.first();
+        PROBE("box shown %p visible=%d, %d box(es)", (void *) held.data(), int(held->isVisible()), int(boxes.size()));
         QList<QPointer<QWidget>> windows;
         QList<QPointer<QObject>> popups;
         QList<QPointer<QWebEnginePage>> pages;
@@ -1180,11 +1190,15 @@ static void testAlertThen(QWidget *parent, const char *path, const char *what,
         // A harvest closes the popups at once, but the login window only once it ends.
         const bool popupBox = within(held, popups);
         answer.start(50);
+        PROBE("act start");
         act(h, w);
+        PROBE("act done, finished=%d held=%p visible=%d", h.finished, (void *) held.data(),
+              int(!held.isNull() && held->isVisible()));
         int finishedAtClose = -1;
         expect(waitFor([&]() {
             if (finishedAtClose < 0 && (held.isNull() || !held->isVisible())) {
                 finishedAtClose = h.finished;
+                PROBE("box closed, finished=%d", finishedAtClose);
             }
 
             return finishedAtClose >= 0;
@@ -1212,14 +1226,17 @@ static void testAlertThen(QWidget *parent, const char *path, const char *what,
         expect(!h.info.contains("renderer-crash"), qPrintable("a dropped page's signals run no handler" + about));
         // On macOS, the waits above may eat the wake-up that ends the box's loop.
         QCoreApplication::eventDispatcher()->interrupt();
+        PROBE("poll returns to the box loop");
     });
     poll.start(50);
     expect(waitFor([&]() {
         return !dropped.isEmpty();
     }), qPrintable("control: the page shows an alert box" + about));
+    PROBE("back in the case after the box, %d dropped", int(dropped.size()));
     expect(waitFor([&]() {
         return allGone(dropped);
     }, 10000), qPrintable("the dropped objects are deleted once the alert returns" + about));
+    PROBE("dropped objects gone=%d", int(allGone(dropped)));
 
     if (h.finished == 0) {
         api->close(h.id, HTS_BL_CLOSE_DISCARD);
@@ -1228,6 +1245,7 @@ static void testAlertThen(QWidget *parent, const char *path, const char *what,
     expect(waitFor([&]() {
         return h.finished > 0 && jsDialogs(parent).isEmpty();
     }), qPrintable("the login ends" + about));
+    PROBE("login ended, finished=%d boxes=%d", h.finished, int(jsDialogs(parent).size()));
     answer.stop();
 
     if (!ends) {
@@ -3337,6 +3355,27 @@ int main(int argc, char **argv)
 
     // Each mode runs alone in its own process.
     const QByteArray mode = argc > 1 ? QByteArray(argv[1]) : QByteArray();
+
+    if (mode == "--probe-native") {
+        probeClock.start();
+        configure();
+        QTimer beat;
+        QObject::connect(&beat, &QTimer::timeout, &beat, [parent]() {
+            PROBE("heartbeat, %d box(es) open", int(jsDialogs(parent).size()));
+        });
+        beat.start(2000);
+        const QByteArray path = argc > 2 ? QByteArray(argv[2]) : QByteArray("/alert");
+        PROBE("native dialogs: %d", int(!QCoreApplication::testAttribute(Qt::AA_DontUseNativeDialogs)));
+        testAlertThen(parent, path.constData(), "a host discard during a native alert", [](Host & h, QDialog *) {
+            api->close(h.id, HTS_BL_CLOSE_DISCARD);
+        }, true);
+        PROBE("case returned");
+        beat.stop();
+        tapi->configure(nullptr);
+        delete parent;
+        std::printf("%d failure(s)\n", failures);
+        return exitCode();
+    }
 
     // The event filters, which macOS runs in every mode.
     if (mode == "--filter-block") {

@@ -307,9 +307,37 @@ jobs:
 
       - name: Run the tests
         run: |
-          ctest --test-dir "$RUNNER_TEMP/bld" --output-on-failure
-          # ctest hides the output of a passing test, so show the checks it skipped.
-          grep -h '^SKIP' "$RUNNER_TEMP/bld/Testing/Temporary/LastTest.log" | sed 's/^/::notice::/' || true
+          # PROBE #452: run the native-alert discard case 6 times per page; sample and kill a run alive at 45 s.
+          set +e -uo pipefail
+          bin="$(find "$RUNNER_TEMP/bld" -name qtbrowserlogin_test -type f -perm -u+x | head -1)"
+          echo "binary: $bin"
+          for i in $(seq 12); do
+              p=/alert
+              [ "$i" -le 6 ] || p=/alertpop
+              echo "::group::probe run $i ($p)"
+              "$bin" --probe-native "$p" >"$RUNNER_TEMP/probe-$i.txt" 2>&1 &
+              pid=$!
+              t=0
+              while kill -0 "$pid" 2>/dev/null && [ "$t" -lt 45 ]; do
+                  sleep 1
+                  t=$((t + 1))
+                  if [ "$t" = 35 ] && kill -0 "$pid" 2>/dev/null; then
+                      sample "$pid" 3 -file "$RUNNER_TEMP/sample-$i.txt" >/dev/null 2>&1
+                  fi
+              done
+              if kill -0 "$pid" 2>/dev/null; then
+                  echo "--- HANG: still running at 45 s"
+                  cat "$RUNNER_TEMP/probe-$i.txt"
+                  grep -A60 "Thread_.*DispatchQueue_1:" "$RUNNER_TEMP/sample-$i.txt" | head -90
+                  kill -KILL "$pid"
+              fi
+              rc=0
+              wait "$pid" || rc=$?
+              echo "--- exit status $rc after $t s"
+              cat "$RUNNER_TEMP/probe-$i.txt"
+              echo "::endgroup::"
+          done
+          exit 1
 
       - name: Show the crash reports
         if: failure()
