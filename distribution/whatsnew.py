@@ -11,7 +11,7 @@ WIDTH = 78
 
 
 def convert(text):
-    """Return the lines of text wrapped to WIDTH, entries with a hanging indent."""
+    """Wrap text to WIDTH, and indent the continuation lines of each entry."""
     out = []
     for line in text.splitlines():
         indent = "  " if line.startswith("+ ") else ""
@@ -29,7 +29,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("news", type=pathlib.Path)
     p.add_argument("-o", "--output", type=pathlib.Path, required=True)
-    # Notepad on Windows 7 shows a LF-only file on one line.
+    # Notepad before Windows 10 1809 shows an LF-only file as one line.
     p.add_argument("--crlf", action="store_true")
     args = p.parse_args()
     data = args.news.read_bytes()

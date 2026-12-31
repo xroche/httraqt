@@ -75,7 +75,7 @@ Root: HKA; Subkey: "Software\Classes\.whtt"; ValueType: string; ValueName: ""; V
 
 [Run]
 Filename: "{app}\httraqt.exe"; Description: "{cm:LaunchProgram,HTTraQt}"; Flags: nowait postinstall skipifsilent
-; No Description: Inno's own translated "View whatsnew.txt" label, the same as WinHTTrack's.
+; Without a Description, Inno shows its own translated "View whatsnew.txt" label.
 Filename: "{app}\whatsnew.txt"; Flags: postinstall shellexec skipifsilent unchecked nowait
 
 [Code]

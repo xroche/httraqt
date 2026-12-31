@@ -957,7 +957,7 @@ jobs:
           $p = Start-Process -FilePath $setup.FullName -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/CURRENTUSER", "/DIR=$env:RUNNER_TEMP\installed" -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "the installer exited with $($p.ExitCode)" }
           if (-not (Test-Path "$env:RUNNER_TEMP\installed\WhttBrowserLogin.dll")) { throw "the installer did not install WhttBrowserLogin.dll" }
-          if (-not (Test-Path "$env:RUNNER_TEMP\installed\whatsnew.txt")) { throw "the installer did not install whatsnew.txt" }
+          if (-not (Get-Content -Raw "$env:RUNNER_TEMP\installed\whatsnew.txt").Contains("`r`n")) { throw "the installer did not install whatsnew.txt with CRLF lines" }
 
       - name: Start the installed app with the engine and Qt hidden
         shell: pwsh
@@ -1324,6 +1324,7 @@ jobs:
           install -d -o builder "$RUNNER_TEMP/rpms"
           su builder -c 'git config --global --add safe.directory "$GITHUB_WORKSPACE" &&
             bash tools/mkrpm.sh "$RUNNER_TEMP/rpms"'
+          rpm -qlp "$RUNNER_TEMP"/rpms/httraqt-[0-9]*."$(uname -m)".rpm | grep -x /usr/share/doc/httraqt/NEWS.md
 
   clang-tidy:
     name: clang-tidy
