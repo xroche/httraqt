@@ -40,6 +40,7 @@
 #include <QStackedWidget>
 #include <QTabBar>
 #include <QDialogButtonBox>
+#include <QSignalSpy>
 #include <QTest>
 #include <QTextCursor>
 #include <QTextEdit>
@@ -51,6 +52,7 @@
 #include "tabstop.h"
 #include "usersettings.h"
 #include "OptionsDialog.h"
+#include "AcceptDialog.h"
 #include "BuildStringDialog.h"
 #include "AboutDialog.h"
 #include "InsertUrlDialog.h"
@@ -1899,7 +1901,7 @@ static void lockedLine(HTTraQt *app)
     app->global_opt = NULL;
 }
 
-// Do the dialogs use a button box, so the platform orders their buttons, with no stretched button?
+// Do the dialogs use a button box, so the platform orders all buttons but Help, with no stretched button?
 static void buttonBoxes(HTTraQt *app)
 {
     OptionsDialog options(app);
@@ -1909,7 +1911,7 @@ static void buttonBoxes(HTTraQt *app)
     const struct {
         QDialog *dialog;
         QStringList buttons;
-    } dialogs[] = {{&options, {"buttonOk", "buttonCancel", "buttonHelp", "pushDefault"}}, {&build, {"okButton", "pushButton"}},
+    } dialogs[] = {{&options, {"buttonOk", "buttonCancel", "pushDefault"}}, {&build, {"okButton", "pushButton"}},
         {&addUrl, {"label1", "label2"}}, {&about, {"pushButton"}}};
 
     for (const auto &t : dialogs) {
@@ -1928,7 +1930,7 @@ static void buttonBoxes(HTTraQt *app)
 
     QDialogButtonBox *box = options.findChild<QDialogButtonBox *>("buttonBox");
     expect(box->buttonRole(options.buttonOk) == QDialogButtonBox::AcceptRole && box->buttonRole(options.buttonCancel) == QDialogButtonBox::RejectRole
-           && box->buttonRole(options.buttonHelp) == QDialogButtonBox::HelpRole && box->buttonRole(options.pushDefault) == QDialogButtonBox::ResetRole,
+           && box->buttonRole(options.pushDefault) == QDialogButtonBox::ResetRole,
            "the options buttons have their roles");
     expect(options.buttonOk->isDefault() && !options.pushDefault->autoDefault(), "OK stays the default button");
 }
@@ -2294,20 +2296,64 @@ static void acceptHelp(HTTraQt *app)
     QDesktopServices::setUrlHandler("file", &desktop, "setSource");
     QTimer::singleShot(0, app, [] {
         if (QDialog *box = qobject_cast<QDialog *>(QApplication::activeModalWidget())) {
-            QDialogButtonBox *buttons = box->findChild<QDialogButtonBox *>();
-
-            if (buttons && buttons->button(QDialogButtonBox::Help)) {
-                buttons->button(QDialogButtonBox::Help)->click();
+            if (QPushButton *help = box->findChild<QPushButton *>("buttonHelp")) {
+                help->click();
             }
 
             box->reject();
         }
     });
     d.findChild<QPushButton *>("buttonAcceptHeaders")->click();
-    QDesktopServices::unsetUrlHandler("file");
-    app->helpDirs = savedDirs;
     expect(desktop.source().fileName() == "guide.html" && desktop.source().fragment() == "qt/opt-accept-headers",
            "Help opens the Accept headers section", desktop.source().toString());
+    d.buttonHelp->click();
+    QDesktopServices::unsetUrlHandler("file");
+    app->helpDirs = savedDirs;
+    expect(desktop.source().fileName() == "guide.html" && desktop.source().fragment() == "qt/opt-proxy",
+           "the options Help button opens the proxy section", desktop.source().toString());
+}
+
+// Is Help the last button, by place and by Tab, in every platform's button order (WCAG 3.2.6)?
+static void helpLast(HTTraQt *app)
+{
+    // Indexed by the button-layout style sheet value.
+    const struct {
+        const char *name;
+        bool okFirst;
+    } layouts[] = {{"Windows", true}, {"macOS", false}, {"KDE", true}, {"GNOME", false}};
+
+    for (int layout = 0; layout < 4; layout++) {
+        OptionsDialog options(app);
+        AcceptDialog accept(app, {}, QUrl());
+
+        for (QDialog *d : std::initializer_list<QDialog *> {&options, &accept}) {
+            const QString where = QString("%1, %2 layout").arg(d->metaObject()->className(), layouts[layout].name);
+            d->setStyleSheet(QString("QDialogButtonBox { button-layout: %1 }").arg(layout));
+            d->show();
+            QCoreApplication::processEvents();
+            QPushButton *help = d->findChild<QPushButton *>("buttonHelp");
+            QDialogButtonBox *box = d->findChild<QDialogButtonBox *>();
+            expect(help != nullptr && box != nullptr && help->parentWidget() != box, "Help is outside the button box", where);
+            QList<QAbstractButton *> buttons = box->buttons();
+            std::sort(buttons.begin(), buttons.end(), [](const QAbstractButton * a, const QAbstractButton * b) {
+                return a->mapToGlobal(QPoint()).x() < b->mapToGlobal(QPoint()).x();
+            });
+            const bool okFirst = buttons.indexOf(box->button(QDialogButtonBox::Ok)) < buttons.indexOf(box->button(QDialogButtonBox::Cancel));
+            expect(okFirst == layouts[layout].okFirst, "the box takes the platform order", where);
+            expect(buttons.last()->mapToGlobal(QPoint()).x() < help->mapToGlobal(QPoint()).x(), "Help is right of every other button", where);
+            buttons.last()->setFocus(Qt::TabFocusReason);
+            QTest::keyClick(buttons.last(), Qt::Key_Tab);
+            expect(QApplication::focusWidget() == help, "Tab goes from the last box button to Help", where);
+
+            if (d == &accept) {
+                QSignalSpy pressed(help, &QPushButton::clicked);
+                QTest::keyClick(help, Qt::Key_Return);
+                expect(pressed.count() == 1 && accept.isVisible(), "Enter on Help presses Help, not OK", where);
+            }
+
+            d->hide();
+        }
+    }
 }
 
 // Do the option labels use the engine keys WinHTTrack shows, rather than the tooltip keys?
@@ -2735,6 +2781,7 @@ int main(int argc, char *argv[])
     pageList(app);
     optionsCentred(app);
     buttonBoxes(app);
+    helpLast(app);
     lockedLine(app);
     listOutOfRange(app);
     acceptHelp(app);
