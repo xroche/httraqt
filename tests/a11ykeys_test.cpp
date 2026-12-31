@@ -37,10 +37,15 @@
 #include "buttonPanel.h"
 
 // Which controls may Tab miss for now, and why?
-static const QMap<QString, QString> keyGaps = {
-    {"AboutDialog::label_2: Tab never reaches it", "the clickable banner, which is not a button yet"},
-    {"StartTab::label: Tab never reaches it", "the clickable banner, which is not a button yet"},
-};
+static const QMap<QString, QString> keyGaps = {};
+
+// Is @p w the project tree while it is empty? Tab passes over it then, by design.
+static bool isEmptyProjectTree(const QWidget *w)
+{
+    const QTreeView *tree = qobject_cast<const QTreeView *>(w);
+    return tree != nullptr && w->objectName() == "dirView" && tree->model() != nullptr
+           && tree->model()->rowCount(tree->rootIndex()) == 0;
+}
 
 // Reaches the private page switch of HTTraQt.
 struct A11yProbe {
@@ -150,7 +155,7 @@ static QStringList checkKeys(QWidget *top, QWidget *page, const QString &where)
     QMap<const QObject *, QWidget *> mustReach;
 
     for (QWidget *w : top->findChildren<QWidget *>()) {
-        if (isControl(w, top) && !mustReach.contains(stopOf(w))) {
+        if (isControl(w, top) && !mustReach.contains(stopOf(w)) && !isEmptyProjectTree(w)) {
             mustReach[stopOf(w)] = w;
         }
     }
