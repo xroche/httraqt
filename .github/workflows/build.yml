@@ -307,30 +307,23 @@ jobs:
 
       - name: Run the tests
         run: |
-          # PROBE #452: run one alert case 4 times, then 8 times with a wake-up; sample the process at 20 s and 90 s if it still runs.
+          # PROBE #452: run one alert case 10 times, then 30 times with a wake-up; kill a run still alive at 40 s.
           set +e -uo pipefail
           bin="$(find "$RUNNER_TEMP/bld" -name qtbrowserlogin_test -type f -perm -u+x | head -1)"
           echo "binary: $bin"
-          for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
+          for i in $(seq 40); do
               m=--probe-452
-              [ "$i" -le 4 ] || m=--probe-452-wake
+              [ "$i" -le 10 ] || m=--probe-452-wake
               echo "::group::probe run $i ($m)"
               "$bin" "$m" >"$RUNNER_TEMP/probe-$i.txt" 2>&1 &
               pid=$!
               t=0
-              while kill -0 "$pid" 2>/dev/null && [ "$t" -lt 90 ]; do
+              while kill -0 "$pid" 2>/dev/null && [ "$t" -lt 40 ]; do
                   sleep 1
                   t=$((t + 1))
-                  if [ "$t" -eq 20 ] && kill -0 "$pid" 2>/dev/null; then
-                      echo "--- sample at 20 s"
-                      sample "$pid" 3 -file "$RUNNER_TEMP/sample-$i-20.txt" >/dev/null 2>&1 && cat "$RUNNER_TEMP/sample-$i-20.txt"
-                  fi
               done
               if kill -0 "$pid" 2>/dev/null; then
-                  echo "--- HANG: still running at 90 s, trace so far:"
-                  cat "$RUNNER_TEMP/probe-$i.txt"
-                  echo "--- sample"
-                  sample "$pid" 3 -file "$RUNNER_TEMP/sample-$i-90.txt" >/dev/null 2>&1 && cat "$RUNNER_TEMP/sample-$i-90.txt"
+                  echo "--- HANG: still running at 40 s"
                   kill -KILL "$pid"
               fi
               rc=0
