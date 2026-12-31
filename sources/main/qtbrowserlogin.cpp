@@ -191,6 +191,8 @@ struct Backend {
     // Qt runs these dialogs in nested loops, so deletes wait until all return.
     int jsDialogs = 0;
     QList<QPointer<QObject>> doomed;
+    // Generation folders of forgotten profiles that a dialog keeps alive, erased after them.
+    QStringList doomedGens;
 };
 
 /// Never freed, so no static destructor touches Qt after the QApplication is gone.
@@ -414,6 +416,19 @@ void deleteDoomed()
     while (b.jsDialogs == 0 && !b.doomed.isEmpty()) {
         delete b.doomed.takeFirst().data();
     }
+
+    if (b.jsDialogs == 0 && !b.doomedGens.isEmpty()) {
+        const QStringList gens = b.doomedGens;
+        b.doomedGens.clear();
+        const auto erase = [gens]() {
+            for (const QString &gen : gens) {
+                QDir(gen).removeRecursively();
+            }
+        };
+        erase();
+        // Chromium still writes to a deleted profile's folder for a moment.
+        QTimer::singleShot(staleDeleteMs, b.poster, erase);
+    }
 }
 
 /// This page counts its open dialogs.
@@ -627,6 +642,14 @@ void makeWeb(Profile *p, hts_browser_login_id traceId)
     }
 
     traceDetail(traceId, HTS_BL_EV_PROFILE_CREATED, QString::fromUtf8(p->name));
+}
+
+/// Erases P's generation folder once the dialogs return, if a dialog keeps its profile alive.
+void eraseGenAfterDialogs(const Profile *p)
+{
+    if (p->mode != HTS_BL_PROFILE_MEMORY && p->web != nullptr && bk().jsDialogs > 0) {
+        bk().doomedGens.append(genFolder(p->folder, p->gen));
+    }
 }
 
 /// Deletes the profile's browser side. Every page on it must be gone.
@@ -1882,6 +1905,7 @@ int32_t HTS_BL_CALL blForget(const char *profile, int32_t mode, uint32_t waitMs)
         });
 
         if (sessionsOn(p).isEmpty()) {
+            eraseGenAfterDialogs(p);
             dropProfile(p, noSession);
         }
     }
