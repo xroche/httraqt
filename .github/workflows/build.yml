@@ -1379,6 +1379,8 @@ jobs:
             exit 1
           fi
       # The repo's Actions allowlist refuses fsfe/reuse-action, so run the tool itself.
+      - name: TEMPORARY failure to prove the gate fails
+        run: exit 1
       - name: reuse lint
         run: pipx run --spec reuse==6.3.0 reuse lint
 
