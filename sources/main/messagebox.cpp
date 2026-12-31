@@ -116,6 +116,7 @@ int MessageBox::wordsBox(QWidget *parent, const QString &title, QStyle::Standard
     QPlainTextEdit *list = new QPlainTextEdit(words);
     list->setObjectName("wordList");
     list->setReadOnly(true);
+    list->setTextInteractionFlags(Qt::TextSelectableByMouse | Qt::TextSelectableByKeyboard); // a caret shows the focus
 
     QDialogButtonBox *buttons;
 

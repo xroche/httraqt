@@ -21,6 +21,7 @@
 #include <QUrl>
 #include <QDialog>
 #include <QDialogButtonBox>
+#include <QKeyEvent>
 #include <QPushButton>
 #include <QString>
 #include <QWidget>
@@ -44,13 +45,25 @@ AboutDialog::AboutDialog(QWidget *parent, Qt::WindowFlags fl)
 
     translateDialog();
     connect(pushButton, &QPushButton::clicked, this, &AboutDialog::reject);
-    label_2->setPixmap(this->mainWindow->mainpix);
-    label_2->setAlignment(Qt::AlignCenter);
-    this->mainWindow->linkBanner(label_2);
+    this->mainWindow->linkBanner(bannerButton);
 
     giveMnemonics({this});
     fitScrollArea(wrapInScrollArea(label));
     pushButton->setFocus();
+}
+
+
+void AboutDialog::keyPressEvent(QKeyEvent *event)
+{
+    const bool enter = event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter;
+
+    if (focusWidget() == bannerButton && enter && event->isAutoRepeat()) {
+        event->accept(); // holding Enter must not close About after opening the site
+    } else if (focusWidget() == bannerButton && HTTraQt::isPlainEnter(event)) {
+        bannerButton->click();
+    } else {
+        QDialog::keyPressEvent(event);
+    }
 }
 
 

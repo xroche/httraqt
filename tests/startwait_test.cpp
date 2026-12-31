@@ -3,8 +3,6 @@
 
 // Scheduled start countdown.
 
-#include <QLabel>
-#include <QProgressBar>
 #include <QTime>
 #include "wizardtest.h"
 #include "ConfirmTab.h"
@@ -41,8 +39,8 @@ void setup(Page page)
         confirm->labelSS->setText(QString::number(qMax(start.second(), 1))); // 00:00:00 schedules nothing
         QTableWidget *sheet = static_cast<ProgressTab *>(app->widgets[Progress])->progressSheet;
         sheet->setRowHidden(0, true); // as a previous mirror may leave it
-        static_cast<QLabel *>(sheet->cellWidget(0, DESCR_COLUMN))->setText("receive");
-        static_cast<QLabel *>(sheet->cellWidget(0, SIZE_COLUMN))->setText("1,00KiB");
+        sheet->item(0, DESCR_COLUMN)->setText("receive");
+        sheet->item(0, SIZE_COLUMN)->setText("1,00KiB");
         app->StatsBuffer[0].sizeTotal = 1024; // as a previous mirror may leave it
     }
 }
@@ -67,9 +65,10 @@ void tick(const QString &url, const QString &base)
 
         const int left = title.mid(prefix.size()).section(' ', 0, 0).toInt();
         ProgressTab *progress = static_cast<ProgressTab *>(app->widgets[Progress]);
-        QProgressBar *bar = static_cast<QProgressBar *>(progress->progressSheet->cellWidget(0, PROGRESS_COLUMN));
+        const QTableWidgetItem *bar = progress->progressSheet->item(0, PROGRESS_COLUMN);
+        const int maximum = bar->data(BarMaximumRole).toInt();
         const auto cell = [progress](int column) {
-            return static_cast<QLabel *>(progress->progressSheet->cellWidget(0, column))->text();
+            return progress->progressSheet->item(0, column)->text();
         };
 
         if (left < 3000 || left > 3601) {
@@ -86,7 +85,7 @@ void tick(const QString &url, const QString &base)
 
         if (step == Countdown) {
             firstLeft = left;
-            firstMaximum = bar->maximum();
+            firstMaximum = maximum;
             next();
             break;
         }
@@ -95,7 +94,7 @@ void tick(const QString &url, const QString &base)
             break;
         }
 
-        if (bar->maximum() != firstMaximum || bar->value() != bar->maximum() - left) {
+        if (maximum != firstMaximum || bar->data(BarValueRole).toInt() != maximum - left) {
             fail("the bar does not count down the wait");
         }
 

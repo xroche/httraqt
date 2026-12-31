@@ -1,0 +1,271 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Xavier Roche
+
+// A screen reader reads every cell of a transfer row, the Skip button names its file, the bar draws its state, and the columns fit the table.
+
+#include <cstdio>
+#include <cstring>
+#include <new>
+#include <QAccessible>
+#include <QAction>
+#include <QActionGroup>
+#include <QApplication>
+#include <QElapsedTimer>
+#include <QHeaderView>
+#include <QHelpEvent>
+#include <QImage>
+#include <QPushButton>
+#include <QStandardPaths>
+#include <QThread>
+#include <QToolTip>
+#include "httraqt.h"
+#include "ProgressTab.h"
+#include "progresstext.h"
+
+namespace
+{
+int failures = 0;
+
+void expect(bool ok, const char *what, const QString &got = QString())
+{
+    if (!ok) {
+        std::printf("FAIL: %s: \"%s\"\n", what, qPrintable(got));
+        failures++;
+    }
+}
+
+// The text a screen reader reads for the cell at @p row and @p column.
+QString spoken(QTableWidget *sheet, int row, int column)
+{
+    QAccessibleInterface *table = QAccessible::queryAccessibleInterface(sheet);
+    QAccessibleInterface *cell = table && table->tableInterface() ? table->tableInterface()->cellAt(row, column) : nullptr;
+    return cell ? cell->text(QAccessible::Name) : QString();
+}
+
+// The pixels of the cell at @p row and @p column, as drawn.
+QImage drawn(QTableWidget *sheet, int row, int column)
+{
+    QCoreApplication::processEvents();
+    return sheet->viewport()->grab(sheet->visualRect(sheet->model()->index(row, column))).toImage();
+}
+
+// The name a screen reader reads for the Skip button of @p row.
+QString skipName(QTableWidget *sheet, int row)
+{
+    QWidget *skip = sheet->cellWidget(row, CANCEL_COLUMN);
+    QAccessibleInterface *button = skip ? QAccessible::queryAccessibleInterface(skip) : nullptr;
+    return button ? button->text(QAccessible::Name) : QString();
+}
+
+// Does the Skip cell of @p row read the button's name while the button shows, and nothing otherwise, once events have run?
+bool skipCellInStep(QTableWidget *sheet, int row)
+{
+    QCoreApplication::processEvents();
+    return spoken(sheet, row, CANCEL_COLUMN) == (sheet->cellWidget(row, CANCEL_COLUMN)->isVisible() ? skipName(sheet, row) : QString());
+}
+
+// Switches @p app to @p language through its language menu.
+void switchLanguage(HTTraQt *app, const QString &language)
+{
+    for (QAction *a : app->findChildren<QAction *>()) {
+        if (a->actionGroup() != nullptr && a->data().toString() == language) {
+            a->trigger();
+        }
+    }
+}
+
+// The tooltip the table shows when the pointer rests on the cell at @p row and @p column.
+QString toolTipAt(QTableWidget *sheet, int row, int column)
+{
+    QToolTip::hideText();
+    QElapsedTimer hiding;
+    hiding.start();
+
+    while (QToolTip::isVisible() && hiding.elapsed() < 5000) { // the tooltip fades out
+        QCoreApplication::processEvents();
+        QThread::msleep(20);
+    }
+
+    const QPoint pos = sheet->visualRect(sheet->model()->index(row, column)).center();
+    QHelpEvent event(QEvent::ToolTip, pos, sheet->viewport()->mapToGlobal(pos));
+    QCoreApplication::sendEvent(sheet->viewport(), &event);
+    return QToolTip::isVisible() ? QToolTip::text() : QString();
+}
+}
+
+int main(int argc, char **argv)
+{
+    QStandardPaths::setTestModeEnabled(true); // a run outside ctest must not touch the real settings
+    QApplication qapp(argc, argv);
+    {
+        // A new row must name no transfer, whatever the memory held before.
+        alignas(t_StatsBuffer) unsigned char raw[sizeof(t_StatsBuffer)];
+        memset(raw, 0xa5, sizeof raw);
+        t_StatsBuffer *row = new (raw) t_StatsBuffer;
+        expect(row->slot == -1 && row->id == 0, "a new transfer row names no transfer", QString::asprintf("%d %u", row->slot, row->id));
+        row->~t_StatsBuffer();
+    }
+
+    HTTraQt app(0, Qt::Window);
+    ProgressTab *progress = static_cast<ProgressTab *>(app.widgets[4]);
+    QTableWidget *sheet = progress->progressSheet;
+
+    expect(sheet->horizontalHeaderItem(CANCEL_COLUMN) && sheet->horizontalHeaderItem(CANCEL_COLUMN)->text() == app.translate(_SKIP),
+           "the Skip column header", sheet->horizontalHeaderItem(CANCEL_COLUMN) ? sheet->horizontalHeaderItem(CANCEL_COLUMN)->text() : QString());
+
+    // The view shows the cell widgets of visible rows only in a shown window.
+    app.show();
+    progress->show();
+    QCoreApplication::processEvents();
+
+    app.global_opt = hts_create_opt();
+    app.termine = false;
+    app.initSInfo();
+    app.SInfo.refresh = 1;
+    app.StatsBuffer[1].strStatus = app.translate(_RECEIVE);
+    app.StatsBuffer[1].name = "example.com/page.html";
+    app.StatsBuffer[1].file = "http://example.com/dir/page.html";
+    app.StatsBuffer[1].size = 512;
+    app.StatsBuffer[1].sizeTotal = 2048;
+    progress->inProcessRefresh();
+
+    for (int column = DESCR_COLUMN; column <= CANCEL_COLUMN; column++) {
+        expect(!spoken(sheet, 1, column).isEmpty(), qPrintable(QString("screen reader text of column %1").arg(column)));
+    }
+
+    expect(spoken(sheet, 1, DESCR_COLUMN) == app.translate(_RECEIVE), "the operation cell", spoken(sheet, 1, DESCR_COLUMN));
+    expect(spoken(sheet, 1, FILENAME_COLUMN) == "example.com/page.html", "the file cell", spoken(sheet, 1, FILENAME_COLUMN));
+    expect(spoken(sheet, 1, PROGRESS_COLUMN) == "25%", "the progress cell reads the percent", spoken(sheet, 1, PROGRESS_COLUMN));
+    expect(spoken(sheet, 1, SIZE_COLUMN) == "2,00KiB", "the size cell", spoken(sheet, 1, SIZE_COLUMN));
+
+    expect(skipName(sheet, 1) == app.translate(_SKIP) + " example.com/page.html", "the Skip button names its file", skipName(sheet, 1));
+    expect(spoken(sheet, 1, CANCEL_COLUMN) == skipName(sheet, 1), "the Skip cell reads the button's name", spoken(sheet, 1, CANCEL_COLUMN));
+
+    // A row with no file yet tells its Skip button apart by the row number.
+    app.StatsBuffer[2].strStatus = app.translate(_CONNECT);
+    progress->inProcessRefresh();
+    expect(skipName(sheet, 2) == app.translate(_SKIP) + " 3", "the Skip button of a row with no file", skipName(sheet, 2));
+    expect(spoken(sheet, 2, CANCEL_COLUMN) == skipName(sheet, 2), "the Skip cell of a row with no file", spoken(sheet, 2, CANCEL_COLUMN));
+    app.StatsBuffer[2].strStatus.clear();
+
+    // More bytes than the server announced keep the bar full.
+    app.StatsBuffer[1].size = 4096;
+    progress->inProcessRefresh();
+    expect(spoken(sheet, 1, PROGRESS_COLUMN) == "100%", "a bar past its length", spoken(sheet, 1, PROGRESS_COLUMN));
+    expect(sheet->item(1, PROGRESS_COLUMN)->data(BarValueRole).toInt() == 1000, "the value of a bar past its length",
+           sheet->item(1, PROGRESS_COLUMN)->data(BarValueRole).toString());
+    app.StatsBuffer[1].size = -512;
+    progress->inProcessRefresh();
+    expect(spoken(sheet, 1, PROGRESS_COLUMN) == "0%", "a bar below zero", spoken(sheet, 1, PROGRESS_COLUMN));
+    app.StatsBuffer[1].size = 512;
+
+    // The parse row's Skip button names the page being parsed.
+    app.StatsBuffer[0].name = "a.example/next.html";
+    app.global_opt->state._hts_in_html_parsing = 1;
+    progress->inProcessRefresh();
+    expect(skipName(sheet, 0) == app.translate(_SKIP) + " a.example/next.html", "the Skip button of the parse row", skipName(sheet, 0));
+    app.global_opt->state._hts_in_html_parsing = 0;
+
+    // The Skip cell of the row waiting for the start hour follows its button.
+    app.clearStatsBuffer();
+    app.SInfo.stat_nsocket = -1;
+    app.SInfo.ft = 100;
+    app.SInfo.stat_time = 40;
+    progress->inProcessRefresh();
+    expect(!sheet->isRowHidden(0) && skipCellInStep(sheet, 0), "the Skip cell of the wait row", spoken(sheet, 0, CANCEL_COLUMN));
+    app.SInfo.stat_nsocket = 0;
+    app.StatsBuffer[1].strStatus = app.translate(_RECEIVE);
+    app.StatsBuffer[1].name = "example.com/page.html";
+    app.StatsBuffer[1].file = "http://example.com/dir/page.html";
+    app.StatsBuffer[1].size = 512;
+    app.StatsBuffer[1].sizeTotal = 2048;
+    progress->inProcessRefresh();
+    expect(skipCellInStep(sheet, 0) && skipCellInStep(sheet, 1), "the Skip cells after the wait", spoken(sheet, 0, CANCEL_COLUMN));
+
+    app.StatsBuffer[1].sizeTotal = -1;
+    progress->inProcessRefresh();
+    expect(spoken(sheet, 1, PROGRESS_COLUMN) == byteCountText(512), "a busy bar reads the bytes received", spoken(sheet, 1, PROGRESS_COLUMN));
+
+    // An elided operation shows in full as a tooltip, and one that fits shows none.
+    const QString longStatus = "ftp: " + QString("transferring a long folder name ").repeated(4);
+    app.StatsBuffer[1].strStatus = longStatus;
+    progress->inProcessRefresh();
+    expect(toolTipAt(sheet, 1, DESCR_COLUMN) == longStatus, "tooltip of an elided operation", toolTipAt(sheet, 1, DESCR_COLUMN));
+    app.StatsBuffer[1].strStatus = app.translate(_RECEIVE);
+    progress->inProcessRefresh();
+    expect(toolTipAt(sheet, 1, DESCR_COLUMN).isEmpty(), "tooltip of an operation that fits", toolTipAt(sheet, 1, DESCR_COLUMN));
+    expect(toolTipAt(sheet, 1, FILENAME_COLUMN) == "http://example.com/dir/page.html", "tooltip of the file", toolTipAt(sheet, 1, FILENAME_COLUMN));
+
+    // The file column takes the width the other columns leave.
+    int others = 0;
+
+    for (int column : {DESCR_COLUMN, PROGRESS_COLUMN, SIZE_COLUMN, CANCEL_COLUMN}) {
+        others += sheet->columnWidth(column);
+    }
+
+    expect(sheet->columnWidth(FILENAME_COLUMN) == sheet->viewport()->width() - others, "the file column takes the free width",
+           QString("%1 != %2 - %3").arg(sheet->columnWidth(FILENAME_COLUMN)).arg(sheet->viewport()->width()).arg(others));
+
+    // The bar shows its value, and greys while the mirror is paused.
+    app.StatsBuffer[1].sizeTotal = 2048;
+    app.StatsBuffer[1].size = 0;
+    progress->inProcessRefresh();
+    const QImage empty = drawn(sheet, 1, PROGRESS_COLUMN);
+    app.StatsBuffer[1].size = 2048;
+    progress->inProcessRefresh();
+    const QImage full = drawn(sheet, 1, PROGRESS_COLUMN);
+    expect(!empty.isNull() && empty != full, "the bar draws its value");
+    app.StatsBuffer[1].size = 1024;
+    progress->inProcessRefresh();
+    const QImage running = drawn(sheet, 1, PROGRESS_COLUMN);
+    hts_setpause(app.global_opt, 1);
+    progress->inProcessRefresh();
+    const QImage paused = drawn(sheet, 1, PROGRESS_COLUMN);
+    hts_setpause(app.global_opt, 0);
+    progress->inProcessRefresh();
+    expect(!running.isNull() && running != paused, "a paused bar is drawn differently");
+
+    // The columns keep their widths across refreshes.
+    QList<int> widths;
+
+    for (int column = DESCR_COLUMN; column <= CANCEL_COLUMN; column++) {
+        widths << sheet->columnWidth(column);
+    }
+
+    app.StatsBuffer[1].strStatus = longStatus;
+    app.StatsBuffer[1].sizeTotal = 1024 * 1024 * 1000;
+    progress->inProcessRefresh();
+
+    for (int column = DESCR_COLUMN; column <= CANCEL_COLUMN; column++) {
+        expect(sheet->columnWidth(column) == widths[column], qPrintable(QString("width of column %1 after a refresh").arg(column)),
+               QString("%1 != %2").arg(sheet->columnWidth(column)).arg(widths[column]));
+    }
+
+    // A long translation at a large font narrows the bar and the operation, so Skip stays on screen.
+    QFont large = QApplication::font();
+    large.setPointSize(20);
+    QApplication::setFont(large);
+    app.resize(1366, 700);
+    switchLanguage(&app, "Uzbek");
+    QCoreApplication::processEvents();
+    expect(sheet->isRowHidden(5) && spoken(sheet, 5, CANCEL_COLUMN).isEmpty(), "the Skip cell of a hidden row after a language switch",
+           spoken(sheet, 5, CANCEL_COLUMN));
+    app.resize(1073, 700); // a narrower window must refit the columns
+    QCoreApplication::processEvents();
+    const int skipRight = sheet->columnViewportPosition(CANCEL_COLUMN) + sheet->columnWidth(CANCEL_COLUMN);
+    // Where even the narrowest columns overflow (offscreen Windows has no fonts), the bar and the operation must be at their narrowest.
+    const int em = sheet->fontMetrics().averageCharWidth();
+    const bool atFloors = sheet->columnWidth(PROGRESS_COLUMN) <= 3 * em && sheet->columnWidth(DESCR_COLUMN) <= 4 * em;
+    expect(app.currentLang == "Uzbek" && (skipRight <= sheet->viewport()->width() || atFloors), "the Skip column on screen in Uzbek at 20 pt",
+           QString("%1 > %2, bar %3, operation %4, em %5 (%6)").arg(skipRight).arg(sheet->viewport()->width()).arg(sheet->columnWidth(PROGRESS_COLUMN))
+           .arg(sheet->columnWidth(DESCR_COLUMN)).arg(em).arg(app.currentLang));
+
+    hts_free_opt(app.global_opt);
+    app.global_opt = NULL;
+
+    if (failures == 0) {
+        std::printf("transfertable: all checks passed\n");
+    }
+
+    return failures != 0;
+}

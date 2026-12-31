@@ -26,6 +26,7 @@
 #include <QTest>
 #include <QTextEdit>
 #include <QTimer>
+#include <QToolButton>
 #include <QToolBar>
 #include "httraqt.h"
 #include "buttonPanel.h"
@@ -598,15 +599,12 @@ void checkWindow()
         }
     }
 
-    bool banner = false;
+    const QToolButton *bannerButton = app->widgets[Start]->findChild<QToolButton *>("bannerButton");
+    const QImage shown = bannerButton->icon().pixmap(bannerButton->iconSize(), app->devicePixelRatio()).toImage();
+    const bool bannerWhole = bannerButton->iconSize() == QSize(280, 70) && shown == app->mainpix.toImage();
 
-    for (QLabel *label : app->widgets[Start]->findChildren<QLabel *>()) {
-        const QPixmap pix = label->pixmap();
-        banner = banner || (pix.deviceIndependentSize() == QSizeF(280, 70) && pix.devicePixelRatio() == app->devicePixelRatio());
-    }
-
-    if (!banner) {
-        fail("the welcome page has no 280x70 banner at the screen's pixel ratio");
+    if (!bannerWhole || app->mainpix.deviceIndependentSize() != QSizeF(280, 70) || app->mainpix.devicePixelRatio() != app->devicePixelRatio()) {
+        fail("the welcome page has no 280x70 banner at the screen's pixel ratio, shown whole");
     }
 
     // macOS draws a push button taller than its hint as a square bevel button.

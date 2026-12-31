@@ -143,6 +143,7 @@ void checkWordsBoxes()
     }, [](QDialog * d) {
         QWidget *list = d->findChild<QWidget *>("wordList");
         expect(list != nullptr, "the words question has a word list");
+        expect(list != nullptr && keyboardSelects(qobject_cast<QPlainTextEdit *>(list)), "the keyboard moves a caret in the word list");
 
         if (list != nullptr) {
             list->setFocus();
@@ -227,6 +228,16 @@ void checkAbout()
                && about->label_3->focusPolicy() == Qt::NoFocus, "Tab reaches the About links, and skips the text without links");
         QScrollArea *scroll = d->findChild<QScrollArea *>();
         expect(scroll != nullptr && scroll->focusPolicy() == Qt::NoFocus, "Tab skips the About scroll area");
+        QStringList stops;
+
+        for (Qt::Key key : {Qt::Key_Tab, Qt::Key_Tab, Qt::Key_Backtab, Qt::Key_Backtab, Qt::Key_Backtab}) {
+            QTest::keyClick(d->focusWidget(), key);
+            stops << focusName(d) + (d->focusWidget() == about->label ? "=" + about->label->selectedText() : QString());
+        }
+
+        const QStringList expected{"bannerButton", "label=https://www.httrack.com", "bannerButton", "pushButton",
+                                   "label=https://github.com/xroche/httraqt"};
+        expect(stops == expected, qPrintable("Tab enters the About links on a link: " + stops.join(", ")));
         d->reject();
     }, "About opens");
 }
