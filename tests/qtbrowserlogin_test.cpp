@@ -1245,7 +1245,7 @@ static void testAlerts(QWidget *parent)
         api->close(h.id, HTS_BL_CLOSE_DISCARD);
     };
     // A discard leaves no box to answer, so these keep the platform's own boxes.
-    // TODO: run on macOS, https://github.com/xroche/httraqt/issues/452
+    // No Qt timer fires inside a native macOS alert, so these cannot act there.
     if (QOperatingSystemVersion::currentType() != QOperatingSystemVersion::MacOS) {
         testAlertThen(parent, "/alert", "a host discard during a native alert", discard, true);
         testAlertThen(parent, "/alertpop", "a host discard during a popup's native alert", discard, true);
