@@ -37,6 +37,44 @@ extern char **environ;
 }
 @end
 
+/// A UI delegate that counts the file choosers WebKit asks for, then passes every call on.
+@interface WkPanelCounter : NSProxy
+@property(nonatomic, strong) id<WKUIDelegate> target;
+@property int panels;
+@end
+
+@implementation WkPanelCounter
+- (instancetype)initWithTarget:(id<WKUIDelegate>)target
+{
+    _target = target;
+    return self;
+}
+
+- (void)webView:(WKWebView *)v
+    runOpenPanelWithParameters:(WKOpenPanelParameters *)params
+              initiatedByFrame:(WKFrameInfo *)frame
+             completionHandler:(void (^)(NSArray<NSURL *> *))handler
+{
+    self.panels++;
+    [self.target webView:v runOpenPanelWithParameters:params initiatedByFrame:frame completionHandler:handler];
+}
+
+- (BOOL)respondsToSelector:(SEL)sel
+{
+    return [self.target respondsToSelector:sel];
+}
+
+- (NSMethodSignature *)methodSignatureForSelector:(SEL)sel
+{
+    return [(NSObject *) self.target methodSignatureForSelector:sel];
+}
+
+- (void)forwardInvocation:(NSInvocation *)inv
+{
+    [inv invokeWithTarget:self.target];
+}
+@end
+
 namespace
 {
 
@@ -1698,10 +1736,17 @@ void testFileChooser()
                              "<input type=file id=dir webkitdirectory>"
                     baseURL:[NSURL URLWithString:@"http://wk.test/files"]];
 
+    WkPanelCounter *counter = [[WkPanelCounter alloc] initWithTarget:s->view.UIDelegate];
+    s->view.UIDelegate = (id<WKUIDelegate>) counter;
+
     for (NSString *input in @[@"one", @"many", @"dir"]) {
         const bool dir = [input isEqualToString:@"dir"];
+        const int asked = counter.panels;
         clickWhenLoaded(s->view, input);
         HtsBlJsDialog *d = waitDialog(sid);
+        expect(counter.panels == asked + 1,
+               ("WebKit asks once for the chooser of " + std::string(input.UTF8String) + ", asked " +
+                std::to_string(counter.panels - asked)).c_str());
         NSOpenPanel *panel = [d.sheet isKindOfClass:[NSOpenPanel class]] ? (NSOpenPanel *) d.sheet : nil;
         expect(panel != nil && s->window.attachedSheet == panel,
                ("the file chooser of " + std::string(input.UTF8String) + " is a sheet on the login window").c_str());
@@ -1746,6 +1791,7 @@ void testFileChooser()
     expect([got isEqualToString:@"1,wkpicked.txt,0"],
            ("the page gets the picked file, and none on Cancel, got " + std::string(got.UTF8String ?: "nil")).c_str());
     [NSFileManager.defaultManager removeItemAtURL:picked error:nil];
+    s->view.UIDelegate = counter.target;
     closeRun(r, HTS_BL_CLOSE_DISCARD);
 }
 
