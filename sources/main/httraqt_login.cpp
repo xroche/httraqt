@@ -193,11 +193,32 @@ hts_browser_login_id HTTraQt::openLoginWindow(const QUrl &start,
     const LoginOpen opened = loginHost->open(r);
 
     if (opened.id == 0) {
-        MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), opened.result == HTS_BL_RESULT_NO_RUNTIME ? translate(_LOGIN_NO_RUNTIME)
-                         : QString(translate(_LOGIN_NOT_OPENED)).replace("%s", QString::number(opened.result)), QMessageBox::Warning);
+        MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), loginOpenError(opened.result), QMessageBox::Warning);
     }
 
     return opened.id;
+}
+
+
+QString HTTraQt::loginOpenError(int32_t result)
+{
+    switch (result) {
+        case HTS_BL_RESULT_NO_RUNTIME:
+#ifdef Q_OS_WIN
+            return translate(_LOGIN_NO_WEBVIEW2);
+#else
+            return translate(_LOGIN_NO_ENGINE);
+#endif
+
+        case HTS_BL_RESULT_NO_WINDOW:
+            return translate(_LOGIN_NO_WINDOW);
+
+        case HTS_BL_RESULT_NO_BROWSER:
+            return translate(_LOGIN_NOT_STARTED);
+
+        default:
+            return QString(translate(_LOGIN_INTERNAL)).replace("%d", QString::number(result));
+    }
 }
 
 
@@ -214,7 +235,7 @@ QString HTTraQt::loginUnavailable()
     }
 
     // The host asks at each use, so a runtime installed meanwhile works without a restart, unless pick() fell back.
-    return loginHost->available() ? QString() : translate(_LOGIN_NO_RUNTIME);
+    return loginHost->available() ? QString() : loginOpenError(HTS_BL_RESULT_NO_RUNTIME);
 }
 
 

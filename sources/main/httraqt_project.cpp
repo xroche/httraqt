@@ -271,10 +271,12 @@ void HTTraQt::deleteProjectPath(const QString &path)
 
     if (!taken && MessageBox::confirm(this, QStringLiteral(PROGRAM_NAME), translate(_DELETE_FOREVER) + "\n" + shown, translate(_DELETE))) {
         QString failed = shown;
-        taken = deleteStillAllowed(*project, takes) && removeProject(*project, &failed);
+        const bool allowed = deleteStillAllowed(*project, takes);
+        taken = allowed && removeProject(*project, &failed);
 
         if (!taken) {
-            MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), error + QDir::toNativeSeparators(failed), QMessageBox::Warning);
+            const QString text = allowed ? QString(translate(_DELETE_PARTIAL)).arg(QDir::toNativeSeparators(failed)) : error + shown;
+            MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), text, QMessageBox::Warning);
         }
     }
 

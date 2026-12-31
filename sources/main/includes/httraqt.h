@@ -360,6 +360,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         /// Opens a login window on START for the open project. ONFINISHED gets its end.
         /// Returns its id, or 0 after telling the user why it did not open.
         hts_browser_login_id openLoginWindow(const QUrl &start, const std::function<void(const LoginSessionEnd &)> &onFinished);
+        /// Why did a login window not open? @p result is an HTS_BL_RESULT_* code.
+        static QString loginOpenError(int32_t result);
         /// Returns why browser login cannot be used now, or "" when it can.
         QString loginUnavailable();
         /// Does this run have a browser login backend at all?

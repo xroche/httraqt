@@ -66,7 +66,7 @@ int main(int argc, char **argv)
     // a merge that orders new ids differently in translator.h and engText still compiles
     expect(cTranslator::translate(_RULES_DROPPED).startsWith("HTTrack ignores")
            && cTranslator::translate(_START_ANYWAY) == "Start the mirror anyway?"
-           && cTranslator::translate(_NOINDEXFILE) == "No 'index.html' file in %s!", "the newest ids keep their text");
+           && cTranslator::translate(_LANGFILE_FAILED) == "The language file could not be opened, so HTTraQt uses English.", "the newest ids keep their text");
     expect(cTranslator::translatedList(LISTDEF_9) == QStringList({"normal", "extended", "debug"}), "a list text gives one item per line");
 
     QTemporaryDir dir;
