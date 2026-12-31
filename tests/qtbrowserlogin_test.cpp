@@ -969,30 +969,44 @@ static void testPopup(QWidget *parent)
     expect(parent->findChildren<QWidget *>("BrowserLoginPopup").isEmpty(), "the popup window ends with the session");
 }
 
+/// Counts the Show events of widgets named NAME. A polling loop can miss a window that shows and closes at once.
+class ShowCounter : public QObject
+{
+    public:
+        explicit ShowCounter(const char *objectName) : name(objectName)
+        {
+            qApp->installEventFilter(this);
+        }
+
+        int shown = 0;
+
+    protected:
+        bool eventFilter(QObject *o, QEvent *e) override
+        {
+            shown += e->type() == QEvent::Show && o->objectName() == name ? 1 : 0;
+            return false;
+        }
+
+    private:
+        QString name;
+};
+
 /// A sign-in popup from PATH answers its opener through window.opener, then closes itself.
 static void testPopupSignIn(QWidget *parent, const char *path)
 {
     Host h;
     h.parent = parent;
+    ShowCounter popups("BrowserLoginPopup");
     hts_browser_login_request r = request(&h, "popsign", path);
     api->open(&r, nullptr);
     QDialog *w = windowOf(parent);
-    QPointer<QWidget> popup;
-    bool seen = false;
     expect(w != nullptr && waitFor([&]() {
-        const QList<QWidget *> all = w->findChildren<QWidget *>("BrowserLoginPopup");
-
-        if (!seen && !all.isEmpty() && all.first()->isVisible()) {
-            popup = all.first();
-            seen = true;
-        }
-
         return w->findChild<QLineEdit *>()->text().endsWith("/home?signed");
     }), "the opener gets the popup's answer");
     expect(waitFor([&]() {
-        return popup.isNull() && w->findChildren<QWidget *>("BrowserLoginPopup").isEmpty();
+        return w->findChildren<QWidget *>("BrowserLoginPopup").isEmpty();
     }, 10000), "window.close() closes the popup");
-    expect(seen, qPrintable(QString("control: the sign-in page opened a popup window, from ") + path));
+    expect(popups.shown > 0, qPrintable(QString("control: the sign-in page opened a popup window, from ") + path));
     api->close(h.id, HTS_BL_CLOSE_DISCARD);
     expect(finishedWith(h, HTS_BL_RESULT_DISCARDED), "the sign-in session ends");
     api->forget("popsign", HTS_BL_PROFILE_MEMORY, 0);
