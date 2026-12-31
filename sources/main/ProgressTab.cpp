@@ -22,6 +22,7 @@
 #include <stdlib.h>
 
 #include <QApplication>
+#include <QHBoxLayout>
 #include <QHeaderView>
 #include <QHelpEvent>
 #include <QPainter>
@@ -185,13 +186,17 @@ ProgressTab::ProgressTab(QWidget *parent, Qt::WindowFlags fl)
 
         setBar(i, 0, 1000);
 
-        QPushButton *nb;
-        nb = new QPushButton();
+        // The view shows the cell widget of every visible row, so the button sits in a holder to stay hidden.
+        QWidget *holder = new QWidget();
+        QHBoxLayout *layout = new QHBoxLayout(holder);
+        layout->setContentsMargins(0, 0, 0, 0);
+        QPushButton *nb = new QPushButton(holder);
+        layout->addWidget(nb);
         nb->setHidden(true);
         cancelButtons << nb;
-        nb->installEventFilter(this); // the view shows the cell widgets of visible rows by itself
+        nb->installEventFilter(this);
 
-        progressSheet->setCellWidget(i, CANCEL_COLUMN, nb);
+        progressSheet->setCellWidget(i, CANCEL_COLUMN, holder);
         progressSheet->setRowHeight(i, qMax(20, nb->sizeHint().height() + 1)); // the grid line takes one pixel
 
         connect(nb, &QPushButton::clicked, this, &ProgressTab::cancelDwnload);
@@ -719,6 +724,8 @@ void ProgressTab::updateTransferRows(int parsePercent, bool paused)
         setBar(0, parsePercent, 100);
         setCellText(0, DESCR_COLUMN, translate(_SCANNING));
         setCellText(0, FILENAME_COLUMN, mainWindow->StatsBuffer[0].name);
+        showSkipButton(0, true); // Skip stops the parse
+        progressSheet->setRowHidden(0, false); // a refresh before the parse may have hidden an empty row 0
         nameSkipButton(0);
 
     }
@@ -734,6 +741,7 @@ void ProgressTab::updateTitle(const QString &lnk, bool isIconic)
         setCellText(0, DESCR_COLUMN, QString());
         setCellText(0, FILENAME_COLUMN, translate(_WAITSPECHOUR));
         setBar(0, qBound(0, mainWindow->SInfo.ft - mainWindow->SInfo.stat_time, wait), wait);
+        showSkipButton(0, false); // there is no transfer to skip yet
         progressSheet->setRowHidden(0, false);
 
         if (isIconic == true /*&& ( !this_CSplitterFrame->iconifie )*/) {    // minimized, but not to the tray

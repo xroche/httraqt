@@ -49,10 +49,15 @@ QImage drawn(QTableWidget *sheet, int row, int column)
     return sheet->viewport()->grab(sheet->visualRect(sheet->model()->index(row, column))).toImage();
 }
 
+QPushButton *skipButton(QTableWidget *sheet, int row)
+{
+    return sheet->cellWidget(row, CANCEL_COLUMN)->findChild<QPushButton *>();
+}
+
 // The name a screen reader reads for the Skip button of @p row.
 QString skipName(QTableWidget *sheet, int row)
 {
-    QWidget *skip = sheet->cellWidget(row, CANCEL_COLUMN);
+    QWidget *skip = skipButton(sheet, row);
     QAccessibleInterface *button = skip ? QAccessible::queryAccessibleInterface(skip) : nullptr;
     return button ? button->text(QAccessible::Name) : QString();
 }
@@ -61,7 +66,7 @@ QString skipName(QTableWidget *sheet, int row)
 bool skipCellInStep(QTableWidget *sheet, int row)
 {
     QCoreApplication::processEvents();
-    return spoken(sheet, row, CANCEL_COLUMN) == (sheet->cellWidget(row, CANCEL_COLUMN)->isVisible() ? skipName(sheet, row) : QString());
+    return spoken(sheet, row, CANCEL_COLUMN) == (skipButton(sheet, row)->isVisible() ? skipName(sheet, row) : QString());
 }
 
 // Switches @p app to @p language through its language menu.
@@ -172,7 +177,8 @@ int main(int argc, char **argv)
     app.SInfo.ft = 100;
     app.SInfo.stat_time = 40;
     progress->inProcessRefresh();
-    expect(!sheet->isRowHidden(0) && skipCellInStep(sheet, 0), "the Skip cell of the wait row", spoken(sheet, 0, CANCEL_COLUMN));
+    expect(!sheet->isRowHidden(0) && !skipButton(sheet, 0)->isVisible() && spoken(sheet, 0, CANCEL_COLUMN).isEmpty(), "no Skip on the wait row",
+           spoken(sheet, 0, CANCEL_COLUMN));
     app.SInfo.stat_nsocket = 0;
     app.StatsBuffer[1].strStatus = app.translate(_RECEIVE);
     app.StatsBuffer[1].name = "example.com/page.html";
@@ -181,6 +187,15 @@ int main(int argc, char **argv)
     app.StatsBuffer[1].sizeTotal = 2048;
     progress->inProcessRefresh();
     expect(skipCellInStep(sheet, 0) && skipCellInStep(sheet, 1), "the Skip cells after the wait", spoken(sheet, 0, CANCEL_COLUMN));
+    // A parse after the wait shows the Skip that stops it.
+    app.StatsBuffer[0].name = "a.example/next.html";
+    app.global_opt->state._hts_in_html_parsing = 1;
+    progress->inProcessRefresh();
+    QCoreApplication::processEvents();
+    expect(!sheet->isRowHidden(0) && skipButton(sheet, 0)->isVisible()
+           && spoken(sheet, 0, CANCEL_COLUMN) == app.translate(_SKIP) + " a.example/next.html",
+           "the scanning row after the wait shows a named Skip", spoken(sheet, 0, CANCEL_COLUMN));
+    app.global_opt->state._hts_in_html_parsing = 0;
 
     app.StatsBuffer[1].sizeTotal = -1;
     progress->inProcessRefresh();

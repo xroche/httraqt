@@ -42,14 +42,14 @@ int main(int argc, char **argv)
     QApplication qapp(argc, argv);
     HTTraQt app(0, Qt::Window);
     ProgressTab *progress = static_cast<ProgressTab *>(app.widgets[4]);
-    QPushButton *skip = qobject_cast<QPushButton *>(progress->progressSheet->cellWidget(0, CANCEL_COLUMN));
+    QPushButton *skip = progress->progressSheet->cellWidget(0, CANCEL_COLUMN)->findChild<QPushButton *>();
 
     if (!skip) {
         std::printf("FAIL: the first row has no Skip button\n");
         return 1;
     }
 
-    QPushButton *skip1 = qobject_cast<QPushButton *>(progress->progressSheet->cellWidget(1, CANCEL_COLUMN));
+    QPushButton *skip1 = progress->progressSheet->cellWidget(1, CANCEL_COLUMN)->findChild<QPushButton *>();
     expect(skip->text() == "SKIP" && skip1 && skip1->text() == "SKIP", "the skip buttons say SKIP, as in WinHTTrack");
     expect(skip->toolTip() == "Click to skip a link or stop parsing" && skip1->toolTip() == "Click to skip a link",
            "the skip tooltips are WinHTTrack's");
