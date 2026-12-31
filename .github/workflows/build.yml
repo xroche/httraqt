@@ -307,9 +307,34 @@ jobs:
 
       - name: Run the tests
         run: |
-          ctest --test-dir "$RUNNER_TEMP/bld" --output-on-failure
-          # ctest hides the output of a passing test, so show the checks it skipped.
-          grep -h '^SKIP' "$RUNNER_TEMP/bld/Testing/Temporary/LastTest.log" | sed 's/^/::notice::/' || true
+          # PROBE #452: run one alert case 3 times; sample the process at 20 s and 90 s if it still runs.
+          set -uo pipefail
+          bin="$(find "$RUNNER_TEMP/bld" -name qtbrowserlogin_test -type f -perm -u+x | head -1)"
+          echo "binary: $bin"
+          for i in 1 2 3; do
+              echo "::group::probe run $i"
+              "$bin" --probe-452 >"$RUNNER_TEMP/probe-$i.txt" 2>&1 &
+              pid=$!
+              t=0
+              while kill -0 "$pid" 2>/dev/null && [ "$t" -lt 90 ]; do
+                  sleep 1
+                  t=$((t + 1))
+                  if [ "$t" -eq 20 ] && kill -0 "$pid" 2>/dev/null; then
+                      echo "--- sample at 20 s"
+                      sample "$pid" 3 -file "$RUNNER_TEMP/sample-$i-20.txt" >/dev/null 2>&1 && cat "$RUNNER_TEMP/sample-$i-20.txt"
+                  fi
+              done
+              if kill -0 "$pid" 2>/dev/null; then
+                  echo "--- HANG: still running at 90 s, sample"
+                  sample "$pid" 3 -file "$RUNNER_TEMP/sample-$i-90.txt" >/dev/null 2>&1 && cat "$RUNNER_TEMP/sample-$i-90.txt"
+                  kill -KILL "$pid"
+              fi
+              wait "$pid"
+              echo "--- exit status $? after $t s"
+              cat "$RUNNER_TEMP/probe-$i.txt"
+              echo "::endgroup::"
+          done
+          exit 1
 
       - name: Show the crash reports
         if: failure()
