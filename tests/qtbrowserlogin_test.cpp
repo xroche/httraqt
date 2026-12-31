@@ -1798,7 +1798,7 @@ static void testParentGone()
     api->forget("gone", HTS_BL_PROFILE_MEMORY, 0);
 }
 
-/// The host deletes the parent inside an alert() box, so the window must wait for the box to return.
+/// The host deletes the parent inside an alert() box, so the window must wait for the box to close.
 static void testParentGoneInAlert()
 {
     std::fprintf(stderr, "CASE: a parent deleted during an alert\n");
@@ -1833,11 +1833,13 @@ static void testParentGoneInAlert()
 
         h.parent = nullptr;
         delete parent;
+        // A host that closes the login now still gets BROWSER_GONE.
+        api->close(h.id, HTS_BL_CLOSE_DISCARD);
         expect(std::none_of(dropped.begin(), dropped.end(), [](const QPointer<QObject> &o) {
             return o.isNull();
         }), "the window, the view and the box wait for the alert to return");
-        expect(!w->isVisible(), "a parent deleted during an alert hides the login window");
-        // On macOS, the deletes above may eat the wake-up that ends the box's loop.
+        expect(!w.isNull() && !w->isVisible(), "a parent deleted during an alert hides the login window");
+        // On macOS, the deletes above can use up the wake-up that ends the box's loop.
         QCoreApplication::eventDispatcher()->interrupt();
     });
     QTimer rescue;

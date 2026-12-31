@@ -838,6 +838,19 @@ void finishLater(hts_browser_login_id id)
     }
 }
 
+/// Ends an open login as BROWSER_GONE, but a pending harvest keeps its result.
+void endBrowserGone(Session *s)
+{
+    if (s->state == State::Open) {
+        const hts_browser_login_id id = s->id;
+        s->state = State::Ending;
+        s->result = HTS_BL_RESULT_BROWSER_GONE;
+        QTimer::singleShot(0, bk().poster, [id]() {
+            finishLater(id);
+        });
+    }
+}
+
 #ifdef HTS_BROWSER_LOGIN_TEST
 bool settleHeld = false;
 #endif
@@ -1298,12 +1311,16 @@ void buildWindow(Session *s, int w, int h)
     LoginWindow *win = new LoginWindow(id, s->parent);
     s->window = win;
 
-    // The parent deletes its children after this signal, and a JavaScript dialog's loop must outlive it.
+    // The parent deletes its children next, but a running JavaScript dialog still needs the window.
     if (!s->parent.isNull()) {
-        QObject::connect(s->parent, &QObject::destroyed, win, [win]() {
+        QObject::connect(s->parent, &QObject::destroyed, win, [win, id]() {
             if (bk().jsDialogs > 0) {
-                deleteWhenSafe(win);
                 win->setParent(nullptr, win->windowFlags());
+                deleteWhenSafe(win);
+
+                if (Session *t = findSession(id)) {
+                    endBrowserGone(t);
+                }
             }
         });
     }
@@ -1396,14 +1413,7 @@ void buildWindow(Session *s, int w, int h)
         t->page = nullptr;
         t->address = nullptr;
         t->status = nullptr;
-
-        if (t->state == State::Open) {
-            t->state = State::Ending;
-            t->result = HTS_BL_RESULT_BROWSER_GONE;
-            QTimer::singleShot(0, bk().poster, [id]() {
-                finishLater(id);
-            });
-        }
+        endBrowserGone(t);
     });
 
     // A posted wipe builds the page once the profile is empty.
