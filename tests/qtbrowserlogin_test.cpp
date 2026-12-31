@@ -1343,7 +1343,8 @@ static void testForgetInAlert(QWidget *parent, bool clear)
         return false;
     }, 2 * qtBrowserLoginStaleDeleteMs);
     const QStringList left = QDir(QString::fromUtf8(folder)).entryList(QDir::AllEntries | QDir::NoDotAndDotDot | QDir::Hidden);
-    const QStringList kept = QStringList() << (opened ? QFileInfo(newPath).fileName() : QString("planted"));
+    // A BUSY open() still erased what it could, the planted file included.
+    const QStringList kept = opened ? QStringList{QFileInfo(newPath).fileName()} : QStringList();
     expect(!QDir(oldPath).exists() && left == kept,
            qPrintable("the forgotten profile's folders stay deleted, left: " + left.join(", ")));
 
