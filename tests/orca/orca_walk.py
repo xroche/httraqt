@@ -32,7 +32,7 @@ CONTEXT = re.compile(
     r"\.?$"
 )
 # Unnamed roles that a11ynames_test.cpp excuses: reported, and failed once unused.
-NAME_GAPS = {"tree"}
+NAME_GAPS = set()
 
 
 def orca_shim(log):
@@ -246,7 +246,7 @@ SELF_TEST = [
     ),
     (("check box", "Images"), ["Images check box not checked.", "Add or remove"], True),
     (("combo box", "HTTP"), ["Proxy type: combo box.", "Choose"], True),
-    (("tree", ""), ["tree."], True),  # a known name gap
+    (("tree", ""), ["tree."], False),
     (("text", ""), ["On hold panel.", "text."], False),
     (("text", ""), ["/tmp/w", "text."], False),  # a value is no name
     (("push button", ""), ["Options frame.", "button."], False),
