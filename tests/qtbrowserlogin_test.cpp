@@ -2129,6 +2129,47 @@ static QList<int> gens(const QByteArray &folder)
     return list;
 }
 
+static int genErases = 0;
+
+/// Fails the first three deletes of a generation folder, as Windows does while Chromium holds it.
+static bool lockGens(const QString &folder)
+{
+    return !QFileInfo(folder).fileName().startsWith("gen-") || ++genErases > 3;
+}
+
+/// Clear retries deleting a locked old generation folder.
+static void testClearRetriesLockedGen(QWidget *parent)
+{
+    QTemporaryDir tmp;
+    const QByteArray folder = (tmp.path() + "/locked").toUtf8();
+    Host a;
+    a.parent = parent;
+    hts_browser_login_request ra = request(&a, folder.constData(), "/login", HTS_BL_PROFILE_KEEP);
+    api->open(&ra, nullptr);
+    QDialog *w = windowOf(parent);
+    expect(w != nullptr && waitFor([&]() {
+        return w->findChild<QLineEdit *>()->text().endsWith("/home");
+    }), "a KEEP session logs in");
+
+    if (w == nullptr) {
+        return;
+    }
+
+    genErases = 0;
+    qtBrowserLoginEraseHook(lockGens);
+    button(w, "Clear login")->click();
+    expect(waitFor([&]() {
+        return gens(folder).size() == 1;
+    }), "Clear deletes the old generation folder once it is no longer locked");
+    expect(genErases > 3, "control: the first deletes failed");
+    qtBrowserLoginEraseHook(nullptr);
+    api->close(a.id, HTS_BL_CLOSE_DISCARD);
+    expect(waitFor([&]() {
+        return a.finished > 0;
+    }), "the session ends");
+    api->forget(folder.constData(), HTS_BL_PROFILE_KEEP, 5000);
+}
+
 static void testDiskClear(QWidget *parent)
 {
     QTemporaryDir tmp;
@@ -3595,6 +3636,7 @@ int main(int argc, char **argv)
     testFreshInsideSignal(parent);
     testKeep(parent);
     testDiskClear(parent);
+    testClearRetriesLockedGen(parent);
     testClosedFolder(parent);
     testAliasedFolder(parent);
     testWipeAfterQueuedDone(parent);
