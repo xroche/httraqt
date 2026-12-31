@@ -25,7 +25,7 @@ The "Log in with a browser" button uses Qt WebEngine (`qt6-webengine-dev` on Deb
 
 Qt has no WebEngine for Windows ARM64, so the ARM64 build can log in only where the WebView2 runtime is installed. Windows 11 includes it.
 
-To build a Debian package, use the `debian/` folder. [PACKAGING.md](PACKAGING.md) explains how to package HTTraQt for other distros. [README](README) keeps Eduard's version history, and its build steps are out of date.
+To build a Debian package, use the `debian/` folder. [PACKAGING.md](PACKAGING.md) explains how to package HTTraQt for other distros. [NEWS.md](NEWS.md) lists the changes since 1.4.11. [README](README) keeps Eduard's version history, and its build steps are out of date.
 
 ## Help pages and languages
 
