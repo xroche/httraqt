@@ -50,6 +50,8 @@ struct Run {
     int ends = 0;
     int32_t result = HTS_BL_RESULT_NONE;
     std::string finalUrl;
+    bool wantPages = false; // a test sets it before openRun, so on_page fills pages
+    std::vector<std::string> pages;
 };
 
 const hts_browser_login_api *api()
@@ -67,6 +69,12 @@ void HTS_BL_CALL onInfo(void *ctx, const char *key, const char *value)
     if (std::strcmp(key, "final-url") == 0) {
         static_cast<Run *>(ctx)->finalUrl = value;
     }
+}
+
+int32_t HTS_BL_CALL onPage(void *ctx, const char *site)
+{
+    static_cast<Run *>(ctx)->pages.push_back(site);
+    return 1;
 }
 
 void HTS_BL_CALL onEnded(void *ctx, hts_browser_login_id, int32_t result)
@@ -95,6 +103,7 @@ int32_t openRun(Run *r, int32_t mode, const char *profile, void *parent = nullpt
     q.on_open = onOpened;
     q.on_info = onInfo;
     q.on_finished = onEnded;
+    q.on_page = r->wantPages ? onPage : nullptr;
     int32_t res = HTS_BL_RESULT_NONE;
     r->sid = api()->open(&q, &res);
 
@@ -1455,6 +1464,59 @@ void testPopupStaysOnWeb()
     api()->forget("wkpopnav", HTS_BL_PROFILE_MEMORY, 0);
 }
 
+/// A popup that goes through a server redirect reports the redirecting site to on_page.
+void testPopupRedirectSites()
+{
+    Run run;
+    Run *r = &run;
+    r->wantPages = true;
+    expect(openRun(r, HTS_BL_PROFILE_MEMORY, "wkpopredir") == HTS_BL_RESULT_OK, "open() for the popup redirect check");
+    Session *s = findSession(r->sid);
+    int hopPort = 0;
+    int landPort = 0;
+    const int hop = listenLoopback(&hopPort);
+    const int land = listenLoopback(&landPort);
+
+    if (s == nullptr || hop < 0 || land < 0) {
+        expect(false, "the popup redirect session is open");
+
+        for (int fd : {hop, land}) {
+            if (fd >= 0) {
+                ::close(fd);
+            }
+        }
+
+        return;
+    }
+
+    const std::string hopSite = "http://127.0.0.1:" + std::to_string(hopPort);
+    const std::string landSite = "http://127.0.0.1:" + std::to_string(landPort);
+    NSString *html = [NSString stringWithFormat:@"<!DOCTYPE html><script>window.open('%s/hop');</script>", hopSite.c_str()];
+    [s->view loadHTMLString:html baseURL:[NSURL URLWithString:@"http://wk.test/rediropener"]];
+    std::string head;
+    int c = acceptRequest(hop, &head);
+    expect(head.find("GET /hop ") != std::string::npos, "control: the popup asks for the redirecting page");
+    const std::string moved = "HTTP/1.1 302 Found\r\nLocation: " + landSite + "/land\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
+    answerAndClose(c, moved.c_str());
+    c = acceptRequest(land, &head);
+    expect(head.find("GET /land ") != std::string::npos, "control: the popup follows the redirect");
+    answerAndClose(c, "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+    const bool landed = pumpUntil(waitMs, ^{
+        Session *t = findSession(r->sid);
+        return t != nullptr && std::find(t->sites.begin(), t->sites.end(), landSite) != t->sites.end();
+    });
+    expect(landed, "control: the popup's landing site is noted");
+    ::close(hop);
+    ::close(land);
+    expect(closeRun(r, HTS_BL_CLOSE_HARVEST) == HTS_BL_RESULT_DONE_HOST, "the popup redirect session harvests");
+    const auto reported = [r](const std::string &site) {
+        return std::find(r->pages.begin(), r->pages.end(), site) != r->pages.end();
+    };
+    expect(reported(landSite), "control: on_page gets the popup's landing site");
+    expect(reported(hopSite), "on_page gets the site a popup was redirected from");
+    api()->forget("wkpopredir", HTS_BL_PROFILE_MEMORY, 0);
+}
+
 enum class PopupStart { Direct, Blank };
 
 /// A sign-in popup answers its opener through window.opener, then closes itself. Blank opens it blank first, as
@@ -1846,6 +1908,9 @@ int main(int argc, char **argv)
         }
         @autoreleasepool {
             testPopupStaysOnWeb();
+        }
+        @autoreleasepool {
+            testPopupRedirectSites();
         }
         @autoreleasepool {
             testPopupSignIn(PopupStart::Direct);

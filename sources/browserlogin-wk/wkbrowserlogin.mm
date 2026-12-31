@@ -49,6 +49,7 @@
 @property(nonatomic, strong) NSWindow *window;
 @property(nonatomic, strong) WKWebView *view;
 @property(nonatomic) BOOL webSeen; // a web page started loading, so the window shows
+@property(nonatomic, strong) NSURL *provisional; // a redirect may leave this URL, so the popup keeps it
 @end
 
 namespace
@@ -1822,12 +1823,26 @@ bool testPinned(SecTrustRef trust)
 - (void)webView:(WKWebView *)webView didStartProvisionalNavigation:(WKNavigation *)navigation
 {
     (void) navigation;
+    self.provisional = webView.URL;
 
     // A blank popup stays hidden until a web page loads in it.
     if (!self.webSeen && !siteOf(webView.URL).empty()) {
         self.webSeen = YES;
         [self.window makeKeyAndOrderFront:nil];
     }
+}
+
+- (void)webView:(WKWebView *)webView didReceiveServerRedirectForProvisionalNavigation:(WKNavigation *)navigation
+{
+    (void) navigation;
+    Session *s = findSession(self.sid);
+
+    // The site before the redirect sent the redirect, so report it too.
+    if (s != nullptr) {
+        addSite(s, self.provisional);
+    }
+
+    self.provisional = webView.URL;
 }
 
 - (void)webView:(WKWebView *)webView
