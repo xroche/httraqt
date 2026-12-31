@@ -287,6 +287,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         /// Shows the HTTrack logo on @p banner, and makes a click on it open www.httrack.com, as WinHTTrack's banner does.
         void linkBanner(QToolButton *banner);
         bool eventFilter(QObject *watched, QEvent *event) override;
+        /// Shows folder @p dir in the project tree.
+        void setDirViewRoot(const QString &dir);
 
     public slots:
         void pauseTransfer();
@@ -314,7 +316,7 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         /// As in WinHTTrack, a double-clicked .whtt opens as a project and any other file in its own program.
         /// A file that is not a web page, an image, a style sheet or a text asks first.
         void openTreeItem(const QModelIndex &index);
-        /// Switches panes, as WinHTTrack's F6 does.
+        /// Switches panes, as WinHTTrack's F6 does. An empty tree is skipped.
         void switchPane();
         void setLang(QAction* mnu);
         /// Asks during a mirror, or before dropping changed wizard input. A running mirror stops first.
@@ -327,6 +329,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         void modifyOptions();
         void setOptions();
         void viewTransfers();
+        /// Lets Tab reach the tree only when it shows rows, because an empty tree shows no focus.
+        void updateDirViewFocus();
         void hideWindow();
         void restoreWindow();
         /// Shows a window hidden in the tray without taking the focus, and asks for the user's attention.
@@ -356,6 +360,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         /// Opens a login window on START for the open project. ONFINISHED gets its end.
         /// Returns its id, or 0 after telling the user why it did not open.
         hts_browser_login_id openLoginWindow(const QUrl &start, const std::function<void(const LoginSessionEnd &)> &onFinished);
+        /// Why did a login window not open? @p result is an HTS_BL_RESULT_* code.
+        static QString loginOpenError(int32_t result);
         /// Returns why browser login cannot be used now, or "" when it can.
         QString loginUnavailable();
         /// Does this run have a browser login backend at all?
@@ -539,6 +545,7 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
 
         QVector<LangCatalog> catalogs;
         DirModel dModel;
+        Qt::FocusPolicy dirViewFocus = Qt::StrongFocus;
 
         QMutex mutex;
         EngineLog engineLog;

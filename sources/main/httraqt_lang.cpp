@@ -320,6 +320,7 @@ void HTTraQt::translateActions()
     buttonsWidget->translateButtons();
 
     dirView->setToolTip(translate(_PROJ_TREE_TIP));
+    dirView->setAccessibleName(translate(_PROJECTS));
     menuFile->setTitle(translate(_FILE));
 
     translateActions(newProjAct, _P18);

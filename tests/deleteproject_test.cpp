@@ -6,6 +6,9 @@
 #include <cstdio>
 #include <deque>
 #include <functional>
+#ifndef _WIN32
+#include <unistd.h>
+#endif
 #include <QAbstractButton>
 #include <QApplication>
 #include <QComboBox>
@@ -219,6 +222,20 @@ int main(int argc, char **argv)
     app->deleteProjectPath(linked.whtt());
     expect(seen.size() == 2 && !QFileInfo(linked.dir()).isSymLink() && !QFileInfo::exists(linked.whtt())
            && QDir(target.dir() + "/hts-cache").exists(), "a linked project with no trash loses its link and .whtt, not its target");
+
+    // A folder the user cannot write keeps its files, so the removal stops half way.
+    const ProjectRef locked{base, "locked"};
+    const QString stuck = locked.dir() + "/stuck";
+    expect(makeProject(locked) && QDir().mkpath(stuck) && touch(stuck + "/page.html")
+           && QFile::setPermissions(stuck, QFileDevice::ReadOwner | QFileDevice::ExeOwner), "a project with a read-only folder");
+    answers = {press(_TRASH), press(_DELETE)};
+    seen.clear();
+    app->deleteProjectPath(locked.whtt());
+    QFile::setPermissions(stuck, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
+    // Root ignores the read-only folder.
+    expect(geteuid() == 0 || (seen.size() == 3 && startsBox(2, _DELETE_PARTIAL)), "a removal that stops half way asks to close the programs");
+    expect(geteuid() == 0 || seen.value(2) == QString(cTranslator::translate(_DELETE_PARTIAL)).arg(shown(stuck + "/page.html")),
+           "and names the file it could not remove");
 #endif
     trashMover = realTrash;
 

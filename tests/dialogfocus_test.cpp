@@ -264,7 +264,7 @@ void checkInsertUrl()
         QTest::keyClick(u->label1234, Qt::Key_Return);
         QTest::qWait(100);
         expect(u->isVisible(), "a wrong address keeps the dialog open");
-        expect(u->labelError->isVisibleTo(u) && u->labelError->text() == cTranslator::translate(_WRONGURLS), "a wrong address shows why");
+        expect(u->labelError->isVisibleTo(u) && u->labelError->text() == QString(cTranslator::translate(_NOT_URL)).arg("[::1"), "a wrong address shows why");
         expect(u->label1234->accessibleDescription() == u->labelError->text(), "screen readers get the message on the field");
         expect(focusName(u) == "label1234" && u->label1234->text() == "[::1" && u->label1234->selectedText() == "[::1",
                "the wrong address stays in the field, selected");

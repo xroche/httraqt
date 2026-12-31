@@ -158,7 +158,11 @@ optionsBrowser::optionsBrowser(QWidget* parent, Qt::WindowFlags fl)
     browserForm::label1053_2->setToolTip(this->dialog->translate(_UA_OS_TIP));
     browserForm::label1053->setToolTip(this->dialog->translate(_UA_TEXT_TIP));
 
-    browserForm::label1053_1->addItems(brws);
+    for (const QString &name : brws) {
+        browserForm::label1053_1->addItem(name, name); // the item data is the saved value
+    }
+
+    browserForm::label1053_1->setItemText(brws.size() - 1, this->dialog->translate(_BROWSER_OTHER));
     connect(browserForm::label1053_1, &QComboBox::currentIndexChanged, this, &optionsBrowser::brwserChanged);
     brwserChanged(0);
 

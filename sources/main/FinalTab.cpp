@@ -179,7 +179,7 @@ void FinalTab::onBrowseLocalWebsite()
         return;
     }
 
-    QString text = translate(_NOINDEXFILE);
+    QString text = translate(_NO_INDEX_PAGE);
     text.replace("%s", QDir::toNativeSeparators(dir));
     MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), text, QMessageBox::Warning);
 }

@@ -385,6 +385,9 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     dirView->setSortingEnabled(true);
     connect(dirView, &QTreeView::activated, this, &HTTraQt::openTreeItem);
     dirView->installEventFilter(this);
+    dirViewFocus = dirView->focusPolicy();
+    connect(&dModel, &QAbstractItemModel::rowsInserted, this, &HTTraQt::updateDirViewFocus);
+    connect(&dModel, &QAbstractItemModel::rowsRemoved, this, &HTTraQt::updateDirViewFocus);
     connect(dirView->selectionModel(), &QItemSelectionModel::currentChanged, this, [this](const QModelIndex &current) {
         if (current.isValid()) {
             statusBar()->showMessage(QDir::toNativeSeparators(dModel.filePath(current)));
@@ -419,8 +422,7 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
 
     // Without catalogs the built-in English is expected, so only a failed catalog load is an error.
     if (!langLoaded && !catalogs.isEmpty()) {
-        MessageBox::exec(this, QStringLiteral(PROGRAM_NAME),
-                         "Can't open language file!\nDefault GUI language is english", QMessageBox::Critical);
+        MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), translate(_LANGFILE_FAILED), QMessageBox::Critical);
 
         currentLang = "English";
         selectedLang = "en";
@@ -536,7 +538,7 @@ void HTTraQt::switchPane()
 {
     QWidget *focused = focusWidget();
 
-    if (focused != dirView) {
+    if (focused != dirView && (dirView->focusPolicy() & Qt::TabFocus)) {
         dirView->setFocus(Qt::ShortcutFocusReason);
         return;
     }
@@ -572,7 +574,7 @@ bool HTTraQt::rebuildWorkDirView()
 
     dirView->reset();
     statusBar()->clearMessage();
-    dirView->setRootIndex(dModel.index(currentWorkDir));
+    setDirViewRoot(currentWorkDir);
     dModel.setRootPath(currentWorkDir);
 
     // something in hts-cache?
@@ -612,7 +614,7 @@ bool HTTraQt::checkContinue(bool msg)
     }
 
     if ( msg == true) {
-        MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), translate(_CANTFIND), QMessageBox::Critical);
+        MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), translate(_NO_CACHE_CONTINUE), QMessageBox::Critical);
     }
 
     return false;
@@ -954,7 +956,7 @@ void HTTraQt::addDroppedUrls(const QStringList &urls)
         pauseTransfer();
 
         if (res != AddUrlsResult::Added) {
-            MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), translate(_ADDURLFAIL), QMessageBox::Warning);
+            MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), translate(_ADDURL_REFUSED), QMessageBox::Warning);
         }
     };
     addUrlsToMirror(this, liveOpt, urls, resume, done);
@@ -1317,9 +1319,7 @@ bool HTTraQt::launchChecksPass()
 {
     // Refuse before leaving the confirm page.
     if (cmdArgumentsOptions(optionsTab()->comboAction->currentIndex()).isEmpty()) {
-        MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), "The engine could not read the project settings. "
-                         "Check the proxy address and port, "
-                         "and keep each setting under 32000 bytes.", QMessageBox::Critical);
+        MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), translate(_SETTINGS_TOO_LONG), QMessageBox::Critical);
         return false;
     }
 
@@ -1519,6 +1519,19 @@ void HTTraQt::keyPressEvent(QKeyEvent *event)
 }
 
 
+void HTTraQt::setDirViewRoot(const QString &dir)
+{
+    dirView->setRootIndex(dModel.index(dir));
+    updateDirViewFocus();
+}
+
+
+void HTTraQt::updateDirViewFocus()
+{
+    dirView->setFocusPolicy(dModel.rowCount(dirView->rootIndex()) > 0 ? dirViewFocus : Qt::ClickFocus);
+}
+
+
 bool HTTraQt::eventFilter(QObject *watched, QEvent *event)
 {
     // Holding Enter opens the item only once.
@@ -1526,16 +1539,6 @@ bool HTTraQt::eventFilter(QObject *watched, QEvent *event)
         const QKeyEvent *key = static_cast<QKeyEvent *>(event);
 
         if (key->isAutoRepeat() && (key->key() == Qt::Key_Return || key->key() == Qt::Key_Enter)) {
-            return true;
-        }
-    }
-
-    // Tab passes over an empty tree, which would show no focus.
-    if (watched == dirView && event->type() == QEvent::FocusIn && dModel.rowCount(dirView->rootIndex()) == 0) {
-        const Qt::FocusReason reason = static_cast<QFocusEvent *>(event)->reason();
-
-        if (reason == Qt::TabFocusReason || reason == Qt::BacktabFocusReason) {
-            focusNextPrevChild(reason == Qt::TabFocusReason);
             return true;
         }
     }

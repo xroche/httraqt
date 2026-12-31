@@ -31,6 +31,7 @@
 #include "includes/httraqt.h"
 #include "includes/engineinfo.h"
 #include "includes/projectfiles.h"
+#include "includes/readablehelp.h"
 #include "includes/smokehook.h"
 #include "version.h"
 
@@ -64,6 +65,7 @@ int main(int argc, char *argv[])
     QCoreApplication::setAttribute(Qt::AA_ShareOpenGLContexts);
 #endif
     QApplication app(argc, argv);
+    installReadableHelp();
     const QString smokeProject = qEnvironmentVariable("HTTRAQT_SMOKE_MIRROR");
     // Test hook: quit after this delay, again and again, because a modal dialog's loop eats the first exit().
     QTimer quitTimer;
