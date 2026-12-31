@@ -378,6 +378,22 @@ jobs:
           fi
           "$probe/Contents/MacOS/wkloadcheck" "$probe/Contents/PlugIns/libhtsbrowserlogin-wk.dylib"
 
+      - name: Pick the bundled browser-login backend
+        if: ${{ !cancelled() && env.WK == '1' && steps.rel.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          probe="$RUNNER_TEMP/wkpick/HTTraQt.app"
+          mkdir -p "$RUNNER_TEMP/wkpick"
+          ditto "$RUNNER_TEMP/bld/HTTraQt.app" "$probe"
+          cp "$RUNNER_TEMP/bld/loginbackend_test" "$probe/Contents/MacOS/"
+          QT_QPA_PLATFORM=offscreen "$probe/Contents/MacOS/loginbackend_test" --bundled
+          # Control: without its backend, the app falls back to the in-process table, so the check fails.
+          rm "$probe/Contents/PlugIns/libhtsbrowserlogin-wk.dylib"
+          if QT_QPA_PLATFORM=offscreen "$probe/Contents/MacOS/loginbackend_test" --bundled; then
+            echo "::error::the check passed without the bundled backend"
+            exit 1
+          fi
+
       - name: Log in through the bundled WebEngine helper
         timeout-minutes: 5
         run: |
