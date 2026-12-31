@@ -457,7 +457,9 @@ void OptionsDialog::getFromGUI()
             case COMBOBOX: {
                 QComboBox *combo = static_cast<QComboBox *>(info.wg);
                 if (optType == QMetaType::QString) {
-                    info.value = combo->currentText();
+                    const QVariant stored = combo->currentData();
+                    const bool typed = combo->currentText() != combo->itemText(combo->currentIndex());
+                    info.value = stored.isValid() && !typed ? stored.toString() : combo->currentText();
                 }
 
                 if (optType == QMetaType::Int || optType == QMetaType::Double) {
@@ -579,7 +581,11 @@ void OptionsDialog::setToGUI()
             case COMBOBOX: {
                 QComboBox *combo = static_cast<QComboBox *>(info.wg);
                 if (optTypeLo == QMetaType::QString) {
-                    int index = combo->findText(info.value.toString());
+                    int index = combo->findData(info.value.toString());
+
+                    if (index < 0) {
+                        index = combo->findText(info.value.toString());
+                    }
 
                     if (index >= 0) {
                         combo->setCurrentIndex(index);

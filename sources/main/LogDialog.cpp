@@ -42,6 +42,7 @@ LogDialog::LogDialog(const QString &logDir, bool errorsOnly, QWidget *parent)
 {
     filter = new QComboBox(this);
     filter->addItems(cTranslator::translatedList(_LOG_FILTER_LIST));
+    filter->setAccessibleName(cTranslator::translate(_LOG_FILTER_NAME));
     findText = new QLineEdit(this);
     findText->setToolTip(cTranslator::translate(_FIND_TIP));
     findText->setAccessibleName(cTranslator::translate(_FIND_TIP));
