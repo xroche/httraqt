@@ -2568,6 +2568,39 @@ int main(int argc, char *argv[])
         expect(f >= 0 && a.value(f + 1) == QString(126, QChar(0xe9)), "typed footer fits the engine in UTF-8", a.join('|'));
     }
 
+    // Only "Other" is translated, because the engine receives "(none)" as a value.
+    QTemporaryDir langDir;
+    QFile langFile(langDir.filePath("Test.txt"));
+    expect(langFile.open(QIODevice::WriteOnly) && langFile.write("LANGUAGE_NAME\r\nTest\r\nOther\r\nAutre\r\n(none)\r\n(aucun)\r\n") > 0, "write a catalog");
+    langFile.close();
+    cTranslator langTr;
+    langTr.loadTranslation(langFile.fileName());
+    app->initOptions();
+    {
+        OptionsDialog d(app);
+        QComboBox *browsers = d.findChild<QComboBox *>("label1053_1");
+        QComboBox *ids = d.findChild<QComboBox *>("label1053");
+        QComboBox *footers = d.findChild<QComboBox *>("label1054");
+        expect(browsers->currentIndex() == 6 && browsers->currentText() == "Autre", "a saved Other shows translated", browsers->currentText());
+        ids->setCurrentIndex(ids->count() - 1);
+        footers->setCurrentIndex(footers->count() - 1);
+        expect(ids->currentText() == HTS_NOPARAM && footers->currentText() == HTS_NOPARAM, "(none) stays English", ids->currentText() + "|" + footers->currentText());
+        d.getFromGUI();
+        expect(cOptions::prOptions["BrowserName"].toString() == "Other", "Other is saved in English", cOptions::prOptions["BrowserName"].toString());
+        expect(cOptions::prOptions["BrowserID"].toString() == HTS_NOPARAM, "(none) agent is saved", cOptions::prOptions["BrowserID"].toString());
+        expect(cOptions::prOptions["Footer"].toString() == HTS_NOPARAM, "(none) footer is saved", cOptions::prOptions["Footer"].toString());
+        cOptions::prOptions["CurrentUrl"] = QString("http://example.com/");
+        const QStringList a = app->engineArguments(0);
+        const int ua = a.indexOf("-F"), foot = a.indexOf("-%F");
+        expect(ua >= 0 && a.value(ua + 1).isEmpty() && foot >= 0 && a.value(foot + 1).isEmpty(), "no User-Agent and no footer", a.join('|'));
+    }
+    {
+        OptionsDialog d(app);
+        QComboBox *browsers = d.findChild<QComboBox *>("label1053_1");
+        expect(browsers->count() == 7 && browsers->currentIndex() == 6, "a saved Other adds no eighth row", QString::number(browsers->count()));
+    }
+    langTr.loadTranslation(QString()); // back to English
+
     const QString saved = "-*<b>* +*.gif +*.jpg +*.png +*.jpeg +*.ico +*.tif +*.bmp";
     app->initOptions();
     {
