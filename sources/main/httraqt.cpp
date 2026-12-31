@@ -187,6 +187,7 @@ void HTTraQt::launch()
     ProgressTab *progress = progressTab();
     progress->moveLogPages(finalTab()->logTabs, progress->tabWidget);
     progress->clearLog();
+    progress->clearRows(); // else row 0 keeps the last mirror's transfer until the first refresh
     progress->inforun->clear(); // a Stop left "Stopping..." here
     engineLog.resetFailedSummary();
     installEngineLogHooks(global_opt, &engineLog);
@@ -1112,10 +1113,6 @@ void HTTraQt::activatePage(int pageNum)
     macPrefsAct->setEnabled(pageNum < 4); // in no menu outside macOS
 
     if (running) {
-        for (int i = 1; i < NStatsBuffer; i++) {
-            progressTab()->progressSheet->setRowHidden(i, true);
-        }
-
         launch();
     }
 

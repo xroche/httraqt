@@ -38,13 +38,6 @@ void setup(Page page)
         confirm->labelHH->setText(QString::number(start.hour()));
         confirm->labelMM->setText(QString::number(start.minute()));
         confirm->labelSS->setText(QString::number(qMax(start.second(), 1))); // 00:00:00 schedules nothing
-        QTableWidget *sheet = static_cast<ProgressTab *>(app->widgets[Progress])->progressSheet;
-        sheet->setRowHidden(0, true); // as a previous mirror may leave it
-        sheet->item(0, DESCR_COLUMN)->setText("receive");
-        sheet->item(0, SIZE_COLUMN)->setText("1,00KiB");
-        sheet->cellWidget(0, CANCEL_COLUMN)->findChild<QPushButton *>()->setHidden(false);
-        sheet->item(0, CANCEL_COLUMN)->setData(Qt::AccessibleTextRole, "SKIP 1");
-        app->StatsBuffer[0].sizeTotal = 1024; // as a previous mirror may leave it
     }
 }
 
