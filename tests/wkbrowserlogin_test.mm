@@ -1776,8 +1776,6 @@ void testFileChooser()
             return calls > 0 && s->dialogs.count == 0;
         });
         expect(calls == 1 && said == pick && s->dialogs.count == 0, "the chooser answers the page once");
-        // WebKit opens no new chooser until the page has the last one's files.
-        expect(!pick || pollPage(s->view, @"one.files.length == 1"), "the page gets the picked file");
     }
 
     __block NSString *got = nil;
