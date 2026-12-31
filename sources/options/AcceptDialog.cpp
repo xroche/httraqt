@@ -5,6 +5,7 @@
 #include <QDesktopServices>
 #include <QDialogButtonBox>
 #include <QFormLayout>
+#include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
 #include <QPushButton>
@@ -78,19 +79,23 @@ AcceptDialog::AcceptDialog(QWidget *parent, const QMap<QString, QString> &values
         rows << row;
     }
 
-    QDialogButtonBox *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel | QDialogButtonBox::Help);
+    QDialogButtonBox *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
     buttons->button(QDialogButtonBox::Ok)->setObjectName("buttonOk");
     buttons->button(QDialogButtonBox::Ok)->setText(cTranslator::translate(_OK));
     buttons->button(QDialogButtonBox::Cancel)->setObjectName("buttonCancel");
     buttons->button(QDialogButtonBox::Cancel)->setText(cTranslator::translate(_CANCEL));
-    buttons->button(QDialogButtonBox::Help)->setObjectName("buttonHelp");
-    buttons->button(QDialogButtonBox::Help)->setText(cTranslator::translate(_HELP));
-    connect(buttons, &QDialogButtonBox::helpRequested, this, [help]() {
+    // A button box would put Help first on Linux and macOS.
+    QPushButton *helpButton = new QPushButton(cTranslator::translate(_HELP));
+    helpButton->setObjectName("buttonHelp");
+    connect(helpButton, &QPushButton::clicked, this, [help]() {
         QDesktopServices::openUrl(help);
     });
     connect(buttons, &QDialogButtonBox::accepted, this, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
-    top->addWidget(buttons);
+    QHBoxLayout *buttonRow = new QHBoxLayout;
+    buttonRow->addWidget(buttons, 1);
+    buttonRow->addWidget(helpButton);
+    top->addLayout(buttonRow);
     giveMnemonics({this});
 
     showPresets();

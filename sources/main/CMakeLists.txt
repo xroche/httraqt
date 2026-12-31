@@ -53,6 +53,7 @@ set(MAIN_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/translator.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/fitscreen.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/emphasis.cpp
                  ${CMAKE_CURRENT_SOURCE_DIR}/attention.cpp
+                 ${CMAKE_CURRENT_SOURCE_DIR}/readablehelp.cpp
                 PARENT_SCOPE)
 
 set(MAIN_HEADERS ${CMAKE_CURRENT_SOURCE_DIR}/includes/httraqt.h

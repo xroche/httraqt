@@ -175,7 +175,7 @@ int main(int argc, char **argv)
                 fail("Next continued a project with no cache");
             }
 
-            if (boxText != app->translate(_CANTFIND)) {
+            if (boxText != app->translate(_NO_CACHE_CONTINUE)) {
                 fail("no message said there is no cache");
             }
         }
@@ -203,7 +203,7 @@ int main(int argc, char **argv)
             combo()->setCurrentIndex(Continue);
             next();
 
-            if ((app->currentTab == Confirm) != c.resume || (boxText == app->translate(_CANTFIND)) == c.resume) {
+            if ((app->currentTab == Confirm) != c.resume || (boxText == app->translate(_NO_CACHE_CONTINUE)) == c.resume) {
                 fail("Continue took the wrong cache files");
             }
         }

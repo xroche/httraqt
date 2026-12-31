@@ -62,6 +62,7 @@ Files: .flake8
        sources/main/qtbrowserlogin.cpp
        sources/main/qtbrowserlogin_filterblock.cpp
        sources/main/qtcatalog.cpp
+       sources/main/readablehelp.cpp
        sources/main/relogin.cpp
        sources/main/resourcedirs.cpp
        sources/main/scanrules.cpp
@@ -101,6 +102,7 @@ Files: .flake8
        sources/main/includes/qtbrowserlogin.h
        sources/main/includes/qtbrowserlogin_filterblock.h
        sources/main/includes/qtcatalog.h
+       sources/main/includes/readablehelp.h
        sources/main/includes/relogin.h
        sources/main/includes/resourcedirs.h
        sources/main/includes/scanrules.h

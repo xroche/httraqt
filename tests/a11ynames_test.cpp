@@ -34,10 +34,7 @@
 #include "altletter.h"
 
 // Controls that need a new translated string to get a name.
-static const QSet<QString> nameGaps = {
-    "HTTraQt::dirView",
-    "LogDialog::QComboBox#1",
-};
+static const QSet<QString> nameGaps = {};
 
 // Is @p w something the user types in, picks or presses with the keyboard?
 static bool isInput(const QWidget *w)
