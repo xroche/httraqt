@@ -265,6 +265,30 @@ SELF_TEST = [
 ]
 
 
+# (focus, speech, options_list result) for the options page list.
+OPTIONS_TEST = [
+    (
+        ("list", "Project options"),
+        ["Project options.", "Proxy.", "List with 11 items."],
+        ("Proxy", 11),
+    ),
+    (
+        ("list item", "Proxy"),
+        ["Project options List with 11 items", "Proxy."],
+        ("Proxy", 11),
+    ),
+    (("list", "Project options"), ["List with 11 items."], (None, 11)),
+    (("push button", "Proxy"), ["Project options List with 11 items"], None),
+    (("list item", "Proxy"), ["Proxy."], None),
+    (("list item", "a.txt"), ["Files List with 2 items", "a.txt."], None),
+    (
+        ("text", "Proxy address:"),
+        ["layered pane 0 items", "Proxy address: text."],
+        None,
+    ),
+]
+
+
 def self_test():
     walk = Walk(None, open(os.devnull, "w"))
     bad = 0
@@ -285,6 +309,10 @@ def self_test():
     except RuntimeError:
         print("self-test: tab_to misses a stop reached by its last Tab")
         bad += 1
+    for locus, said, want in OPTIONS_TEST:
+        if options_list(locus, said) != want:
+            print(f"self-test: options_list{locus} should give {want}")
+            bad += 1
     presses = []
     walk.press = lambda key: presses.append(key) or []
     try:
@@ -378,6 +406,23 @@ def run(args):
                 p.kill()
 
 
+def options_list(locus, said):
+    """Return (page, items) when the focus is on the options page list, else None.
+
+    Orca 46 focuses the list: "Project options." "Proxy." "List with 11 items."
+    Orca 48 focuses the item: "Project options List with 11 items" "Proxy."
+    """
+    at = [i for i, s in enumerate(said) if re.search(r"\bList with \d+ items", s)]
+    if not at:
+        return None
+    items = int(re.search(r"List with (\d+) items", said[at[0]]).group(1))
+    if locus == ("list", "Project options"):
+        return (said[at[0] - 1].rstrip(".") if at[0] else None), items
+    if locus[0] == "list item" and said[at[0]].startswith("Project options "):
+        return locus[1], items
+    return None
+
+
 def script(w):
     w.cycle("start page")
     w.tab_to("Next")
@@ -407,17 +452,14 @@ def script(w):
             break
         w.cycle(
             f"options: {name or 'first page'}",
-            until=lambda locus: locus == ("list", "Project options"),
+            until=lambda locus: options_list(locus, w.said) is not None,
         )
-        at = [i for i, s in enumerate(w.said) if re.match(r"List with \d+ items", s)]
-        items = re.match(r"List with (\d+) items", w.said[at[0]]) if at else None
-        if name is None and at and at[0] > 0:
-            # Home says nothing, so take the first page's name from the list stop.
-            name = w.said[at[0] - 1].rstrip(".")
-        seen.add(name or "first page")
+        # Home says nothing, so take the first page's name from the list stop.
+        page, items = options_list(w.locus, w.said) or (None, None)
+        seen.add(name or page or "first page")
         said = w.press("Down")
         if not said:
-            if not items or len(seen) != int(items.group(1)):
+            if items is None or len(seen) != items:
                 w.fail(f"Down said nothing after {len(seen)} pages")
             break
     w.press("Escape")
