@@ -14,7 +14,6 @@
 #include <QStandardPaths>
 #include <QStringList>
 #include <QListWidget>
-#include <QStackedWidget>
 #include <QTest>
 #include <QTextEdit>
 #include "check.h"
@@ -335,10 +334,6 @@ static void helpLine(HTTraQt *app)
     QLabel *line = d.findChild<QLabel *>("helpLine");
     const QString proxyTip = d.findChild<QWidget *>("editProxy")->toolTip();
     expect(!proxyTip.isEmpty() && line->text() == proxyTip, "the help line shows the first field's tooltip", line->text());
-    const QWidget *page = d.findChild<QStackedWidget *>("pageStack")->currentWidget();
-    const int textX = line->mapTo(&d, line->contentsRect().topLeft()).x();
-    const int pageX = page->mapTo(&d, page->layout()->contentsRect().topLeft()).x();
-    expect(textX == pageX, "the help line lines up with the page text", QString("%1 != %2").arg(textX).arg(pageX));
     expect(line->isVisible() && line->height() >= 2 * line->fontMetrics().lineSpacing(), "the help line shows two lines");
 
     QTest::keyClick(QApplication::focusWidget(), Qt::Key_Tab);

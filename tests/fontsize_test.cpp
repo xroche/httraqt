@@ -621,6 +621,26 @@ int main(int argc, char *argv[])
 
             // The page, not the buttons, takes the spare height.
             expect(dialog.buttonOk->height() <= dialog.buttonOk->sizeHint().height(), where + "/buttonOk grows", sizeText(dialog.buttonOk->size()));
+
+            QLabel *line = dialog.helpLine;
+            const QWidget *page = dialog.pageStack->currentWidget();
+            const int textX = line->mapTo(&dialog, line->contentsRect().topLeft()).x();
+            const int pageX = page->mapTo(&dialog, page->layout()->contentsRect().topLeft()).x();
+            expect(textX == pageX, where + " help line lines up with the page", QString("%1 != %2").arg(textX).arg(pageX));
+
+            // Each help text fits under the page, so the page never moves.
+            for (const QWidget *w : page->findChildren<QWidget *>()) {
+                if (w->toolTip().isEmpty()) {
+                    continue;
+                }
+
+                line->setText(w->toolTip());
+                dialog.layout()->activate();
+                const QString what = where + " help of " + w->objectName();
+                expect(line->height() >= line->heightForWidth(line->width()), what + " is cut", QString("%1 < %2").arg(line->height()).arg(line->heightForWidth(line->width())));
+                expect(line->y() >= area->geometry().bottom(), what + " covers the page", QString("%1 < %2").arg(line->y()).arg(area->geometry().bottom()));
+                expect(dialog.size() == start, what + " resizes the dialog", sizeText(dialog.size()));
+            }
         }
     }
 

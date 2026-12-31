@@ -276,9 +276,6 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WindowFlags fl)
         giveMnemonics({page}, taken);
     }
 
-    // Two lines kept, so most help texts never move the page.
-    helpLine->setMinimumHeight(2 * helpLine->fontMetrics().lineSpacing());
-    helpLine->setContentsMargins(pages[0]->layout()->contentsMargins().left(), 0, 0, 0); // lines up with the page text
     connect(qApp, &QApplication::focusChanged, this, [this](QWidget *, QWidget *now) {
         showHelp(now);
     });
@@ -374,6 +371,18 @@ void OptionsDialog::fitPages()
 
         const int width = qMax(widest, widgetOptions->width() - m.left() - m.right());
         int tallest = 0;
+        // The help line keeps room for the longest help, so the page never moves.
+        int helpHeight = 2 * helpLine->fontMetrics().lineSpacing();
+
+        for (QWidget *page : pages) {
+            const QRect room(0, 0, width + m.right() - page->layout()->contentsMargins().left(), QWIDGETSIZE_MAX);
+
+            for (QWidget *w : page->findChildren<QWidget *>()) {
+                helpHeight = qMax(helpHeight, helpLine->fontMetrics().boundingRect(room, Qt::TextWordWrap, w->toolTip()).height());
+            }
+        }
+
+        helpLine->setMinimumHeight(helpHeight);
 
         for (QWidget *page : pages) {
             tallest = qMax(tallest, page->hasHeightForWidth() ? page->heightForWidth(width) : page->minimumSizeHint().height());
@@ -720,6 +729,7 @@ void OptionsDialog::switchPages(int n)
 
     shownPage = n;
     pageStack->setCurrentIndex(n);
+    helpLine->setContentsMargins(widgetOptions->layout()->contentsMargins().left() + pages[n]->layout()->contentsMargins().left(), 0, 0, 0);
     labelLocked->setVisible(lockedPages.contains(pages[n]));
 
     if (lockedPages.contains(pages[n])) {
