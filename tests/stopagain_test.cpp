@@ -4,6 +4,7 @@
 // After a stopped mirror, a second mirror in the same window refreshes its progress and can be stopped.
 
 #include <QLabel>
+#include <QPushButton>
 #include "wizardtest.h"
 #include <QTabWidget>
 #include "ProgressTab.h"
@@ -25,8 +26,34 @@ QByteArray serve(const QByteArray &path)
     return "<html><a href=\"" + path + "x.html\">next</a></html>";
 }
 
+QTableWidget *transfers()
+{
+    return static_cast<ProgressTab *>(app->widgets[Progress])->progressSheet;
+}
+
+const QPushButton *skipButton(int row)
+{
+    return transfers()->cellWidget(row, CANCEL_COLUMN)->findChild<QPushButton *>();
+}
+
 void setup(Page page)
 {
+    if (page == Confirm && round == 1) {
+        // The inner timer runs after the queued Start click, before the progress page's first refresh.
+        QTimer::singleShot(0, app, [] {
+            QTimer::singleShot(0, app, [] {
+                if (app->currentTab != Progress) {
+                    fail("Start did not open the progress page");
+                }
+
+                if (!skipButton(0)->isHidden() || !transfers()->item(0, FILENAME_COLUMN)->text().isEmpty()
+                        || !transfers()->item(0, CANCEL_COLUMN)->data(Qt::AccessibleTextRole).toString().isEmpty()) {
+                    fail("the second mirror starts with the first mirror's transfer and its Skip");
+                }
+            });
+        });
+    }
+
     if (page == Confirm) {
         app->buttonsWidget->nextButton->setFocus(Qt::TabFocusReason); // the user tabbed to Start
 
@@ -48,7 +75,8 @@ void tick(const QString &url, const QString &base)
 {
     fillWizard(url, base, projects[round], setup);
 
-    if (step == Running && running()) {
+    // The first mirror stops with a transfer on row 0, which the second must not show.
+    if (step == Running && running() && (round == 1 || !skipButton(0)->isHidden())) {
         QWidget *tabs = app->widgets[Progress]->findChild<QTabWidget *>("tabWidget");
 
         // On Stop, a second Enter after Start would ask to stop the mirror.

@@ -1110,9 +1110,7 @@ void HTTraQt::activatePage(int pageNum)
     macPrefsAct->setEnabled(pageNum < 4); // in no menu outside macOS
 
     if (running) {
-        for (int i = 1; i < NStatsBuffer; i++) {
-            progressTab()->progressSheet->setRowHidden(i, true);
-        }
+        progressTab()->clearRows(); // row 0 still shows the last mirror's transfer until the engine's first refresh
 
         launch();
     }

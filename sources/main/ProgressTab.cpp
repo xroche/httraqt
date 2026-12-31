@@ -317,6 +317,21 @@ void ProgressTab::nameSkipButton(int row)
 }
 
 
+void ProgressTab::clearRows()
+{
+    for (int i = 0; i < NStatsBuffer; i++) {
+        for (int column = DESCR_COLUMN; column < CANCEL_COLUMN; column++) {
+            setCellText(i, column, QString());
+            progressSheet->item(i, column)->setToolTip(QString());
+        }
+
+        setBar(i, 0, 1000);
+        showSkipButton(i, false);
+        progressSheet->setRowHidden(i, i > 0);
+    }
+}
+
+
 void ProgressTab::showSkipButton(int row, bool shown)
 {
     cancelButtons[row]->setHidden(!shown);
