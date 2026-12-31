@@ -29,7 +29,7 @@ const hts_browser_login_api *qtBrowserLoginTable(uint32_t abi);
 const hts_browser_login_api *loginCheckTable(const hts_browser_login_api *table);
 
 /// Returns the system backend this platform loads, or "" when it has none.
-/// Windows: WhttBrowserLogin.dll beside the program. macOS: none until the WKWebView backend exists.
+/// Windows: WhttBrowserLogin.dll beside the program. macOS: the WKWebView backend in the app bundle's PlugIns folder.
 QString systemLoginLibrary();
 
 /// Returns COOKIE as a Qt cookie, or a null cookie when its size is below the ABI 1 size.
