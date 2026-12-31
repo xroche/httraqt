@@ -56,7 +56,7 @@ def toml_list(items):
 
 
 def toml_lines(items):
-    """Return one sorted item per line, so PRs adding files do not conflict."""
+    """Return a TOML array of ITEMS, sorted, one per line, so PRs rarely conflict."""
     return "[\n" + "".join(f"    {json.dumps(i)},\n" for i in sorted(items)) + "]"
 
 
