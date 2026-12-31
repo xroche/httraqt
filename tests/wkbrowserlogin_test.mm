@@ -1582,9 +1582,25 @@ HtsBlJsDialog *waitDialog(hts_browser_login_id sid)
     return s != nullptr && s->dialogs.count == 1 ? s->dialogs[0] : nil;
 }
 
-/// Each JavaScript dialog shows as a sheet on the login window, and the page gets the answer clicked.
+/// Is any sheet still on screen?
+bool sheetShown()
+{
+    for (NSWindow *w in NSApp.windows) {
+        if (w.sheet && w.visible) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+/// Each dialog is a sheet on the login window, and the page gets the answer clicked.
 void testJsDialogs()
 {
+    NSBundle *appKit = [NSBundle bundleForClass:[NSAlert class]];
+    expect(![[appKit localizedStringForKey:@"OK" value:@"-" table:@"Common"] isEqualToString:@"-"]
+           && ![[appKit localizedStringForKey:@"Cancel" value:@"-" table:@"Common"] isEqualToString:@"-"],
+           "AppKit's Common table has the OK and Cancel titles");
     Run run;
     Run *r = &run;
     expect(openRun(r, HTS_BL_PROFILE_MEMORY, "wkjsdialogs") == HTS_BL_RESULT_OK, "open() for the dialog check");
@@ -1603,22 +1619,25 @@ void testJsDialogs()
         return;
     }
 
-    NSString *html = [NSString stringWithFormat:@"<!DOCTYPE html><script>var a = confirm('c1'); var b = prompt('p', 'x');"
-                      " var c = confirm('c2'); alert('a'); location = 'http://127.0.0.1:%d/got?' + a + ',' + b + ',' + c;"
-                      "</script>", port];
+    // h: a hidden blank popup asks, then c1 = OK, p = typed, q = Cancel, c2 = Cancel, then the alert.
+    NSString *html = [NSString stringWithFormat:@"<!DOCTYPE html><script>var h = window.open('').confirm('h');"
+                      " var a = confirm('c1'); var b = prompt('p', 'x'); var q = prompt('q', 'y'); var c = confirm('c2');"
+                      " alert('a'); location = 'http://127.0.0.1:%d/got?' + [h, a, b, q, c].join();</script>", port];
     [s->view loadHTMLString:html baseURL:[NSURL URLWithString:@"http://wk.test/dialogs"]];
     HtsBlJsDialog *d = waitDialog(sid);
-    expect(d != nil, "confirm() shows a dialog");
+    expect(d != nil && [d.alert.messageText isEqualToString:@"c1"], "confirm() shows its text, and a hidden popup's does not");
     expect(d != nil && s->window.attachedSheet == d.alert.window, "the dialog is a sheet on the login window");
-    expect(d != nil && [d.alert.messageText isEqualToString:@"c1"], "the dialog shows the page's text");
     expect(d != nil && [d.alert.informativeText isEqualToString:@"http://wk.test"], "the dialog names the page's site");
     expect(d != nil && d.alert.buttons.count == 2 && [d.alert.buttons[1].keyEquivalent isEqualToString:@"\033"],
            "confirm() has a second button that Escape presses");
     [d.alert.buttons[0] performClick:nil];
     d = waitDialog(sid);
     expect(d != nil && d.input != nil && [d.input.stringValue isEqualToString:@"x"], "prompt() shows its default text");
+    expect(d != nil && d.alert.window.initialFirstResponder == d.input, "the prompt's field gets the focus");
     d.input.stringValue = @"typed";
     [d.alert.buttons[0] performClick:nil];
+    d = waitDialog(sid);
+    [d.alert.buttons[1] performClick:nil];
     d = waitDialog(sid);
     expect(d != nil && [d.alert.messageText isEqualToString:@"c2"], "the second confirm() shows");
     [d.alert.buttons[1] performClick:nil];
@@ -1627,17 +1646,18 @@ void testJsDialogs()
     [d.alert.buttons[0] performClick:nil];
     std::string head;
     const int c = acceptRequest(fd, &head);
-    expect(head.find("GET /got?true,typed,false ") != std::string::npos,
-           ("the page gets each answer, got " + head.substr(0, 40)).c_str());
+    expect(head.find("GET /got?false,true,typed,,false ") != std::string::npos,
+           ("the page gets each answer, got " + head.substr(0, 50)).c_str());
     answerAndClose(c, "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
     ::close(fd);
     closeRun(r, HTS_BL_CLOSE_DISCARD);
 }
 
-enum class DialogIn { Login, Popup };
+enum class DialogIn { Login, Popup, Queued };
+enum class DialogEnd { Discard, Harvest, ClosePopup };
 
-/// A login that ends during a dialog answers it, and takes its sheet away.
-void testJsDialogEnds(DialogIn where, int32_t mode, int32_t expected)
+/// Ending a login or a popup during a dialog answers it no once, and takes its sheet away.
+void testJsDialogEnds(DialogIn where, DialogEnd how)
 {
     Run run;
     Run *r = &run;
@@ -1657,9 +1677,9 @@ void testJsDialogEnds(DialogIn where, int32_t mode, int32_t expected)
         return;
     }
 
-    NSString *page = where == DialogIn::Login
-                     ? @"<!DOCTYPE html><script>confirm('q');</script>"
-                     : [NSString stringWithFormat:@"<!DOCTYPE html><script>window.open('http://127.0.0.1:%d/pop');</script>", port];
+    NSString *page = where == DialogIn::Popup
+                     ? [NSString stringWithFormat:@"<!DOCTYPE html><script>window.open('http://127.0.0.1:%d/pop');</script>", port]
+                     : @"<!DOCTYPE html><script>confirm('q'); confirm('q2');</script>";
     [s->view loadHTMLString:page baseURL:[NSURL URLWithString:@"http://wk.test/end"]];
 
     if (where == DialogIn::Popup) {
@@ -1672,12 +1692,53 @@ void testJsDialogEnds(DialogIn where, int32_t mode, int32_t expected)
 
     HtsBlJsDialog *d = waitDialog(sid);
     expect(d != nil, "control: the page's confirm() shows");
-    NSWindow *on = where == DialogIn::Login ? s->window : (s->popups.count == 1 ? s->popups[0].window : nil);
-    expect(d != nil && on != nil && d.window == on, "the dialog is a sheet on the window of its page");
-    expect(closeRun(r, mode) == expected, "the login ends as asked during the dialog");
+
+    if (where == DialogIn::Queued && d != nil) {
+        // The second dialog waits for the first sheet to leave, and the login ends meanwhile.
+        [d.alert.buttons[0] performClick:nil];
+        pumpUntil(waitMs, ^{
+            Session *t = findSession(sid);
+            return t != nullptr && t->dialogs.count == 1 && t->dialogs[0] != d;
+        });
+        d = s->dialogs.firstObject;
+    }
+
+    NSWindow *on = where == DialogIn::Popup ? (s->popups.count == 1 ? s->popups[0].window : nil) : s->window;
+    expect(d != nil && on != nil && d.parent == on, "the dialog is a sheet on the window of its page");
+    __block int calls = 0;
+    __block BOOL said = YES;
+    __block bool finishing = true;
+
+    if (d != nil) {
+        void (^handler)(BOOL, NSString *) = d.handler;
+        d.handler = ^(BOOL ok, NSString *text) {
+            calls++;
+            said = ok;
+            Session *t = findSession(sid);
+            finishing = t == nullptr || t->finishing;
+            handler(ok, text);
+        };
+    }
+
+    if (how == DialogEnd::ClosePopup) {
+        HtsBlPopup *p = s->popups.firstObject;
+        [p windowShouldClose:p.window];
+        expect(r->ends == 0 && s->popups.count == 0, "closing the popup leaves the login open");
+        closeRun(r, HTS_BL_CLOSE_DISCARD);
+    } else if (how == DialogEnd::Harvest) {
+        expect(closeRun(r, HTS_BL_CLOSE_HARVEST) == HTS_BL_RESULT_DONE_HOST, "the harvest ends the login");
+        expect(!finishing, "the harvest answers the dialog before the login ends");
+    } else {
+        expect(closeRun(r, HTS_BL_CLOSE_DISCARD) == HTS_BL_RESULT_DISCARDED, "the discard ends the login");
+    }
+
     expect(r->ends == 1, "the login ends once");
-    expect(d != nil && d.answer == nil, "the page gets its answer when the login ends");
-    expect(d != nil && !d.alert.window.visible, "the sheet goes away with the login");
+    expect(calls == 1 && !said, "the page gets one answer, no");
+    expect(d != nil && d.alert.window.sheetParent == nil, "the sheet leaves its window");
+    pumpUntil(500, ^{
+        return false;
+    });
+    expect(!sheetShown(), "no sheet stays on screen");
 }
 
 /// A refused connection reports its URL, but a scheme WebKit cannot show keeps the page on screen.
@@ -2031,13 +2092,19 @@ int main(int argc, char **argv)
             testJsDialogs();
         }
         @autoreleasepool {
-            testJsDialogEnds(DialogIn::Login, HTS_BL_CLOSE_DISCARD, HTS_BL_RESULT_DISCARDED);
+            testJsDialogEnds(DialogIn::Login, DialogEnd::Discard);
         }
         @autoreleasepool {
-            testJsDialogEnds(DialogIn::Login, HTS_BL_CLOSE_HARVEST, HTS_BL_RESULT_DONE_HOST);
+            testJsDialogEnds(DialogIn::Login, DialogEnd::Harvest);
         }
         @autoreleasepool {
-            testJsDialogEnds(DialogIn::Popup, HTS_BL_CLOSE_HARVEST, HTS_BL_RESULT_DONE_HOST);
+            testJsDialogEnds(DialogIn::Queued, DialogEnd::Harvest);
+        }
+        @autoreleasepool {
+            testJsDialogEnds(DialogIn::Popup, DialogEnd::Harvest);
+        }
+        @autoreleasepool {
+            testJsDialogEnds(DialogIn::Popup, DialogEnd::ClosePopup);
         }
         @autoreleasepool {
             testPendingHistoryFinalUrl();
