@@ -46,7 +46,13 @@ def check(label, got, want):
 
 code, out, toml = run({"old.cpp": "int a;\n", "new/sub/b.cpp": f"// {TAG} MIT\n"})
 check("matching headers pass", (code, out), (0, ""))
-check("* becomes **", 'path = ["new/**.cpp"]' in toml, True)
+check("* becomes **", '\n    "new/**.cpp",\n' in toml, True)
+_, _, toml = run({}, COPYRIGHT.replace("new/*.cpp", "z.cpp a.cpp"))
+check(
+    "paths are sorted, one per line",
+    'path = [\n    "a.cpp",\n    "z.cpp",\n]' in toml,
+    True,
+)
 check("Expat becomes MIT", 'SPDX-License-Identifier = "MIT"' in toml, True)
 
 STALE = "old.cpp: the header says "

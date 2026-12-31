@@ -55,6 +55,11 @@ def toml_list(items):
     return "[" + ", ".join(json.dumps(i) for i in items) + "]"
 
 
+def toml_lines(items):
+    """Return a TOML array of ITEMS, sorted, one per line, so PRs rarely conflict."""
+    return "[\n" + "".join(f"    {json.dumps(i)},\n" for i in sorted(items)) + "]"
+
+
 def reuse_toml(file_rules):
     out = [
         "# Generated from COPYRIGHT by tools/gen-reuse-toml.py, so edit COPYRIGHT.",
@@ -65,7 +70,7 @@ def reuse_toml(file_rules):
             "",
             "[[annotations]]",
             # A DEP-5 "*" also matches "/", as a REUSE.toml "**" does.
-            "path = " + toml_list([g.replace("*", "**") for g in globs]),
+            "path = " + toml_lines([g.replace("*", "**") for g in globs]),
             "SPDX-FileCopyrightText = " + toml_list(holders),
             "SPDX-License-Identifier = " + json.dumps(license),
         ]
