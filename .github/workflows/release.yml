@@ -411,6 +411,8 @@ jobs:
           hdiutil attach -nobrowse -readonly -mountpoint "$RUNNER_TEMP/dmg" "$RUNNER_TEMP/dl/HTTraQt.dmg"
           ditto "$RUNNER_TEMP/dmg/HTTraQt.app" "$RUNNER_TEMP/HTTraQt.app"
           test -x "$RUNNER_TEMP/HTTraQt.app/Contents/MacOS/HTTraQt"
+          # make-app.sh skips the login backend silently when the build made none.
+          test -f "$RUNNER_TEMP/HTTraQt.app/Contents/PlugIns/libhtsbrowserlogin-wk.dylib"
           hdiutil detach "$RUNNER_TEMP/dmg"
           res="$RUNNER_TEMP/HTTraQt.app/Contents/Resources"
           smoke() {

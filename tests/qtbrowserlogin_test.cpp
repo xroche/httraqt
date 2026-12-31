@@ -140,12 +140,14 @@ static void answer(QTcpSocket *s)
     } else if (path == "/signin") {
         // The page waits for the popup's answer, as a popup sign-in does.
         body = "<html><body><script>window.addEventListener('message', function(e) {"
-               " location = '/home?' + e.data; }); window.open('/auth', 'auth', 'width=300,height=200');</script></body></html>";
+               " location = '/home?' + e.data; }); window.open(location.protocol + '//localhost:' + location.port + '/auth', 'auth',"
+               " 'width=300,height=200');</script></body></html>";
     } else if (path == "/blanksignin") {
         // As msal-browser does, the popup opens blank and gets its address after an await.
         body = "<html><body><script>window.addEventListener('message', function(e) {"
                " location = '/home?' + e.data; }); var w = window.open('about:blank', 'auth', 'width=300,height=200');"
-               " setTimeout(function() { w.location = '/auth'; }, 300);</script></body></html>";
+               " setTimeout(function() { w.location = location.protocol + '//localhost:' + location.port + '/auth'; }, 300);"
+               "</script></body></html>";
     } else if (path == "/auth") {
         body = "<html><body><script>if (window.opener) { window.opener.postMessage('signed', '*'); }"
                " window.close();</script></body></html>";
@@ -1010,6 +1012,9 @@ static void testPopupSignIn(QWidget *parent, const char *path)
     expect(popups.shown > 0, qPrintable(QString("control: the sign-in page opened a popup window, from ") + path));
     api->close(h.id, HTS_BL_CLOSE_DISCARD);
     expect(finishedWith(h, HTS_BL_RESULT_DISCARDED), "the sign-in session ends");
+    const QString other = QString(base).replace("127.0.0.1", "localhost");
+    expect(h.events.contains("page:" + other),
+           qPrintable("the closed popup's host is reported, got " + h.events.filter("page:").join(',')));
     api->forget("popsign", HTS_BL_PROFILE_MEMORY, 0);
 }
 
@@ -1350,7 +1355,7 @@ static void testAlerts(QWidget *parent)
         api->close(h.id, HTS_BL_CLOSE_DISCARD);
     };
     // A discard leaves no box to answer, so these keep the platform's own boxes.
-    // TODO: run on macOS, https://github.com/xroche/httraqt/issues/452
+    // No Qt timer fires inside a native macOS alert, so these cannot act there.
     if (QOperatingSystemVersion::currentType() != QOperatingSystemVersion::MacOS) {
         testAlertThen(parent, "/alert", "a host discard during a native alert", discard, true);
         testAlertThen(parent, "/alertpop", "a host discard during a popup's native alert", discard, true);
@@ -1903,6 +1908,71 @@ static void testParentGone()
     }
 
     api->forget("gone", HTS_BL_PROFILE_MEMORY, 0);
+}
+
+/// The host deletes the parent inside an alert() box, so the window must wait for the box to close.
+static void testParentGoneInAlert()
+{
+    std::fprintf(stderr, "CASE: a parent deleted during an alert\n");
+    // A native macOS box runs its own loop, where no test timer runs.
+    const bool native = !QCoreApplication::testAttribute(Qt::AA_DontUseNativeDialogs);
+    QCoreApplication::setAttribute(Qt::AA_DontUseNativeDialogs);
+    QWidget *parent = new QWidget();
+    parent->show();
+    Host h;
+    h.parent = parent;
+    hts_browser_login_request r = request(&h, "alertgone", "/alert");
+    api->open(&r, nullptr);
+    QPointer<QDialog> w = windowOf(parent);
+    QPointer<QMessageBox> held;
+    QList<QPointer<QObject>> dropped;
+    QTimer poll;
+    QObject::connect(&poll, &QTimer::timeout, &poll, [&]() {
+        const QList<QMessageBox *> boxes = jsDialogs(parent);
+
+        if (boxes.isEmpty()) {
+            return;
+        }
+
+        // This runs inside the box's loop.
+        poll.stop();
+        held = boxes.first();
+        dropped << w.data() << held.data();
+
+        for (QWebEngineView *v : w->findChildren<QWebEngineView *>()) {
+            dropped << v << v->page();
+        }
+
+        h.parent = nullptr;
+        delete parent;
+        // A host that closes the login now still gets BROWSER_GONE.
+        api->close(h.id, HTS_BL_CLOSE_DISCARD);
+        expect(std::none_of(dropped.begin(), dropped.end(), [](const QPointer<QObject> &o) {
+            return o.isNull();
+        }), "the window, the view and the box wait for the alert to return");
+        expect(!w.isNull() && !w->isVisible(), "a parent deleted during an alert hides the login window");
+        // On macOS, the deletes above can use up the wake-up that ends the box's loop.
+        QCoreApplication::eventDispatcher()->interrupt();
+    });
+    QTimer rescue;
+    rescue.setSingleShot(true);
+    QObject::connect(&rescue, &QTimer::timeout, &rescue, [&]() {
+        if (!held.isNull()) {
+            held->reject();
+        }
+    });
+    rescue.start(30000);
+    poll.start(50);
+    expect(waitFor([&]() {
+        return !dropped.isEmpty();
+    }), "control: the page shows an alert box, before its parent is deleted");
+    expect(waitFor([&]() {
+        return allGone(dropped);
+    }, 10000), "the window of a deleted parent is deleted once the alert returns");
+    expect(finishedWith(h, HTS_BL_RESULT_BROWSER_GONE), "a parent deleted during an alert ends the login as BROWSER_GONE");
+    rescue.stop();
+    api->forget("alertgone", HTS_BL_PROFILE_MEMORY, 0);
+    QCoreApplication::setAttribute(Qt::AA_DontUseNativeDialogs, !native);
 }
 
 /// A FRESH wipe from a crash callback leaves the crashed page alone.
@@ -3521,6 +3591,7 @@ int main(int argc, char **argv)
     testClearForgetsSites(parent);
     testFinalUrlEncoded(parent);
     testParentGone();
+    testParentGoneInAlert();
     testFreshInsideSignal(parent);
     testKeep(parent);
     testDiskClear(parent);
