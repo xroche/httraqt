@@ -50,7 +50,7 @@ appstream-util validate-relax --nonet %{buildroot}%{_metainfodir}/io.github.xroc
 
 %files
 %license LICENSE COPYRIGHT
-%doc README README.md
+%doc README README.md NEWS.md
 %{_bindir}/%{name}
 %{_datadir}/applications/%{name}.desktop
 %{_datadir}/icons/hicolor/*/apps/%{name}.*
