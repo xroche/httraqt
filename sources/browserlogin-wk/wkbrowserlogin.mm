@@ -1009,6 +1009,8 @@ NSString *appKitText(NSString *key)
 void showDialog(hts_browser_login_id sid, WKWebView *v, WKFrameInfo *frame, JsKind kind, NSString *message,
                 NSString *defaultText, void (^answer)(BOOL ok, NSString *text))
 {
+    answer(NO, nil); // negative control: master behaviour
+    return;
     Session *s = findSession(sid);
     NSWindow *win = v.window;
 
