@@ -78,8 +78,7 @@ namespace
 
 /// Cookies may trail their page this long.
 const int settleMs = 300;
-/// A wipe waits this long to retry deleting a locked folder.
-const int staleDeleteMs = 1000;
+const int staleDeleteMs = qtBrowserLoginStaleDeleteMs;
 /// A pump wakes this often to check its condition.
 const int pumpSliceMs = 20;
 /// How long the quit waits after deleting the login profiles.
@@ -191,7 +190,7 @@ struct Backend {
     // Qt runs these dialogs in nested loops, so deletes wait until all return.
     int jsDialogs = 0;
     QList<QPointer<QObject>> doomed;
-    // Generation folders of forgotten profiles that a dialog keeps alive, erased after them.
+    // deleteDoomed() erases these folders of dropped profiles once the dialogs return.
     QStringList doomedGens;
 };
 
@@ -644,7 +643,7 @@ void makeWeb(Profile *p, hts_browser_login_id traceId)
     traceDetail(traceId, HTS_BL_EV_PROFILE_CREATED, QString::fromUtf8(p->name));
 }
 
-/// Erases P's generation folder once the dialogs return, if a dialog keeps its profile alive.
+/// If a dialog keeps P's profile alive, queues P's folder for erasing after the dialogs.
 void eraseGenAfterDialogs(const Profile *p)
 {
     if (p->mode != HTS_BL_PROFILE_MEMORY && p->web != nullptr && bk().jsDialogs > 0) {
@@ -983,6 +982,7 @@ void wipe(Profile *p, hts_browser_login_id traceId)
         s->page = nullptr;
     }
 
+    eraseGenAfterDialogs(p);
     dropWeb(p, traceId);
 
     if (p->mode != HTS_BL_PROFILE_MEMORY) {
