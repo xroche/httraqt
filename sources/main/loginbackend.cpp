@@ -45,8 +45,11 @@ QString systemLoginLibrary()
 #ifdef Q_OS_WIN
     // A full path, so a DLL in the working folder cannot stand in for it.
     return QDir::toNativeSeparators(QDir(QCoreApplication::applicationDirPath()).filePath("WhttBrowserLogin.dll"));
+#elif defined(Q_OS_MACOS)
+    const QString dir = QCoreApplication::applicationDirPath();
+    // Outside an app bundle, ../PlugIns could be any folder.
+    return dir.endsWith(".app/Contents/MacOS") ? QDir::cleanPath(dir + "/../PlugIns/libhtsbrowserlogin-wk.dylib") : QString();
 #else
-    // macOS: the WKWebView backend's library goes here once it exists.
     return QString();
 #endif
 }

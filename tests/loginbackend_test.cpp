@@ -1133,11 +1133,46 @@ static void checkLibrary(const QString &dir)
            "a library whose window outlives the host stays loaded, and that window ends safely");
 }
 
+/// BUNDLED means this test runs from inside an app that ships its backend.
+static void checkSystemLibrary(bool bundled)
+{
+    const QString lib = systemLoginLibrary();
+    const QString appDir = QCoreApplication::applicationDirPath();
+#if defined(Q_OS_WIN)
+    expect(lib == QDir::toNativeSeparators(appDir + "/WhttBrowserLogin.dll"), "Windows loads the DLL beside the program");
+#elif defined(Q_OS_MACOS)
+    if (appDir.endsWith(".app/Contents/MacOS")) {
+        expect(lib == QDir::cleanPath(appDir + "/../PlugIns/libhtsbrowserlogin-wk.dylib"),
+               "macOS loads the WKWebView backend from the app's PlugIns folder");
+    } else {
+        expect(lib.isEmpty(), "outside an app bundle, macOS loads no login library");
+    }
+#else
+    expect(lib.isEmpty(), "Linux has no system login library");
+#endif
+
+    BrowserLoginHost host;
+    QString version;
+    expect(host.pick(lib, &fakeGet) && host.available(&version), "the app picks a login backend");
+
+    if (bundled) {
+        expect(version != "fake 1.0", "the bundled library wins over the in-process table");
+    } else if (!QFile::exists(lib)) {
+        expect(version == "fake 1.0", "without the library, the in-process table is picked");
+    }
+}
+
 int main(int argc, char **argv)
 {
     // A FAIL line printed before a crash must still reach the log. MSVC refuses _IOLBF with no buffer.
     std::setvbuf(stdout, nullptr, _IONBF, 0);
     QApplication app(argc, argv);
+
+    if (app.arguments().contains("--bundled")) {
+        checkSystemLibrary(true);
+        return exitCode();
+    }
+
     QTemporaryDir dir;
     QWidget parent;
     QWidget child(&parent);
@@ -1162,6 +1197,7 @@ int main(int argc, char **argv)
     checkEndInOpen();
     checkFinishAfterQuit(app);
     checkLibrary(dir.path());
+    checkSystemLibrary(false);
 
     for (const QString &v : fake.violations) {
         expect(false, qPrintable("the backend saw: " + v));
