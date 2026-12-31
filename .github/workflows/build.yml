@@ -307,11 +307,11 @@ jobs:
 
       - name: Run the tests
         run: |
-          # PROBE #452: run one alert case 3 times; sample the process at 20 s and 90 s if it still runs.
-          set -uo pipefail
+          # PROBE #452: run one alert case 6 times; sample the process at 20 s and 90 s if it still runs.
+          set +e -uo pipefail
           bin="$(find "$RUNNER_TEMP/bld" -name qtbrowserlogin_test -type f -perm -u+x | head -1)"
           echo "binary: $bin"
-          for i in 1 2 3; do
+          for i in 1 2 3 4 5 6; do
               echo "::group::probe run $i"
               "$bin" --probe-452 >"$RUNNER_TEMP/probe-$i.txt" 2>&1 &
               pid=$!
@@ -325,12 +325,15 @@ jobs:
                   fi
               done
               if kill -0 "$pid" 2>/dev/null; then
-                  echo "--- HANG: still running at 90 s, sample"
+                  echo "--- HANG: still running at 90 s, trace so far:"
+                  cat "$RUNNER_TEMP/probe-$i.txt"
+                  echo "--- sample"
                   sample "$pid" 3 -file "$RUNNER_TEMP/sample-$i-90.txt" >/dev/null 2>&1 && cat "$RUNNER_TEMP/sample-$i-90.txt"
                   kill -KILL "$pid"
               fi
-              wait "$pid"
-              echo "--- exit status $? after $t s"
+              rc=0
+              wait "$pid" || rc=$?
+              echo "--- exit status $rc after $t s"
               cat "$RUNNER_TEMP/probe-$i.txt"
               echo "::endgroup::"
           done
