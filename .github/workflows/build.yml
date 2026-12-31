@@ -1267,7 +1267,7 @@ jobs:
 
   rpm:
     name: rpm package (rpmlint)
-    # The Fedora slot is built on this same image; see gh-runner/Containerfile.fedora in httrack-works.
+    # The Fedora slot runs the image pinned below, so it needs no container.
     runs-on: ${{ vars.SELFHOSTED_FEDORA_ON == '1' && github.actor == 'xroche' && github.triggering_actor == 'xroche' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == 'xroche/httraqt' && github.event.pull_request.user.login == 'xroche')) && 'selfhosted-httraqt-fedora' || 'ubuntu-24.04' }}
     # fedora:45
     container: ${{ !(vars.SELFHOSTED_FEDORA_ON == '1' && github.actor == 'xroche' && github.triggering_actor == 'xroche' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == 'xroche/httraqt' && github.event.pull_request.user.login == 'xroche'))) && 'fedora@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c' || '' }}

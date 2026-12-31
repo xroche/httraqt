@@ -1,14 +1,14 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Xavier Roche
 
-# Every job runs on a GitHub-hosted label, except the one line below, which may send xroche's own runs elsewhere,
-# and the jobs that reuse it through its YAML anchor.
+# Every job runs on a GitHub-hosted label, except through the pinned lines below, which may send xroche's own runs
+# elsewhere, and the jobs that reuse the first one through its YAML anchor.
 set(routed [==[runner: &selfhosted ${{ vars.SELFHOSTED_ON == '1' && github.actor == 'xroche' && github.triggering_actor == 'xroche' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == 'xroche/httraqt' && github.event.pull_request.user.login == 'xroche')) && 'selfhosted-linux' || 'ubuntu-24.04' }}]==])
 
 file(GLOB workflows "${SRC}/.github/workflows/*.yml" "${SRC}/.github/workflows/*.yaml")
 # The PR gate may follow clang-tidy there, so it needs no guard of its own.
 set(gate [==[runs-on: ${{ github.event_name == 'pull_request' && needs.clang-tidy.outputs.environment == 'self-hosted' && 'selfhosted-linux' || 'ubuntu-24.04' }}]==])
-# deb and rpm run on their distro slot, without their container, under that slot's own flag.
+# A flag per slot sends xroche's deb and rpm runs to their distro slot, without their container.
 set(distro
     [==[runs-on: ${{ vars.SELFHOSTED_SID_ON == '1' && github.actor == 'xroche' && github.triggering_actor == 'xroche' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == 'xroche/httraqt' && github.event.pull_request.user.login == 'xroche')) && 'selfhosted-httraqt-sid' || 'ubuntu-24.04' }}]==]
     [==[runs-on: ${{ vars.SELFHOSTED_FEDORA_ON == '1' && github.actor == 'xroche' && github.triggering_actor == 'xroche' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == 'xroche/httraqt' && github.event.pull_request.user.login == 'xroche')) && 'selfhosted-httraqt-fedora' || 'ubuntu-24.04' }}]==]
@@ -70,16 +70,34 @@ foreach(want
     endif()
 endforeach()
 
-# Each line sits once in build.yml, inside its own job: deb, rpm, deb, rpm.
+# Only the four pinned lines may name a distro flag or label, in any workflow.
+set(seen "")
+foreach(wf ${workflows})
+    file(STRINGS "${wf}" lines REGEX "SELFHOSTED_(SID|FEDORA)_ON|selfhosted-httraqt-(sid|fedora)")
+    foreach(line IN LISTS lines)
+        string(STRIP "${line}" line)
+        list(FIND distro "${line}" at)
+        if(at EQUAL -1)
+            message(FATAL_ERROR "a distro slot may be reached only through the pinned lines, in ${wf}:\n${line}")
+        endif()
+        list(APPEND seen "${line}")
+    endforeach()
+endforeach()
+list(LENGTH seen seen_count)
+list(REMOVE_DUPLICATES seen)
+list(LENGTH seen distinct)
+if(NOT seen_count EQUAL 4 OR NOT distinct EQUAL 4)
+    message(FATAL_ERROR "expected each of the 4 distro lines once, found ${seen_count} lines, ${distinct} distinct")
+endif()
+
+# Pin each line to its job, so a swap fails.
 set(jobs deb rpm deb rpm)
 foreach(want job IN ZIP_LISTS distro jobs)
-    string(FIND "${build}" "\n    ${want}\n" first)
-    string(FIND "${build}" "\n    ${want}\n" last REVERSE)
     string(FIND "${build}" "\n  ${job}:\n" start)
     string(SUBSTRING "${build}" ${start} -1 body)
     string(REGEX MATCH "^\n  ${job}:\n(    [^\n]*\n|\n)*" body "${body}")
     string(FIND "${body}" "\n    ${want}\n" inside)
-    if(first EQUAL -1 OR NOT first EQUAL last OR inside EQUAL -1)
-        message(FATAL_ERROR "expected this line once in build.yml, in the ${job} job:\n${want}")
+    if(inside EQUAL -1)
+        message(FATAL_ERROR "expected this line in the ${job} job of build.yml:\n${want}")
     endif()
 endforeach()
