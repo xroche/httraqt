@@ -191,6 +191,15 @@ int main(int argc, char **argv)
     expect(skipCellInStep(sheet, 0) && skipCellInStep(sheet, 1), "the Skip cells after the wait", spoken(sheet, 0, CANCEL_COLUMN));
     expect(skipButton(sheet, 1)->isVisible() && spoken(sheet, 1, CANCEL_COLUMN) == app.translate(_SKIP) + " example.com/page.html",
            "a transfer row after the wait shows a named Skip", spoken(sheet, 1, CANCEL_COLUMN));
+    // A parse after the wait gets back the Skip that stops it.
+    app.StatsBuffer[0].name = "a.example/next.html";
+    app.global_opt->state._hts_in_html_parsing = 1;
+    progress->inProcessRefresh();
+    QCoreApplication::processEvents();
+    expect(!sheet->isRowHidden(0) && skipButton(sheet, 0)->isVisible()
+           && spoken(sheet, 0, CANCEL_COLUMN) == app.translate(_SKIP) + " a.example/next.html",
+           "the scanning row after the wait shows a named Skip", spoken(sheet, 0, CANCEL_COLUMN));
+    app.global_opt->state._hts_in_html_parsing = 0;
 
     app.StatsBuffer[1].sizeTotal = -1;
     progress->inProcessRefresh();

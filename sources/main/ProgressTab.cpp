@@ -724,6 +724,8 @@ void ProgressTab::updateTransferRows(int parsePercent, bool paused)
         setBar(0, parsePercent, 100);
         setCellText(0, DESCR_COLUMN, translate(_SCANNING));
         setCellText(0, FILENAME_COLUMN, mainWindow->StatsBuffer[0].name);
+        showSkipButton(0, true); // Skip stops the parse
+        progressSheet->setRowHidden(0, false); // an empty row 0 was hidden before the parse
         nameSkipButton(0);
 
     }
