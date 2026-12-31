@@ -140,12 +140,14 @@ static void answer(QTcpSocket *s)
     } else if (path == "/signin") {
         // The page waits for the popup's answer, as a popup sign-in does.
         body = "<html><body><script>window.addEventListener('message', function(e) {"
-               " location = '/home?' + e.data; }); window.open('/auth', 'auth', 'width=300,height=200');</script></body></html>";
+               " location = '/home?' + e.data; }); window.open(location.protocol + '//localhost:' + location.port + '/auth', 'auth',"
+               " 'width=300,height=200');</script></body></html>";
     } else if (path == "/blanksignin") {
         // As msal-browser does, the popup opens blank and gets its address after an await.
         body = "<html><body><script>window.addEventListener('message', function(e) {"
                " location = '/home?' + e.data; }); var w = window.open('about:blank', 'auth', 'width=300,height=200');"
-               " setTimeout(function() { w.location = '/auth'; }, 300);</script></body></html>";
+               " setTimeout(function() { w.location = location.protocol + '//localhost:' + location.port + '/auth'; }, 300);"
+               "</script></body></html>";
     } else if (path == "/auth") {
         body = "<html><body><script>if (window.opener) { window.opener.postMessage('signed', '*'); }"
                " window.close();</script></body></html>";
@@ -1010,6 +1012,9 @@ static void testPopupSignIn(QWidget *parent, const char *path)
     expect(popups.shown > 0, qPrintable(QString("control: the sign-in page opened a popup window, from ") + path));
     api->close(h.id, HTS_BL_CLOSE_DISCARD);
     expect(finishedWith(h, HTS_BL_RESULT_DISCARDED), "the sign-in session ends");
+    const QString other = QString(base).replace("127.0.0.1", "localhost");
+    expect(h.events.contains("page:" + other),
+           qPrintable("the closed popup's host is reported, got " + h.events.filter("page:").join(',')));
     api->forget("popsign", HTS_BL_PROFILE_MEMORY, 0);
 }
 
@@ -1239,6 +1244,111 @@ static void testAlertThen(QWidget *parent, const char *path, const char *what,
     profileWarned = profileWarned || warnedBefore;
 }
 
+/// While another page's alert is up, open() after forget() gets new storage, and the old folders stay deleted.
+static void testForgetInAlert(QWidget *parent, bool clear)
+{
+    const QString what = clear ? "forget() after a Clear during an alert" : "forget() during an alert";
+    std::fprintf(stderr, "CASE: %s\n", what.toUtf8().constData());
+    BoxRescue rescue(parent, ", after " + what);
+    QTemporaryDir tmp;
+    const QByteArray folder = (tmp.path() + "/inalert").toUtf8();
+    Host a, b, y;
+    a.parent = b.parent = y.parent = parent;
+    hts_browser_login_request ra = request(&a, folder.constData(), "/login", HTS_BL_PROFILE_KEEP);
+    api->open(&ra, nullptr);
+    QDialog *wa = windowOf(parent);
+    QWebEngineView *v = wa == nullptr ? nullptr : wa->findChild<QWebEngineView *>();
+    expect(v != nullptr && waitFor([&]() {
+        return wa->findChild<QLineEdit *>()->text().endsWith("/home");
+    }), "a KEEP session logs in");
+
+    if (v == nullptr) {
+        return;
+    }
+
+    // A dialog on another session keeps the forgotten profile alive for as long as the test holds it.
+    hts_browser_login_request ry = request(&y, "alertholder", "/alert");
+    api->open(&ry, nullptr);
+    QPointer<QWebEngineProfile> oldWeb = v->page()->profile();
+    const QString oldName = oldWeb->storageName();
+    const QString oldPath = oldWeb->persistentStoragePath();
+    QString newName, newPath;
+    bool forgot = false;
+    int32_t forgotRes = -1, openRes = -1;
+    QTimer poll;
+    QObject::connect(&poll, &QTimer::timeout, &poll, [&]() {
+        const QList<QMessageBox *> boxes = jsDialogs(parent);
+
+        if (boxes.isEmpty()) {
+            return;
+        }
+
+        poll.stop();
+        QMessageBox *held = boxes.first();
+
+        if (clear) {
+            button(wa, "Clear login")->click();
+        }
+
+        forgotRes = api->forget(folder.constData(), HTS_BL_PROFILE_KEEP, 0);
+        forgot = true;
+        expect(!oldWeb.isNull(), "control: the forgotten profile lives until the alert returns");
+        hts_browser_login_request rb = request(&b, folder.constData(), "/home", HTS_BL_PROFILE_KEEP);
+        const bool opened = api->open(&rb, &openRes) != 0;
+        QDialog *wb = opened ? windowOf(parent) : nullptr;
+        QWebEngineView *vb = wb == nullptr ? nullptr : wb->findChild<QWebEngineView *>();
+
+        if (vb != nullptr) {
+            newName = vb->page()->profile()->storageName();
+            newPath = vb->page()->profile()->persistentStoragePath();
+        }
+
+        // Held past the delayed erase, so only an erase after the alert passes.
+        QTimer::singleShot(2 * qtBrowserLoginStaleDeleteMs, held, [held]() {
+            held->accept();
+        });
+    });
+    poll.start(50);
+    expect(waitFor([&]() {
+        return forgot;
+    }), "control: the page shows an alert box");
+    // Windows locks a live profile's files, so the folder waits and the same folder is refused meanwhile.
+    const bool deferred = forgotRes == HTS_BL_RESULT_DEFERRED;
+    expect(forgotRes == HTS_BL_RESULT_OK || deferred, "forget() during an alert answers OK or DEFERRED");
+
+    if (deferred) {
+        expect(openRes == HTS_BL_RESULT_BUSY, "a profile opened during a deferred forget() is refused as BUSY");
+    } else {
+        expect(!newName.isEmpty() && newName != oldName && newPath != oldPath,
+               "a profile opened during an alert gets its own storage, not the forgotten one's");
+    }
+
+    expect(waitFor([&]() {
+        return oldWeb.isNull();
+    }, 10000), "the forgotten profile is deleted once the alert returns");
+    // Chromium writes the folder again as the profile goes.
+    expect(waitFor([&]() {
+        return !QDir(oldPath).exists();
+    }, 5000), "the forgotten profile's folder is deleted");
+    waitFor([]() {
+        return false;
+    }, 2 * qtBrowserLoginStaleDeleteMs);
+    const QStringList left = QDir(QString::fromUtf8(folder)).entryList(QStringList() << "gen-*", QDir::Dirs);
+    const QStringList kept = deferred ? QStringList() : QStringList() << QFileInfo(newPath).fileName();
+    expect(!QDir(oldPath).exists() && left == kept, "the forgotten profile's folders stay deleted");
+
+    if (!deferred) {
+        expect(!newPath.isEmpty() && QDir(newPath).exists(), "the new profile keeps its folder");
+        api->close(b.id, HTS_BL_CLOSE_DISCARD);
+    }
+
+    api->close(y.id, HTS_BL_CLOSE_DISCARD);
+    expect(waitFor([&]() {
+        return a.finished > 0 && (deferred || b.finished > 0) && y.finished > 0;
+    }), "the sessions end");
+    api->forget(folder.constData(), HTS_BL_PROFILE_KEEP, 5000);
+}
+
 static void testAlerts(QWidget *parent)
 {
     const auto discard = [](Host & h, QDialog *) {
@@ -1266,6 +1376,8 @@ static void testAlerts(QWidget *parent)
     testAlertThen(parent, "/alertpop", "a host discard during a popup's alert", discard, true);
     testAlertThen(parent, "/alertpop", "a host harvest during a popup's alert", harvest, true);
     testAlertThen(parent, "/alertpop", "a Clear during a popup's alert", clear, false);
+    testForgetInAlert(parent, false);
+    testForgetInAlert(parent, true);
     QCoreApplication::setAttribute(Qt::AA_DontUseNativeDialogs, !native);
 }
 

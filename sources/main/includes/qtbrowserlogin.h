@@ -13,6 +13,9 @@
 /// for it, and a harvest misses them.
 const hts_browser_login_api *qtBrowserLoginTable(uint32_t abi);
 
+/// Chromium may still write a dropped profile's folder this long after, so the backend erases it again then.
+const int qtBrowserLoginStaleDeleteMs = 1000;
+
 #ifdef HTS_BROWSER_LOGIN_TEST
 #include "htsbrowserlogin_test.h"
 

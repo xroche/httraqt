@@ -78,8 +78,7 @@ namespace
 
 /// Cookies may trail their page this long.
 const int settleMs = 300;
-/// A wipe waits this long to retry deleting a locked folder.
-const int staleDeleteMs = 1000;
+const int staleDeleteMs = qtBrowserLoginStaleDeleteMs;
 /// A pump wakes this often to check its condition.
 const int pumpSliceMs = 20;
 /// How long the quit waits after deleting the login profiles.
@@ -191,6 +190,8 @@ struct Backend {
     // Qt runs these dialogs in nested loops, so deletes wait until all return.
     int jsDialogs = 0;
     QList<QPointer<QObject>> doomed;
+    // deleteDoomed() erases these folders of dropped profiles once the dialogs return.
+    QStringList doomedGens;
 };
 
 /// Never freed, so no static destructor touches Qt after the QApplication is gone.
@@ -414,6 +415,19 @@ void deleteDoomed()
     while (b.jsDialogs == 0 && !b.doomed.isEmpty()) {
         delete b.doomed.takeFirst().data();
     }
+
+    if (b.jsDialogs == 0 && !b.doomedGens.isEmpty()) {
+        const QStringList gens = b.doomedGens;
+        b.doomedGens.clear();
+        const auto erase = [gens]() {
+            for (const QString &gen : gens) {
+                QDir(gen).removeRecursively();
+            }
+        };
+        erase();
+        // Chromium still writes to a deleted profile's folder for a moment.
+        QTimer::singleShot(staleDeleteMs, b.poster, erase);
+    }
 }
 
 /// This page counts its open dialogs.
@@ -627,6 +641,14 @@ void makeWeb(Profile *p, hts_browser_login_id traceId)
     }
 
     traceDetail(traceId, HTS_BL_EV_PROFILE_CREATED, QString::fromUtf8(p->name));
+}
+
+/// If a dialog keeps P's profile alive, queues P's folder for erasing after the dialogs.
+void eraseGenAfterDialogs(const Profile *p)
+{
+    if (p->mode != HTS_BL_PROFILE_MEMORY && p->web != nullptr && bk().jsDialogs > 0) {
+        bk().doomedGens.append(genFolder(p->folder, p->gen));
+    }
 }
 
 /// Deletes the profile's browser side. Every page on it must be gone.
@@ -973,6 +995,7 @@ void wipe(Profile *p, hts_browser_login_id traceId)
         s->page = nullptr;
     }
 
+    eraseGenAfterDialogs(p);
     dropWeb(p, traceId);
 
     if (p->mode != HTS_BL_PROFILE_MEMORY) {
@@ -1277,6 +1300,11 @@ void openPopup(hts_browser_login_id id, QWebEngineNewWindowRequest &r)
     QObject::connect(page, &QWebEnginePage::windowCloseRequested, hooks, [id, win]() {
         QTimer::singleShot(0, bk().poster, [id, w = QPointer<QWidget>(win)]() {
             if (Session *t = findSession(id)) {
+                // A sign-in popup may post its answer and close before its load ends, so its committed page counts here.
+                if (QWebEngineView *v = w.isNull() ? nullptr : w->findChild<QWebEngineView *>()) {
+                    addSite(t, v->history()->currentItem().url());
+                }
+
                 t->popups.removeAll(w);
             }
 
@@ -1902,6 +1930,7 @@ int32_t HTS_BL_CALL blForget(const char *profile, int32_t mode, uint32_t waitMs)
         });
 
         if (sessionsOn(p).isEmpty()) {
+            eraseGenAfterDialogs(p);
             dropProfile(p, noSession);
         }
     }
