@@ -48,7 +48,7 @@ This is the first release of the maintained fork, after Eduard Kalinowski's 1.4.
 
 + New: wizard buttons name their action: Start, Finish, Stop, and Quit outside Windows. Cancel and Quit ask before they drop a typed project name, URLs or options (#162, #188, #417, #421)
 + New: the project is saved only at Finish, and Cancel starts a new empty wizard (#162)
-+ Changed: the project list also shows the mirrors made with the `httrack` command line, and you can edit the category (#62, #96, #156)
++ Changed: the project list also shows the mirrors made with the `httrack` command line, and you can edit the category (#62, #156)
 + New: the URL box fills the page and stays plain text, and "Add URL" builds a correct `user:password@host` address (#107, #182, #197, #380)
 + New: you can drop URLs, files and Internet shortcuts on the URL page. You can drop a project file or folder on the window to open it (#49, #61, #100, #263, #418)
 + New: URLs dropped on the progress page are added to the running mirror, after a question (#49)
@@ -152,10 +152,10 @@ This is the first release of the maintained fork, after Eduard Kalinowski's 1.4.
 
 - HTTraQt no longer ships `help/` and `lang/`. It uses the catalogs and the help pages that httrack installs. So depend on the catalogs (`httrack-lang` in Debian) and recommend the help pages (`httrack-doc`) (#37, #41)
 - Recommend Qt's translations (`qt6-translations-l10n` in Debian), which translate Qt's own buttons and dialogs (#89, #439)
-- HTTraQt needs httrack 3.53 or later, and support for 3.52.0 is gone. GUI-only releases add a fourth number to the httrack version (#193)
+- HTTraQt needs httrack 3.53 or later, and support for 3.52.0 is gone. GUI-only releases add a fourth number to the httrack version (#83, #186, #193)
 - CMake finds libhttrack through pkg-config, so `PKG_CONFIG_PATH` selects the engine (#83, #186)
 - The build needs CMake 3.18 or later, a C++17 compiler and Qt 6 with Widgets, Network, and DBus on Linux. Qt Test is needed for the tests, and Qt WebEngine is optional (#1, #29, #40, #77, #284)
-- Qt 4 and Qt 5 are no longer supported, and Qt Multimedia is no longer needed (#40)
+- Qt 4 and Qt 5 are no longer supported, and Qt Multimedia is no longer needed (#15, #40)
 - The packaging options are `HTTRAQT_LOGIN_BROWSER`, `BUILD_TESTING`, `HTTRAQT_HTMLDIR` and `HTTRAQT_LANGDIR`, and `PACKAGING.md` describes them. `USE_QT_VERSION`, `USE_DEBUGGER` and `USE_PROFILER` are gone (#29, #37, #39, #40, #82, #270)
 - Without `CMAKE_BUILD_TYPE`, the build is now a Release build (#82)
 - Every file installs under `CMAKE_INSTALL_PREFIX`, with `GNUInstallDirs` paths (#44)
