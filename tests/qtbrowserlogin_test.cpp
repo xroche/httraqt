@@ -1210,7 +1210,7 @@ static void testAlertThen(QWidget *parent, const char *path, const char *what,
             return false;
         }, 1000);
         expect(!h.info.contains("renderer-crash"), qPrintable("a dropped page's signals run no handler" + about));
-        // The waits above may take the box loop's exit wake-up on macOS, which leaves it asleep.
+        // On macOS, the waits above may eat the wake-up that ends the box's loop.
         QCoreApplication::eventDispatcher()->interrupt();
     });
     poll.start(50);
