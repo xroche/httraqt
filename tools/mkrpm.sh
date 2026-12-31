@@ -24,7 +24,8 @@ mkdir -p "$top/SOURCES"
 git -C "$repo" archive --format=tar.gz --prefix="httraqt-$ver/" \
     -o "$top/SOURCES/httraqt-$ver.tar.gz" HEAD -- . ':(exclude)debian' ':(exclude).github'
 
-rpmbuild -ba --define "_topdir $top" "$spec"
+# rpm counts the host's CPUs, not the slot's, so use nproc.
+rpmbuild -ba --define "_topdir $top" --define "_smp_build_ncpus $(nproc)" "$spec"
 
 rpms=("$top"/RPMS/*/*.rpm "$top"/SRPMS/*.rpm)
 # Warnings show but do not fail.
