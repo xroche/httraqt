@@ -52,6 +52,17 @@
 @property(nonatomic, strong) NSURL *provisional; // a redirect may leave this URL, so the popup keeps it
 @end
 
+/// One JavaScript dialog, shown as a sheet. It answers the page exactly once.
+@interface HtsBlJsDialog : NSObject
+@property(nonatomic, weak) WKWebView *view;
+@property(nonatomic, weak) NSWindow *window;
+@property(nonatomic, strong) NSAlert *alert;
+@property(nonatomic, strong) NSTextField *input; // prompt() only
+@property(nonatomic, copy) void (^answer)(BOOL ok, NSString *text);
+/// Answers the page, unless it already has its answer.
+- (void)reply:(BOOL)ok;
+@end
+
 namespace
 {
 
@@ -125,6 +136,7 @@ struct Session {
     NSView *webBox = nil;
     WKWebView *view = nil;
     NSMutableArray<HtsBlPopup *> *popups = [NSMutableArray new]; // the windows its pages opened
+    NSMutableArray<HtsBlJsDialog *> *dialogs = [NSMutableArray new]; // the JavaScript dialogs not answered yet
     NSTextField *address = nil;
     NSTextField *status = nil;
     WKNavigation *errorNav = nil; // our own TLS error page
@@ -972,11 +984,91 @@ void info(Session *s, const char *key, NSString *value)
     }
 }
 
+/// Answers no to the dialogs of S that V shows, or to all of them when V is nil, and closes them.
+void endDialogs(Session *s, WKWebView *v)
+{
+    for (HtsBlJsDialog *d in [s->dialogs copy]) {
+        if (v == nil || d.view == v) {
+            [s->dialogs removeObject:d];
+            [d reply:NO];
+            [d.window endSheet:d.alert.window returnCode:NSModalResponseAbort];
+        }
+    }
+}
+
+enum class JsKind { Alert, Confirm, Prompt };
+
+/// AppKit's own translation of the standard button title KEY.
+NSString *appKitText(NSString *key)
+{
+    return [[NSBundle bundleForClass:[NSAlert class]] localizedStringForKey:key value:key table:@"Common"];
+}
+
+/// Shows a JavaScript dialog of KIND from FRAME of V as a sheet on WIN. ANSWER runs exactly once: at once with no when
+/// the session is not open or WIN is not on screen, else when the user answers or the dialog's view goes away.
+void showDialog(hts_browser_login_id sid, WKWebView *v, NSWindow *win, WKFrameInfo *frame, JsKind kind,
+                NSString *message, NSString *defaultText, void (^answer)(BOOL ok, NSString *text))
+{
+    Session *s = findSession(sid);
+
+    if (s == nullptr || s->state != State::Open || win == nil || !win.visible) {
+        answer(NO, nil);
+        return;
+    }
+
+    NSAlert *a = [NSAlert new];
+    a.messageText = message ?: @"";
+    WKSecurityOrigin *o = frame.securityOrigin;
+
+    // The page's origin tells which site asks, as in a browser.
+    if (o.host.length > 0) {
+        a.informativeText = o.port > 0 ? [NSString stringWithFormat:@"%@://%@:%ld", o.protocol, o.host, (long) o.port]
+                                       : [NSString stringWithFormat:@"%@://%@", o.protocol, o.host];
+    }
+
+    [a addButtonWithTitle:appKitText(@"OK")];
+
+    if (kind != JsKind::Alert) {
+        // AppKit gives Escape only to a button titled "Cancel" in English.
+        [a addButtonWithTitle:appKitText(@"Cancel")].keyEquivalent = @"\033";
+    }
+
+    HtsBlJsDialog *d = [HtsBlJsDialog new];
+
+    if (kind == JsKind::Prompt) {
+        NSTextField *f = [NSTextField textFieldWithString:defaultText ?: @""];
+        f.frame = NSMakeRect(0, 0, 300, f.intrinsicContentSize.height);
+        f.accessibilityLabel = a.messageText;
+        a.accessoryView = f;
+        a.window.initialFirstResponder = f;
+        d.input = f;
+    }
+
+    d.view = v;
+    d.window = win;
+    d.alert = a;
+    d.answer = answer;
+    [s->dialogs addObject:d];
+    [a beginSheetModalForWindow:win
+              completionHandler:^(NSModalResponse r) {
+                  if (Session *t = findSession(sid)) {
+                      [t->dialogs removeObject:d];
+                  }
+
+                  [d reply:r == NSAlertFirstButtonReturn];
+              }];
+}
+
 /// Closes popup P and forgets it.
 void closePopup(Session *s, HtsBlPopup *p)
 {
     WKWebView *v = p.view;
     NSWindow *w = p.window;
+
+    if (s != nullptr) {
+        endDialogs(s, v);
+    }
+
     v.navigationDelegate = nil;
     v.UIDelegate = nil;
     [v stopLoading];
@@ -992,6 +1084,13 @@ void closePopup(Session *s, HtsBlPopup *p)
     post(^{
         (void) p;
     });
+}
+
+/// The login window of session SID, or nil.
+NSWindow *mainWindowOf(hts_browser_login_id sid)
+{
+    Session *s = findSession(sid);
+    return s != nullptr ? s->window : nil;
 }
 
 /// Closes every popup window of S.
@@ -1064,6 +1163,7 @@ WKWebView *openPopup(hts_browser_login_id sid, WKWebViewConfiguration *cfg, WKNa
 
 void destroyView(Session *s)
 {
+    endDialogs(s, nil);
     closePopups(s);
     WKWebView *v = s->view;
 
@@ -1306,6 +1406,7 @@ void harvest(Session *s, int32_t result)
     s->result = result;
     s->harvestStart = nowMs();
     captureEnd(s);
+    endDialogs(s, nil);
     closePopups(s);
     [s->window orderOut:nil];
     after(bk().harvestBoundMs, ^{
@@ -1745,6 +1846,37 @@ bool testPinned(SecTrustRef trust)
     handler(NSURLSessionAuthChallengePerformDefaultHandling, nil);
 }
 
+- (void)webView:(WKWebView *)webView
+    runJavaScriptAlertPanelWithMessage:(NSString *)message
+                      initiatedByFrame:(WKFrameInfo *)frame
+                     completionHandler:(void (^)(void))handler
+{
+    showDialog(self.sid, webView, mainWindowOf(self.sid), frame, JsKind::Alert, message, nil, ^(BOOL, NSString *) {
+        handler();
+    });
+}
+
+- (void)webView:(WKWebView *)webView
+    runJavaScriptConfirmPanelWithMessage:(NSString *)message
+                        initiatedByFrame:(WKFrameInfo *)frame
+                       completionHandler:(void (^)(BOOL result))handler
+{
+    showDialog(self.sid, webView, mainWindowOf(self.sid), frame, JsKind::Confirm, message, nil, ^(BOOL ok, NSString *) {
+        handler(ok);
+    });
+}
+
+- (void)webView:(WKWebView *)webView
+    runJavaScriptTextInputPanelWithPrompt:(NSString *)prompt
+                              defaultText:(NSString *)defaultText
+                         initiatedByFrame:(WKFrameInfo *)frame
+                        completionHandler:(void (^)(NSString *result))handler
+{
+    showDialog(self.sid, webView, mainWindowOf(self.sid), frame, JsKind::Prompt, prompt, defaultText, ^(BOOL ok, NSString *text) {
+        handler(ok ? text : nil);
+    });
+}
+
 - (void)webViewWebContentProcessDidTerminate:(WKWebView *)webView
 {
     (void) webView;
@@ -1864,6 +1996,51 @@ bool testPinned(SecTrustRef trust)
 {
     (void) navigation;
     self.window.title = webView.title ?: @"";
+}
+
+- (void)webView:(WKWebView *)webView
+    runJavaScriptAlertPanelWithMessage:(NSString *)message
+                      initiatedByFrame:(WKFrameInfo *)frame
+                     completionHandler:(void (^)(void))handler
+{
+    showDialog(self.sid, webView, self.window, frame, JsKind::Alert, message, nil, ^(BOOL, NSString *) {
+        handler();
+    });
+}
+
+- (void)webView:(WKWebView *)webView
+    runJavaScriptConfirmPanelWithMessage:(NSString *)message
+                        initiatedByFrame:(WKFrameInfo *)frame
+                       completionHandler:(void (^)(BOOL result))handler
+{
+    showDialog(self.sid, webView, self.window, frame, JsKind::Confirm, message, nil, ^(BOOL ok, NSString *) {
+        handler(ok);
+    });
+}
+
+- (void)webView:(WKWebView *)webView
+    runJavaScriptTextInputPanelWithPrompt:(NSString *)prompt
+                              defaultText:(NSString *)defaultText
+                         initiatedByFrame:(WKFrameInfo *)frame
+                        completionHandler:(void (^)(NSString *result))handler
+{
+    showDialog(self.sid, webView, self.window, frame, JsKind::Prompt, prompt, defaultText, ^(BOOL ok, NSString *text) {
+        handler(ok ? text : nil);
+    });
+}
+
+@end
+
+@implementation HtsBlJsDialog
+
+- (void)reply:(BOOL)ok
+{
+    void (^a)(BOOL, NSString *) = self.answer;
+
+    if (a != nil) {
+        self.answer = nil;
+        a(ok, self.input.stringValue);
+    }
 }
 
 @end

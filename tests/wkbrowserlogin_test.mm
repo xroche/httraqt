@@ -1571,6 +1571,115 @@ void testPopupSignIn(PopupStart start)
     api()->forget("wkpopsign", HTS_BL_PROFILE_MEMORY, 0);
 }
 
+/// Waits for the one JavaScript dialog of session SID, and returns it, or nil.
+HtsBlJsDialog *waitDialog(hts_browser_login_id sid)
+{
+    pumpUntil(waitMs, ^{
+        Session *s = findSession(sid);
+        return s != nullptr && s->dialogs.count == 1 && s->dialogs[0].alert.window.visible;
+    });
+    Session *s = findSession(sid);
+    return s != nullptr && s->dialogs.count == 1 ? s->dialogs[0] : nil;
+}
+
+/// Each JavaScript dialog shows as a sheet on the login window, and the page gets the answer clicked.
+void testJsDialogs()
+{
+    Run run;
+    Run *r = &run;
+    expect(openRun(r, HTS_BL_PROFILE_MEMORY, "wkjsdialogs") == HTS_BL_RESULT_OK, "open() for the dialog check");
+    const hts_browser_login_id sid = r->sid;
+    Session *s = findSession(sid);
+    int port = 0;
+    const int fd = listenLoopback(&port);
+
+    if (s == nullptr || fd < 0) {
+        expect(false, "the dialog session is open");
+
+        if (fd >= 0) {
+            ::close(fd);
+        }
+
+        return;
+    }
+
+    NSString *html = [NSString stringWithFormat:@"<!DOCTYPE html><script>var a = confirm('c1'); var b = prompt('p', 'x');"
+                      " var c = confirm('c2'); alert('a'); location = 'http://127.0.0.1:%d/got?' + a + ',' + b + ',' + c;"
+                      "</script>", port];
+    [s->view loadHTMLString:html baseURL:[NSURL URLWithString:@"http://wk.test/dialogs"]];
+    HtsBlJsDialog *d = waitDialog(sid);
+    expect(d != nil, "confirm() shows a dialog");
+    expect(d != nil && s->window.attachedSheet == d.alert.window, "the dialog is a sheet on the login window");
+    expect(d != nil && [d.alert.messageText isEqualToString:@"c1"], "the dialog shows the page's text");
+    expect(d != nil && [d.alert.informativeText isEqualToString:@"http://wk.test"], "the dialog names the page's site");
+    expect(d != nil && d.alert.buttons.count == 2 && [d.alert.buttons[1].keyEquivalent isEqualToString:@"\033"],
+           "confirm() has a second button that Escape presses");
+    [d.alert.buttons[0] performClick:nil];
+    d = waitDialog(sid);
+    expect(d != nil && d.input != nil && [d.input.stringValue isEqualToString:@"x"], "prompt() shows its default text");
+    d.input.stringValue = @"typed";
+    [d.alert.buttons[0] performClick:nil];
+    d = waitDialog(sid);
+    expect(d != nil && [d.alert.messageText isEqualToString:@"c2"], "the second confirm() shows");
+    [d.alert.buttons[1] performClick:nil];
+    d = waitDialog(sid);
+    expect(d != nil && d.alert.buttons.count == 1, "alert() has one button");
+    [d.alert.buttons[0] performClick:nil];
+    std::string head;
+    const int c = acceptRequest(fd, &head);
+    expect(head.find("GET /got?true,typed,false ") != std::string::npos,
+           ("the page gets each answer, got " + head.substr(0, 40)).c_str());
+    answerAndClose(c, "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+    ::close(fd);
+    closeRun(r, HTS_BL_CLOSE_DISCARD);
+}
+
+enum class DialogIn { Login, Popup };
+
+/// A login that ends during a dialog answers it, and takes its sheet away.
+void testJsDialogEnds(DialogIn where, int32_t mode, int32_t expected)
+{
+    Run run;
+    Run *r = &run;
+    expect(openRun(r, HTS_BL_PROFILE_MEMORY, "wkjsdialogend") == HTS_BL_RESULT_OK, "open() for the dialog end check");
+    const hts_browser_login_id sid = r->sid;
+    Session *s = findSession(sid);
+    int port = 0;
+    const int fd = where == DialogIn::Popup ? listenLoopback(&port) : -1;
+
+    if (s == nullptr || (where == DialogIn::Popup && fd < 0)) {
+        expect(false, "the dialog end session is open");
+
+        if (fd >= 0) {
+            ::close(fd);
+        }
+
+        return;
+    }
+
+    NSString *page = where == DialogIn::Login
+                     ? @"<!DOCTYPE html><script>confirm('q');</script>"
+                     : [NSString stringWithFormat:@"<!DOCTYPE html><script>window.open('http://127.0.0.1:%d/pop');</script>", port];
+    [s->view loadHTMLString:page baseURL:[NSURL URLWithString:@"http://wk.test/end"]];
+
+    if (where == DialogIn::Popup) {
+        std::string head;
+        const int c = acceptRequest(fd, &head);
+        answerAndClose(c, "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nConnection: close\r\n\r\n"
+                       "<script>confirm('q');</script>");
+        ::close(fd);
+    }
+
+    HtsBlJsDialog *d = waitDialog(sid);
+    expect(d != nil, "control: the page's confirm() shows");
+    NSWindow *on = where == DialogIn::Login ? s->window : (s->popups.count == 1 ? s->popups[0].window : nil);
+    expect(d != nil && on != nil && d.window == on, "the dialog is a sheet on the window of its page");
+    expect(closeRun(r, mode) == expected, "the login ends as asked during the dialog");
+    expect(r->ends == 1, "the login ends once");
+    expect(d != nil && d.answer == nil, "the page gets its answer when the login ends");
+    expect(d != nil && !d.alert.window.visible, "the sheet goes away with the login");
+}
+
 /// A refused connection reports its URL, but a scheme WebKit cannot show keeps the page on screen.
 void testFailedLoadFinalUrl()
 {
@@ -1917,6 +2026,18 @@ int main(int argc, char **argv)
         }
         @autoreleasepool {
             testPopupSignIn(PopupStart::Blank);
+        }
+        @autoreleasepool {
+            testJsDialogs();
+        }
+        @autoreleasepool {
+            testJsDialogEnds(DialogIn::Login, HTS_BL_CLOSE_DISCARD, HTS_BL_RESULT_DISCARDED);
+        }
+        @autoreleasepool {
+            testJsDialogEnds(DialogIn::Login, HTS_BL_CLOSE_HARVEST, HTS_BL_RESULT_DONE_HOST);
+        }
+        @autoreleasepool {
+            testJsDialogEnds(DialogIn::Popup, HTS_BL_CLOSE_HARVEST, HTS_BL_RESULT_DONE_HOST);
         }
         @autoreleasepool {
             testPendingHistoryFinalUrl();
