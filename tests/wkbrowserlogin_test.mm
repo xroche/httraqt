@@ -50,7 +50,7 @@ struct Run {
     int ends = 0;
     int32_t result = HTS_BL_RESULT_NONE;
     std::string finalUrl;
-    bool wantPages = false; // set before openRun, so on_page fills pages
+    bool wantPages = false; // a test sets it before openRun, so on_page fills pages
     std::vector<std::string> pages;
 };
 

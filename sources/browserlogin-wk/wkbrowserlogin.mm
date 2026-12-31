@@ -49,7 +49,7 @@
 @property(nonatomic, strong) NSWindow *window;
 @property(nonatomic, strong) WKWebView *view;
 @property(nonatomic) BOOL webSeen; // a web page started loading, so the window shows
-@property(nonatomic, strong) NSURL *provisional; // the page loading in the popup, which a redirect may leave
+@property(nonatomic, strong) NSURL *provisional; // a redirect may leave this URL, so the popup keeps it
 @end
 
 namespace
@@ -1837,7 +1837,7 @@ bool testPinned(SecTrustRef trust)
     (void) navigation;
     Session *s = findSession(self.sid);
 
-    // As for the login page, the site before the redirect answered with it.
+    // The site before the redirect sent the redirect, so report it too.
     if (s != nullptr) {
         addSite(s, self.provisional);
     }
