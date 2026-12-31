@@ -52,6 +52,7 @@ struct Run {
     std::string finalUrl;
     bool wantPages = false; // a test sets it before openRun, so on_page fills pages
     std::vector<std::string> pages;
+    std::vector<const char *> texts; // a test sets it before openRun, indexed by HTS_BL_TEXT_*
 };
 
 const hts_browser_login_api *api()
@@ -104,6 +105,8 @@ int32_t openRun(Run *r, int32_t mode, const char *profile, void *parent = nullpt
     q.on_info = onInfo;
     q.on_finished = onEnded;
     q.on_page = r->wantPages ? onPage : nullptr;
+    q.texts = r->texts.empty() ? nullptr : r->texts.data();
+    q.text_count = r->texts.size();
     int32_t res = HTS_BL_RESULT_NONE;
     r->sid = api()->open(&q, &res);
 
@@ -1603,6 +1606,9 @@ void testJsDialogs()
            "AppKit's Common table has the OK and Cancel titles");
     Run run;
     Run *r = &run;
+    r->texts.assign(HTS_BL_TEXT_CANCEL + 1, nullptr);
+    r->texts[HTS_BL_TEXT_OK] = "Oui";
+    r->texts[HTS_BL_TEXT_CANCEL] = "Non";
     expect(openRun(r, HTS_BL_PROFILE_MEMORY, "wkjsdialogs") == HTS_BL_RESULT_OK, "open() for the dialog check");
     const hts_browser_login_id sid = r->sid;
     Session *s = findSession(sid);
@@ -1630,6 +1636,8 @@ void testJsDialogs()
     expect(d != nil && [d.alert.informativeText isEqualToString:@"http://wk.test"], "the dialog names the page's site");
     expect(d != nil && d.alert.buttons.count == 2 && [d.alert.buttons[1].keyEquivalent isEqualToString:@"\033"],
            "confirm() has a second button that Escape presses");
+    expect(d != nil && d.alert.buttons.count == 2 && [d.alert.buttons[0].title isEqualToString:@"Oui"]
+           && [d.alert.buttons[1].title isEqualToString:@"Non"], "the buttons take the host's OK and Cancel texts");
     [d.alert.buttons[0] performClick:nil];
     d = waitDialog(sid);
     expect(d != nil && d.input != nil && [d.input.stringValue isEqualToString:@"x"], "prompt() shows its default text");

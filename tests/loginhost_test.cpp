@@ -189,8 +189,10 @@ int main(int argc, char **argv)
     const hts_browser_login_request r = fake.open.value(first);
     expect(r.parent == reinterpret_cast<void *>(app->winId()) && r.profile_mode == HTS_BL_PROFILE_MEMORY && fake.profiles.value(first) == project.toUtf8(),
            "the window is parented to the main native window, on the project's memory profile");
-    expect(fake.texts.size() == 7 && fake.texts.at(HTS_BL_TEXT_TITLE) == "Log in with a browser..."
+    expect(fake.texts.size() == 10 && fake.texts.at(HTS_BL_TEXT_TITLE) == "Log in with a browser..."
            && fake.texts.at(HTS_BL_TEXT_HELP) == "Help" && fake.texts.at(HTS_BL_TEXT_DONE) == "Done"
+           && fake.texts.at(HTS_BL_TEXT_MESSAGE).isEmpty() && fake.texts.at(HTS_BL_TEXT_OK) == "OK"
+           && fake.texts.at(HTS_BL_TEXT_CANCEL) == "Cancel"
            && r.on_help != nullptr, "the window gets the translated texts and Help");
     expect(!button->isEnabled(), "the button waits for the window to end");
 
