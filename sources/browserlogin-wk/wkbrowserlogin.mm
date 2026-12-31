@@ -1846,37 +1846,6 @@ bool testPinned(SecTrustRef trust)
     handler(NSURLSessionAuthChallengePerformDefaultHandling, nil);
 }
 
-- (void)webView:(WKWebView *)webView
-    runJavaScriptAlertPanelWithMessage:(NSString *)message
-                      initiatedByFrame:(WKFrameInfo *)frame
-                     completionHandler:(void (^)(void))handler
-{
-    showDialog(self.sid, webView, mainWindowOf(self.sid), frame, JsKind::Alert, message, nil, ^(BOOL, NSString *) {
-        handler();
-    });
-}
-
-- (void)webView:(WKWebView *)webView
-    runJavaScriptConfirmPanelWithMessage:(NSString *)message
-                        initiatedByFrame:(WKFrameInfo *)frame
-                       completionHandler:(void (^)(BOOL result))handler
-{
-    showDialog(self.sid, webView, mainWindowOf(self.sid), frame, JsKind::Confirm, message, nil, ^(BOOL ok, NSString *) {
-        handler(ok);
-    });
-}
-
-- (void)webView:(WKWebView *)webView
-    runJavaScriptTextInputPanelWithPrompt:(NSString *)prompt
-                              defaultText:(NSString *)defaultText
-                         initiatedByFrame:(WKFrameInfo *)frame
-                        completionHandler:(void (^)(NSString *result))handler
-{
-    showDialog(self.sid, webView, mainWindowOf(self.sid), frame, JsKind::Prompt, prompt, defaultText, ^(BOOL ok, NSString *text) {
-        handler(ok ? text : nil);
-    });
-}
-
 - (void)webViewWebContentProcessDidTerminate:(WKWebView *)webView
 {
     (void) webView;
@@ -1996,37 +1965,6 @@ bool testPinned(SecTrustRef trust)
 {
     (void) navigation;
     self.window.title = webView.title ?: @"";
-}
-
-- (void)webView:(WKWebView *)webView
-    runJavaScriptAlertPanelWithMessage:(NSString *)message
-                      initiatedByFrame:(WKFrameInfo *)frame
-                     completionHandler:(void (^)(void))handler
-{
-    showDialog(self.sid, webView, self.window, frame, JsKind::Alert, message, nil, ^(BOOL, NSString *) {
-        handler();
-    });
-}
-
-- (void)webView:(WKWebView *)webView
-    runJavaScriptConfirmPanelWithMessage:(NSString *)message
-                        initiatedByFrame:(WKFrameInfo *)frame
-                       completionHandler:(void (^)(BOOL result))handler
-{
-    showDialog(self.sid, webView, self.window, frame, JsKind::Confirm, message, nil, ^(BOOL ok, NSString *) {
-        handler(ok);
-    });
-}
-
-- (void)webView:(WKWebView *)webView
-    runJavaScriptTextInputPanelWithPrompt:(NSString *)prompt
-                              defaultText:(NSString *)defaultText
-                         initiatedByFrame:(WKFrameInfo *)frame
-                        completionHandler:(void (^)(NSString *result))handler
-{
-    showDialog(self.sid, webView, self.window, frame, JsKind::Prompt, prompt, defaultText, ^(BOOL ok, NSString *text) {
-        handler(ok ? text : nil);
-    });
 }
 
 @end
