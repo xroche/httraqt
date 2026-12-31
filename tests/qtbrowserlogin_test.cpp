@@ -3,6 +3,7 @@
 
 // Drives the Qt WebEngine login backend through the browser-login C API, against a local server.
 
+#include <QAbstractEventDispatcher>
 #include <QAction>
 #include <QApplication>
 #include <QDateTime>
@@ -1209,6 +1210,8 @@ static void testAlertThen(QWidget *parent, const char *path, const char *what,
             return false;
         }, 1000);
         expect(!h.info.contains("renderer-crash"), qPrintable("a dropped page's signals run no handler" + about));
+        // On macOS, the waits above may eat the wake-up that ends the box's loop.
+        QCoreApplication::eventDispatcher()->interrupt();
     });
     poll.start(50);
     expect(waitFor([&]() {
@@ -1242,8 +1245,12 @@ static void testAlerts(QWidget *parent)
         api->close(h.id, HTS_BL_CLOSE_DISCARD);
     };
     // A discard leaves no box to answer, so these keep the platform's own boxes.
-    testAlertThen(parent, "/alert", "a host discard during a native alert", discard, true);
-    testAlertThen(parent, "/alertpop", "a host discard during a popup's native alert", discard, true);
+    // TODO: run on macOS, https://github.com/xroche/httraqt/issues/452
+    if (QOperatingSystemVersion::currentType() != QOperatingSystemVersion::MacOS) {
+        testAlertThen(parent, "/alert", "a host discard during a native alert", discard, true);
+        testAlertThen(parent, "/alertpop", "a host discard during a popup's native alert", discard, true);
+    }
+
     // A native macOS box runs its own loop, where no test timer may answer it.
     const bool native = !QCoreApplication::testAttribute(Qt::AA_DontUseNativeDialogs);
     QCoreApplication::setAttribute(Qt::AA_DontUseNativeDialogs);
@@ -3397,10 +3404,7 @@ int main(int argc, char **argv)
     testPopupSignIn(parent, "/blanksignin");
     testPopupStaysOnWeb(parent);
     testBadPopup(parent);
-    // TODO: run on macOS, https://github.com/xroche/httraqt/issues/452
-    if (QOperatingSystemVersion::currentType() != QOperatingSystemVersion::MacOS) {
-        testAlerts(parent);
-    }
+    testAlerts(parent);
     testClear(parent);
     testForget(parent);
     testDefaultProfile(parent);
