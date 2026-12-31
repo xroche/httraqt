@@ -6,7 +6,10 @@
 set(routed [==[runner: &selfhosted ${{ vars.SELFHOSTED_ON == '1' && github.actor == 'xroche' && github.triggering_actor == 'xroche' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == 'xroche/httraqt' && github.event.pull_request.user.login == 'xroche')) && 'selfhosted-linux' || 'ubuntu-24.04' }}]==])
 
 file(GLOB workflows "${SRC}/.github/workflows/*.yml" "${SRC}/.github/workflows/*.yaml")
+# The PR gate may follow clang-tidy there, so it needs no guard of its own.
+set(gate [==[runs-on: ${{ github.event_name == 'pull_request' && needs.clang-tidy.outputs.environment == 'self-hosted' && 'selfhosted-linux' || 'ubuntu-24.04' }}]==])
 set(count 0)
+set(gates 0)
 set(aliases 0)
 foreach(wf ${workflows})
     # A matrix built by an expression has no runner lines to check.
@@ -19,6 +22,8 @@ foreach(wf ${workflows})
         string(STRIP "${line}" line)
         if(line STREQUAL routed)
             math(EXPR count "${count} + 1")
+        elseif(line STREQUAL gate)
+            math(EXPR gates "${gates} + 1")
         elseif(line STREQUAL "runs-on: *selfhosted")
             math(EXPR aliases "${aliases} + 1")
         elseif(line STREQUAL "runs-on: \${{ matrix.runner }}")
@@ -34,6 +39,23 @@ foreach(wf ${workflows})
 endforeach()
 
 # The line appears once and Orca and clang-tidy reuse it, so a lost, copied or new route is noticed too.
-if(NOT count EQUAL 1 OR NOT aliases EQUAL 2)
-    message(FATAL_ERROR "expected the owner-only line once and 2 jobs reusing it, found ${count} and ${aliases}")
+if(NOT count EQUAL 1 OR NOT aliases EQUAL 2 OR NOT gates EQUAL 1)
+    message(FATAL_ERROR "expected the owner-only line once, 2 jobs reusing it and 1 gate following clang-tidy, found ${count}, ${aliases} and ${gates}")
 endif()
+
+# The gate must still run, and fail, when a job it needs fails.
+file(READ "${SRC}/.github/workflows/build.yml" build)
+string(FIND "${build}" "  gate:\n    name: ci gate\n    if: always()\n" at)
+if(at EQUAL -1)
+    message(FATAL_ERROR "the ci gate job must run with if: always()")
+endif()
+foreach(want
+        [==[    needs: [build, windows, deb, rpm, reuse, clang-tidy]]==]
+        [==[          bad=$(jq -r 'to_entries[] | select(.key != "windows" and .value.result != "success") | "\(.key): \(.value.result)"' <<<"$NEEDS")]==]
+        [==[          test -z "$bad" || { echo "$bad"; exit 1; }]==]
+        [==[      environment: ${{ runner.environment }}]==])
+    string(FIND "${build}" "\n${want}\n" at)
+    if(at EQUAL -1)
+        message(FATAL_ERROR "the ci gate must need every gating job and fail when one did not succeed; missing:\n${want}")
+    endif()
+endforeach()

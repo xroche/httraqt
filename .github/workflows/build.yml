@@ -1327,6 +1327,8 @@ jobs:
     name: clang-tidy
     runs-on: *selfhosted
     timeout-minutes: 30
+    outputs:
+      environment: ${{ runner.environment }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
@@ -1386,7 +1388,8 @@ jobs:
     if: always()
     # macOS is read from the API, so a PR need not wait for a runner that may never come.
     needs: [build, windows, deb, rpm, reuse, clang-tidy]
-    runs-on: ubuntu-24.04
+    # A PR gate follows clang-tidy to the self-hosted runners. On master it waits for macOS, so it stays on GitHub.
+    runs-on: ${{ github.event_name == 'pull_request' && needs.clang-tidy.outputs.environment == 'self-hosted' && 'selfhosted-linux' || 'ubuntu-24.04' }}
     timeout-minutes: 240
     permissions:
       actions: read
