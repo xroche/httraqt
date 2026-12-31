@@ -307,13 +307,15 @@ jobs:
 
       - name: Run the tests
         run: |
-          # PROBE #452: run one alert case 6 times; sample the process at 20 s and 90 s if it still runs.
+          # PROBE #452: run one alert case 4 times, then 8 times with a wake-up; sample the process at 20 s and 90 s if it still runs.
           set +e -uo pipefail
           bin="$(find "$RUNNER_TEMP/bld" -name qtbrowserlogin_test -type f -perm -u+x | head -1)"
           echo "binary: $bin"
-          for i in 1 2 3 4 5 6; do
-              echo "::group::probe run $i"
-              "$bin" --probe-452 >"$RUNNER_TEMP/probe-$i.txt" 2>&1 &
+          for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
+              m=--probe-452
+              [ "$i" -le 4 ] || m=--probe-452-wake
+              echo "::group::probe run $i ($m)"
+              "$bin" "$m" >"$RUNNER_TEMP/probe-$i.txt" 2>&1 &
               pid=$!
               t=0
               while kill -0 "$pid" 2>/dev/null && [ "$t" -lt 90 ]; do

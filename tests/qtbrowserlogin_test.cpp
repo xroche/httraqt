@@ -3,6 +3,7 @@
 
 // Drives the Qt WebEngine login backend through the browser-login C API, against a local server.
 
+#include <QAbstractEventDispatcher>
 #include <QAction>
 #include <QApplication>
 #include <QDateTime>
@@ -1078,6 +1079,7 @@ static bool allGone(const QList<QPointer<QObject>> &objs)
 
 // PROBE #452: timestamped trace lines, read from the macOS CI log.
 static QElapsedTimer probeClock;
+static bool probeWake = false;
 #define PROBE(...) (std::fprintf(stderr, "PROBE %6lld ms: ", (long long) probeClock.elapsed()), \
                     std::fprintf(stderr, __VA_ARGS__), std::fputc('\n', stderr), std::fflush(stderr))
 
@@ -1210,6 +1212,12 @@ static void testAlertThen(QWidget *parent, const char *path, const char *what,
         }, 1000);
         expect(!h.info.contains("renderer-crash"), qPrintable("a dropped page's signals run no handler" + about));
         PROBE("poll returns to the box loop");
+
+        if (probeWake) {
+            // Re-sends the wake-up the waitFor above may have consumed.
+            QCoreApplication::eventDispatcher()->interrupt();
+            PROBE("interrupt sent");
+        }
     });
     poll.start(50);
     expect(waitFor([&]() {
@@ -3383,7 +3391,8 @@ int main(int argc, char **argv)
         return exitCode();
     }
 
-    if (mode == "--probe-452") {
+    if (mode == "--probe-452" || mode == "--probe-452-wake") {
+        probeWake = mode == "--probe-452-wake";
         probeClock.start();
         configure();
         QTimer beat;
