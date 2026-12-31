@@ -27,6 +27,11 @@ void qtBrowserLoginBlockByFilter(bool on);
 
 /// Test hook: while ON, a harvest keeps waiting for late cookies and its session does not end.
 void qtBrowserLoginHoldSettle(bool on);
+
+class QString;
+
+/// Test hook: a folder delete fails while HOOK returns false for it. Null removes the hook.
+void qtBrowserLoginEraseHook(bool (*hook)(const QString &folder));
 #endif
 
 #endif

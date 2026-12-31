@@ -22,6 +22,7 @@ Files: .clang-tidy
        .github/workflows/*
        ACCESSIBILITY.md
        CONTRIBUTING.md
+       NEWS.md
        REUSE.toml
        desktop/httraqt-mime.xml
        distribution/fedora/httraqt.spec
