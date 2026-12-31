@@ -1298,6 +1298,16 @@ void buildWindow(Session *s, int w, int h)
     LoginWindow *win = new LoginWindow(id, s->parent);
     s->window = win;
 
+    // The parent deletes its children after this signal, and a JavaScript dialog's loop must outlive it.
+    if (!s->parent.isNull()) {
+        QObject::connect(s->parent, &QObject::destroyed, win, [win]() {
+            if (bk().jsDialogs > 0) {
+                deleteWhenSafe(win);
+                win->setParent(nullptr, win->windowFlags());
+            }
+        });
+    }
+
     if (s->foreignParent != nullptr) {
         win->winId();
         win->windowHandle()->setTransientParent(s->foreignParent);
