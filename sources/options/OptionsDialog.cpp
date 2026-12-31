@@ -31,6 +31,7 @@
 #include <QDialog>
 #include <QGroupBox>
 #include <QGuiApplication>
+#include <QHBoxLayout>
 #include <QKeyEvent>
 #include <QKeySequence>
 #include <QLabel>
@@ -168,7 +169,13 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WindowFlags fl)
 
     buttonOk = buttonBox->button(QDialogButtonBox::Ok);
     buttonCancel = buttonBox->button(QDialogButtonBox::Cancel);
-    buttonHelp = buttonBox->button(QDialogButtonBox::Help);
+    // Help goes last on every platform, as in the wizard. A button box would put it first on Linux and macOS.
+    buttonHelp = new QPushButton(this);
+    gridLayout->removeWidget(buttonBox);
+    QHBoxLayout *buttonRow = new QHBoxLayout;
+    buttonRow->addWidget(buttonBox, 1);
+    buttonRow->addWidget(buttonHelp);
+    gridLayout->addLayout(buttonRow, 2, 0, 1, 2);
     pushDefault = buttonBox->addButton(translate(_SAVEDEF), QDialogButtonBox::ResetRole);
 
     for (QPushButton *b : {buttonOk, buttonCancel, buttonHelp, pushDefault}) {
@@ -242,7 +249,7 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WindowFlags fl)
         return buttonBox->layout()->indexOf(a) < buttonBox->layout()->indexOf(b);
     });
     QList<QWidget *> order(buttons.cbegin(), buttons.cend());
-    order << pageList;
+    order << buttonHelp << pageList;
 
     for (int i = 1; i < order.size(); i++) {
         setTabOrder(order[i - 1], order[i]);
