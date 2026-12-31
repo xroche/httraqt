@@ -275,7 +275,12 @@ void HTTraQt::deleteProjectPath(const QString &path)
         taken = allowed && removeProject(*project, &failed);
 
         if (!taken) {
-            const QString text = allowed ? QString(translate(_DELETE_PARTIAL)).arg(QDir::toNativeSeparators(failed)) : error + shown;
+#ifdef Q_OS_WIN
+            const int partial = _DELETE_PARTIAL;
+#else
+            const int partial = _DELETE_PARTIAL_RIGHTS; // an open file does not block a delete here
+#endif
+            const QString text = allowed ? QString(translate(partial)).arg(QDir::toNativeSeparators(failed)) : error + shown;
             MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), text, QMessageBox::Warning);
         }
     }

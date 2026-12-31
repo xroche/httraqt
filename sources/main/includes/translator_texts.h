@@ -123,6 +123,7 @@ X(_DELETE_FOREVER, "This project cannot go to the trash. Delete its files for go
 X(_DELETE_FOREVER_MANY, "These projects cannot go to the trash. Delete their files for good?")
 X(_DELETE_OPEN, "This project is open, so it cannot be deleted. Click Cancel, or wait for the mirror to end, then try again.\n%1")
 X(_DELETE_PARTIAL, "Some files of this project could not be removed. Close any program that uses them, then try again.\n%1")
+X(_DELETE_PARTIAL_RIGHTS, "Some files of this project could not be removed. Check that you are allowed to change this folder, then try again.\n%1")
 X(_DELPROJ, "&Delete...")
 X(_DISCARD, "Discard")
 X(_DISCARD_CHANGES, "Discard the web addresses and options you changed?")

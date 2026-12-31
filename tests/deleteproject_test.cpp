@@ -233,8 +233,8 @@ int main(int argc, char **argv)
     app->deleteProjectPath(locked.whtt());
     QFile::setPermissions(stuck, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
     // Root ignores the read-only folder.
-    expect(geteuid() == 0 || (seen.size() == 3 && startsBox(2, _DELETE_PARTIAL)), "a removal that stops half way asks to close the programs");
-    expect(geteuid() == 0 || seen.value(2) == QString(cTranslator::translate(_DELETE_PARTIAL)).arg(shown(stuck + "/page.html")),
+    expect(geteuid() == 0 || (seen.size() == 3 && startsBox(2, _DELETE_PARTIAL_RIGHTS)), "a removal that stops half way asks to check the rights");
+    expect(geteuid() == 0 || seen.value(2) == QString(cTranslator::translate(_DELETE_PARTIAL_RIGHTS)).arg(shown(stuck + "/page.html")),
            "and names the file it could not remove");
 #endif
     trashMover = realTrash;
