@@ -422,8 +422,7 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
 
     // Without catalogs the built-in English is expected, so only a failed catalog load is an error.
     if (!langLoaded && !catalogs.isEmpty()) {
-        MessageBox::exec(this, QStringLiteral(PROGRAM_NAME),
-                         "Can't open language file!\nDefault GUI language is english", QMessageBox::Critical);
+        MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), translate(_LANGFILE_FAILED), QMessageBox::Critical);
 
         currentLang = "English";
         selectedLang = "en";
@@ -615,7 +614,7 @@ bool HTTraQt::checkContinue(bool msg)
     }
 
     if ( msg == true) {
-        MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), translate(_CANTFIND), QMessageBox::Critical);
+        MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), translate(_NO_CACHE_CONTINUE), QMessageBox::Critical);
     }
 
     return false;
@@ -957,7 +956,7 @@ void HTTraQt::addDroppedUrls(const QStringList &urls)
         pauseTransfer();
 
         if (res != AddUrlsResult::Added) {
-            MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), translate(_ADDURLFAIL), QMessageBox::Warning);
+            MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), translate(_ADDURL_REFUSED), QMessageBox::Warning);
         }
     };
     addUrlsToMirror(this, liveOpt, urls, resume, done);
@@ -1320,9 +1319,7 @@ bool HTTraQt::launchChecksPass()
 {
     // Refuse before leaving the confirm page.
     if (cmdArgumentsOptions(optionsTab()->comboAction->currentIndex()).isEmpty()) {
-        MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), "The engine could not read the project settings. "
-                         "Check the proxy address and port, "
-                         "and keep each setting under 32000 bytes.", QMessageBox::Critical);
+        MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), translate(_SETTINGS_TOO_LONG), QMessageBox::Critical);
         return false;
     }
 

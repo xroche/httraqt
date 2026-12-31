@@ -93,12 +93,9 @@ void ConfirmTab::translateTab()
     labelHH->setToolTip(translate(_SCHEDULE_TIP));
     labelMM->setToolTip(translate(_SCHEDULE_TIP));
     labelSS->setToolTip(translate(_SCHEDULE_TIP));
-    // The label ends with "(hh/mm/ss)", so the position names each field.
-    const QList<QLineEdit *> time = {labelHH, labelMM, labelSS};
-
-    for (int i = 0; i < time.size(); i++) {
-        time[i]->setAccessibleName(QString("%1 %2/%3").arg(translate(_TR_SHED)).arg(i + 1).arg(time.size()));
-    }
+    labelHH->setAccessibleName(translate(_HOURS));
+    labelMM->setAccessibleName(translate(_MINUTES));
+    labelSS->setAccessibleName(translate(_SECONDS));
 }
 
 

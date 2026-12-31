@@ -97,13 +97,14 @@ bool NewProjTab::testIt()
     QString baseDir = editBasePath->text();
 
     if (baseDir.length() <= 0) {
-        MessageBox::exec(this, translate(_NODIR), translate(_TYPENEWPROJ), QMessageBox::Critical);
+        MessageBox::exec(this, translate(_NODIR), translate(_BASEPATH_EMPTY), QMessageBox::Critical);
         editBasePath->setFocus(Qt::OtherFocusReason);
         return (false);
     }
 
     if (!makeBaseFolder(baseDir)) {
-        MessageBox::exec(this, translate(_CREATEERR), translate(_CANOTCREATEDIR), QMessageBox::Critical);
+        MessageBox::exec(this, translate(_CREATEERR), QString(translate(_MKDIR_FAILED)).arg(QDir::toNativeSeparators(baseDir)),
+                         QMessageBox::Critical);
         editBasePath->setFocus(Qt::OtherFocusReason);
 
         return (false);
@@ -128,7 +129,8 @@ bool NewProjTab::testIt()
 
     if (dr.exists() == false) {
         if (dr.mkpath(newPrDir) == false) {
-            MessageBox::exec(this, translate(_CREATEERR), translate(_CANOTCREATEDIR), QMessageBox::Critical);
+            MessageBox::exec(this, translate(_CREATEERR), QString(translate(_MKDIR_FAILED)).arg(QDir::toNativeSeparators(newPrDir)),
+                             QMessageBox::Critical);
             comboProjName->setFocus(Qt::OtherFocusReason);
 
             return false;

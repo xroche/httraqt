@@ -40,6 +40,11 @@ void checkFields()
         }
     }
 
+    if (confirm()->labelHH->accessibleName() != cTranslator::translate(_HOURS) || confirm()->labelMM->accessibleName() != cTranslator::translate(_MINUTES)
+            || confirm()->labelSS->accessibleName() != cTranslator::translate(_SECONDS)) {
+        fail("the time fields are not named Hours, Minutes and Seconds");
+    }
+
     if (!argumentFor("", "30", "15").isEmpty()) {
         fail("MM and SS without HH start a wait");
     }

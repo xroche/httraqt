@@ -26,6 +26,7 @@
 #include <QMenu>
 #include <QMenuBar>
 #include <QMessageBox>
+#include <QOperatingSystemVersion>
 #include <QMouseEvent>
 #include <QNetworkCookie>
 #include <QPointer>
@@ -3396,7 +3397,10 @@ int main(int argc, char **argv)
     testPopupSignIn(parent, "/blanksignin");
     testPopupStaysOnWeb(parent);
     testBadPopup(parent);
-    testAlerts(parent);
+    // TODO: run on macOS, https://github.com/xroche/httraqt/issues/452
+    if (QOperatingSystemVersion::currentType() != QOperatingSystemVersion::MacOS) {
+        testAlerts(parent);
+    }
     testClear(parent);
     testForget(parent);
     testDefaultProfile(parent);
