@@ -81,6 +81,7 @@
 
 #include "includes/cookiesjar.h"
 #include "includes/foldericon.h"
+#include "includes/focusring.h"
 #include "includes/translator.h"
 
 #include "includes/httraqt.h"
@@ -294,6 +295,7 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
 {
     setupUi(this);
     setAcceptDrops(true); // Qt 6.4's QMainWindow refuses drops by default
+    installFocusRing();
 
     mainWidget = this;
 
