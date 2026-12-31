@@ -1653,24 +1653,30 @@ void testJsDialogs()
     closeRun(r, HTS_BL_CLOSE_DISCARD);
 }
 
-/// Clicks element ELEMENT of V's page once it loads.
-void clickWhenLoaded(WKWebView *v, NSString *element)
+/// Runs SCRIPT in V's page until it returns true. Returns false on timeout.
+bool pollPage(WKWebView *v, NSString *script)
 {
-    __block bool clicked = false;
+    __block bool yes = false;
     __block bool asking = false;
-    NSString *script = [NSString stringWithFormat:@"var e = document.getElementById('%@'); if (e) { e.click(); } !!e", element];
-    expect(pumpUntil(waitMs, ^{
-        if (!clicked && !asking) {
+    return pumpUntil(waitMs, ^{
+        if (!yes && !asking) {
             asking = true;
-            // WebKit runs this script as a user gesture, which a file input needs.
             [v evaluateJavaScript:script completionHandler:^(id r, NSError *) {
-                clicked = [r isEqual:@YES];
+                yes = [r isEqual:@YES];
                 asking = false;
             }];
         }
 
-        return clicked;
-    }), ("control: the page has " + std::string(element.UTF8String) + " to click").c_str());
+        return yes;
+    });
+}
+
+/// Clicks element ELEMENT of V's page once it loads.
+void clickWhenLoaded(WKWebView *v, NSString *element)
+{
+    // WebKit runs this script as a user gesture, which a file input needs.
+    NSString *script = [NSString stringWithFormat:@"var e = document.getElementById('%@'); if (e) { e.click(); } !!e", element];
+    expect(pollPage(v, script), ("control: the page has " + std::string(element.UTF8String) + " to click").c_str());
 }
 
 /// A file input's chooser takes the input's options, and the page gets the files picked, or none on Cancel.
@@ -1697,7 +1703,8 @@ void testFileChooser()
         clickWhenLoaded(s->view, input);
         HtsBlJsDialog *d = waitDialog(sid);
         NSOpenPanel *panel = [d.sheet isKindOfClass:[NSOpenPanel class]] ? (NSOpenPanel *) d.sheet : nil;
-        expect(panel != nil && s->window.attachedSheet == panel, "the file chooser is a sheet on the login window");
+        expect(panel != nil && s->window.attachedSheet == panel,
+               ("the file chooser of " + std::string(input.UTF8String) + " is a sheet on the login window").c_str());
         expect(panel != nil && (dir || panel.allowsMultipleSelection == [input isEqualToString:@"many"]),
                "the chooser takes several files only for a multiple input");
         expect(panel != nil && panel.canChooseDirectories == dir && panel.canChooseFiles == !dir,
@@ -1724,6 +1731,8 @@ void testFileChooser()
             return calls > 0 && s->dialogs.count == 0;
         });
         expect(calls == 1 && said == pick && s->dialogs.count == 0, "the chooser answers the page once");
+        // WebKit opens no new chooser until the page has the last one's files.
+        expect(!pick || pollPage(s->view, @"one.files.length == 1"), "the page gets the picked file");
     }
 
     __block NSString *got = nil;
