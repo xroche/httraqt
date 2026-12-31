@@ -238,7 +238,7 @@ void NewProjTab::onBrowseProject()
 
     mainWindow->dirView->reset();
 
-    mainWindow->dirView->setRootIndex(mainWindow->dModel.index(s));
+    mainWindow->setDirViewRoot(s);
 
     editedName = "";
 
@@ -258,7 +258,7 @@ void NewProjTab::workDirChanged()
     mainWindow->currentWorkDir = dr;
     rebuildDirList();
 
-    mainWindow->dirView->setRootIndex(mainWindow->dModel.index(dr));
+    mainWindow->setDirViewRoot(dr);
 }
 
 void NewProjTab::projectInfoEntered()
