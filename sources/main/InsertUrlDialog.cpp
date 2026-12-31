@@ -90,7 +90,7 @@ void InsertUrlDialog::onOk()
 
         // A wrong address keeps the dialog open, so the typed text is not lost.
         if (m_url.isEmpty()) {
-            labelError->setText(translate(_WRONGURLS));
+            labelError->setText(QString(translate(_NOT_URL)).arg(m_urladr.trimmed()));
             labelError->show();
             // Screen readers can read it from the field.
             label1234->setAccessibleDescription(labelError->text());
