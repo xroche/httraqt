@@ -17,7 +17,7 @@ std::optional<QString> copyCookiesIntoProject(const QString &chosen, const QStri
     }
 
     // Not the project folder itself: the engine preloads a cookies.txt there even when the field is blank.
-    const QString jar = QDir(projectDir).filePath("hts-cache/cookies.txt");
+    QString jar = QDir(projectDir).filePath("hts-cache/cookies.txt");
     const QFileInfo from(path);
 
     // Every engine refuses a --cookies-file path of 1024 bytes or more.

@@ -81,7 +81,7 @@ static QString failedLinksText(const EngineLog::FailedSummary &failed)
 }
 
 
-void FinalTab::translateTab(void)
+void FinalTab::translateTab()
 {
     updateLogButton();
     label4->setText(translate(_BROWSEWEBSITE));

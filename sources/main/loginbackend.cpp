@@ -353,7 +353,7 @@ LoginOpen BrowserLoginHost::open(const LoginWindowRequest &request)
         hts_browser_login_request r = {};
         r.size = sizeof(r);
         r.profile_mode = HTS_BL_PROFILE_MEMORY;
-        r.parent = request.parent == nullptr ? nullptr : reinterpret_cast<void *>(request.parent->window()->winId());
+        r.parent = request.parent == nullptr ? nullptr : reinterpret_cast<void *>(request.parent->window()->winId()); // NOLINT(performance-no-int-to-ptr)
         r.url = url.isEmpty() ? nullptr : url.constData();
         r.profile = profile.constData();
         r.texts = textPtrs.empty() ? nullptr : textPtrs.data();
@@ -562,7 +562,7 @@ void BrowserLoginHost::unload()
     }
 }
 
-void BrowserLoginHost::post(Session *s, std::function<void()> f)
+void BrowserLoginHost::post(Session *s, const std::function<void()> &f)
 {
     const QPointer<QWidget> parent = s->request.parent;
     const QPointer<BrowserLoginHost> self(this);

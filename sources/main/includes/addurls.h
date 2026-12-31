@@ -21,8 +21,8 @@ enum class AddUrlsResult {
 /// @p resume unpauses the crawl, since a paused engine takes nothing.
 /// @p done runs once in @p ctx's thread, after the URLs were taken or given up. It should restore the pause.
 /// The wait is @p tries checks, @p intervalMs apart.
-void addUrlsToMirror(QObject *ctx, std::function<httrackp*()> liveOpt, const QStringList &urls,
-                     const std::function<void()> &resume, std::function<void(AddUrlsResult)> done,
+void addUrlsToMirror(QObject *ctx, const std::function<httrackp*()> &liveOpt, const QStringList &urls,
+                     const std::function<void()> &resume, const std::function<void(AddUrlsResult)> &done,
                      int tries = 100, int intervalMs = 100);
 
 #endif

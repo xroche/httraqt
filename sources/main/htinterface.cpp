@@ -55,12 +55,10 @@ extern "C"
 
 extern HTTraQt* mainWidget;
 
-class MainWindow;
-
 
 void wrapper_init(t_hts_callbackarg *)
 {
-    wrapper_loop(nullptr, nullptr, nullptr, 0, 0, 0, 0, 0, 0);
+    wrapper_loop(nullptr, nullptr, nullptr, 0, 0, 0, 0, 0, nullptr);
 }
 
 

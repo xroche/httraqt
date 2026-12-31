@@ -283,6 +283,10 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WindowFlags fl)
         giveMnemonics({page}, taken);
     }
 
+    connect(qApp, &QApplication::focusChanged, this, [this](QWidget *, QWidget *now) {
+        showHelp(now);
+    });
+
     emit switchPages(0);
 }
 
@@ -297,6 +301,24 @@ static bool inside(const QWidget *w, const QWidget *top)
     }
 
     return false;
+}
+
+
+void OptionsDialog::showHelp(QWidget *focused)
+{
+    // A combo box list is a popup window of the dialog, but a file dialog or message box is not.
+    if (!inside(focused, this) || (focused->window() != this && focused->window()->windowType() != Qt::Popup)) {
+        return;
+    }
+
+    QString tip;
+
+    // An open combo box list shows the combo box's help.
+    for (QWidget *w = focused; w != this && tip.isEmpty(); w = w->parentWidget()) {
+        tip = w->toolTip();
+    }
+
+    helpLine->setText(tip);
 }
 
 
@@ -356,6 +378,18 @@ void OptionsDialog::fitPages()
 
         const int width = qMax(widest, widgetOptions->width() - m.left() - m.right());
         int tallest = 0;
+        // The help line keeps room for the longest help, so the page never moves.
+        int helpHeight = 2 * helpLine->fontMetrics().lineSpacing();
+
+        for (QWidget *page : pages) {
+            const QRect room(0, 0, width + m.right() - page->layout()->contentsMargins().left(), QWIDGETSIZE_MAX);
+
+            for (QWidget *w : page->findChildren<QWidget *>()) {
+                helpHeight = qMax(helpHeight, helpLine->fontMetrics().boundingRect(room, Qt::TextWordWrap, w->toolTip()).height());
+            }
+        }
+
+        helpLine->setMinimumHeight(helpHeight);
 
         for (QWidget *page : pages) {
             tallest = qMax(tallest, page->hasHeightForWidth() ? page->heightForWidth(width) : page->minimumSizeHint().height());
@@ -499,6 +533,9 @@ void OptionsDialog::getFromGUI()
 
                 break;
             }
+
+            default:
+                break;
         }
 
         if (!info.idString.isEmpty()) { // rows with no option key
@@ -672,6 +709,9 @@ void OptionsDialog::setToGUI()
                     break;
                 }
             }
+
+            default:
+                break;
         }
     }
 
@@ -707,6 +747,7 @@ void OptionsDialog::switchPages(int n)
 
     shownPage = n;
     pageStack->setCurrentIndex(n);
+    helpLine->setContentsMargins(widgetOptions->layout()->contentsMargins().left() + pages[n]->layout()->contentsMargins().left(), 0, 0, 0);
     labelLocked->setVisible(lockedPages.contains(pages[n]));
 
     if (lockedPages.contains(pages[n])) {

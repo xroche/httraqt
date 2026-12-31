@@ -37,7 +37,7 @@ class optionsProxy : public OptionsPage, private Ui::proxyForm
         Q_OBJECT
 
     public:
-        optionsProxy(QWidget* parent = 0, Qt::WindowFlags fl = Qt::WindowType::Widget);
+        optionsProxy(QWidget* parent = nullptr, Qt::WindowFlags fl = Qt::WindowType::Widget);
         void loadProxy(); // splits the Proxy value into its fields, after setToGUI()
         void saveProxy(); // joins them back into the Proxy value, after getFromGUI()
     private:
