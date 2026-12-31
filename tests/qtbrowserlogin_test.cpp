@@ -140,12 +140,14 @@ static void answer(QTcpSocket *s)
     } else if (path == "/signin") {
         // The page waits for the popup's answer, as a popup sign-in does.
         body = "<html><body><script>window.addEventListener('message', function(e) {"
-               " location = '/home?' + e.data; }); window.open('/auth', 'auth', 'width=300,height=200');</script></body></html>";
+               " location = '/home?' + e.data; }); window.open(location.protocol + '//localhost:' + location.port + '/auth', 'auth',"
+               " 'width=300,height=200');</script></body></html>";
     } else if (path == "/blanksignin") {
         // As msal-browser does, the popup opens blank and gets its address after an await.
         body = "<html><body><script>window.addEventListener('message', function(e) {"
                " location = '/home?' + e.data; }); var w = window.open('about:blank', 'auth', 'width=300,height=200');"
-               " setTimeout(function() { w.location = '/auth'; }, 300);</script></body></html>";
+               " setTimeout(function() { w.location = location.protocol + '//localhost:' + location.port + '/auth'; }, 300);"
+               "</script></body></html>";
     } else if (path == "/auth") {
         body = "<html><body><script>if (window.opener) { window.opener.postMessage('signed', '*'); }"
                " window.close();</script></body></html>";
@@ -1010,6 +1012,9 @@ static void testPopupSignIn(QWidget *parent, const char *path)
     expect(popups.shown > 0, qPrintable(QString("control: the sign-in page opened a popup window, from ") + path));
     api->close(h.id, HTS_BL_CLOSE_DISCARD);
     expect(finishedWith(h, HTS_BL_RESULT_DISCARDED), "the sign-in session ends");
+    const QString other = QString(base).replace("127.0.0.1", "localhost");
+    expect(h.events.contains("page:" + other),
+           qPrintable("the closed popup's host is reported, got " + h.events.filter("page:").join(',')));
     api->forget("popsign", HTS_BL_PROFILE_MEMORY, 0);
 }
 

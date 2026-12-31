@@ -1277,6 +1277,11 @@ void openPopup(hts_browser_login_id id, QWebEngineNewWindowRequest &r)
     QObject::connect(page, &QWebEnginePage::windowCloseRequested, hooks, [id, win]() {
         QTimer::singleShot(0, bk().poster, [id, w = QPointer<QWidget>(win)]() {
             if (Session *t = findSession(id)) {
+                // A sign-in popup may post its answer and close before its load ends, so its committed page counts here.
+                if (QWebEngineView *v = w.isNull() ? nullptr : w->findChild<QWebEngineView *>()) {
+                    addSite(t, v->history()->currentItem().url());
+                }
+
                 t->popups.removeAll(w);
             }
 
