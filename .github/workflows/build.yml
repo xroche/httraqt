@@ -1274,11 +1274,11 @@ jobs:
           test -z "$bad" || { echo "$bad"; exit 1; }
           # The Windows legs are read one by one, because ARM64 runners can be as scarce as macOS ones.
           # release.yml calls this workflow, so job names there start with "build / ".
-          # When this gate alone is re-run, the job list can show one Windows leg for a few minutes.
+          # When this gate alone is re-run, the job list can show only one Windows leg for a few minutes.
           for try in $(seq 20); do
             win=$(gh api "$JOBS_URL" --paginate --jq '.jobs[] | select(.name | contains("build (Windows ")) | "\(.conclusion) \(.steps | length) \(.name)"') || win=
             [ "$(grep -c . <<<"$win")" != 2 ] || break
-            [ "$try" != 20 ] || { echo "$win"; echo "::error::expected two Windows legs, still not listed after 10 minutes"; exit 1; }
+            [ "$try" != 20 ] || { echo "$win"; echo "::error::expected two Windows legs, still not two after 10 minutes"; exit 1; }
             sleep 30
           done
           echo "$win"
