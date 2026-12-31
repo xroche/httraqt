@@ -1576,7 +1576,7 @@ HtsBlJsDialog *waitDialog(hts_browser_login_id sid)
 {
     pumpUntil(waitMs, ^{
         Session *s = findSession(sid);
-        return s != nullptr && s->dialogs.count == 1 && s->dialogs[0].alert.window.visible;
+        return s != nullptr && s->dialogs.count == 1 && s->dialogs[0].sheet.visible;
     });
     Session *s = findSession(sid);
     return s != nullptr && s->dialogs.count == 1 ? s->dialogs[0] : nil;
@@ -1653,7 +1653,74 @@ void testJsDialogs()
     closeRun(r, HTS_BL_CLOSE_DISCARD);
 }
 
-enum class DialogIn { Login, Popup, Queued };
+/// Clicks the element ELEMENT of S's page once it has loaded, as a user would.
+void clickWhenLoaded(Session *s, NSString *element)
+{
+    __block bool clicked = false;
+    __block bool asking = false;
+    NSString *script = [NSString stringWithFormat:@"var e = document.getElementById('%@'); if (e) { e.click(); } !!e", element];
+    pumpUntil(waitMs, ^{
+        if (!clicked && !asking) {
+            asking = true;
+            // WebKit runs this script as a user gesture, which a file input needs.
+            [s->view evaluateJavaScript:script completionHandler:^(id r, NSError *) {
+                clicked = [r isEqual:@YES];
+                asking = false;
+            }];
+        }
+
+        return clicked;
+    });
+}
+
+/// A file input opens a file chooser sheet with the input's options, and cancelling it answers the page once.
+void testFileChooser()
+{
+    Run run;
+    Run *r = &run;
+    expect(openRun(r, HTS_BL_PROFILE_MEMORY, "wkfilechooser") == HTS_BL_RESULT_OK, "open() for the file chooser check");
+    const hts_browser_login_id sid = r->sid;
+    Session *s = findSession(sid);
+
+    if (s == nullptr) {
+        expect(false, "the file chooser session is open");
+        return;
+    }
+
+    [s->view loadHTMLString:@"<!DOCTYPE html><input type=file id=one><input type=file id=many multiple>"
+                    baseURL:[NSURL URLWithString:@"http://wk.test/files"]];
+
+    for (NSString *input in @[@"one", @"many"]) {
+        clickWhenLoaded(s, input);
+        HtsBlJsDialog *d = waitDialog(sid);
+        NSOpenPanel *panel = [d.sheet isKindOfClass:[NSOpenPanel class]] ? (NSOpenPanel *) d.sheet : nil;
+        expect(panel != nil && s->window.attachedSheet == panel, "the file chooser is a sheet on the login window");
+        expect(panel != nil && panel.allowsMultipleSelection == [input isEqualToString:@"many"],
+               "the chooser takes several files only for a multiple input");
+        expect(panel != nil && !panel.canChooseDirectories, "a file input chooses files, not folders");
+        __block int calls = 0;
+        __block BOOL said = YES;
+
+        if (d != nil) {
+            void (^handler)(BOOL, NSString *) = d.handler;
+            d.handler = ^(BOOL ok, NSString *text) {
+                calls++;
+                said = ok;
+                handler(ok, text);
+            };
+        }
+
+        [d.parent endSheet:d.sheet returnCode:NSModalResponseCancel];
+        pumpUntil(waitMs, ^{
+            return calls > 0 && s->dialogs.count == 0;
+        });
+        expect(calls == 1 && !said && s->dialogs.count == 0, "cancelling the chooser answers the page once, with no file");
+    }
+
+    closeRun(r, HTS_BL_CLOSE_DISCARD);
+}
+
+enum class DialogIn { Login, Popup, Queued, Chooser };
 enum class DialogEnd { Discard, Harvest, ClosePopup };
 
 /// Ending a login or a popup during a dialog answers it no once, and takes its sheet away.
@@ -1679,8 +1746,13 @@ void testJsDialogEnds(DialogIn where, DialogEnd how)
 
     NSString *page = where == DialogIn::Popup
                      ? [NSString stringWithFormat:@"<!DOCTYPE html><script>window.open('http://127.0.0.1:%d/pop');</script>", port]
+                     : where == DialogIn::Chooser ? @"<!DOCTYPE html><input type=file id=f>"
                      : @"<!DOCTYPE html><script>confirm('q'); confirm('q2');</script>";
     [s->view loadHTMLString:page baseURL:[NSURL URLWithString:@"http://wk.test/end"]];
+
+    if (where == DialogIn::Chooser) {
+        clickWhenLoaded(s, @"f");
+    }
 
     if (where == DialogIn::Popup) {
         std::string head;
@@ -1691,7 +1763,7 @@ void testJsDialogEnds(DialogIn where, DialogEnd how)
     }
 
     HtsBlJsDialog *d = waitDialog(sid);
-    expect(d != nil, "control: the page's confirm() shows");
+    expect(d != nil, "control: the page's dialog shows");
 
     if (where == DialogIn::Queued && d != nil) {
         // The second dialog waits for the first sheet to leave, and the login ends meanwhile.
@@ -1736,7 +1808,7 @@ void testJsDialogEnds(DialogIn where, DialogEnd how)
 
     expect(r->ends == 1, "the login ends once");
     expect(calls == 1 && !said, "the page gets one answer, no");
-    expect(d != nil && d.alert.window.sheetParent == nil, "the sheet leaves its window");
+    expect(d != nil && d.sheet.sheetParent == nil, "the sheet leaves its window");
     pumpUntil(500, ^{
         return false;
     });
@@ -2107,6 +2179,15 @@ int main(int argc, char **argv)
         }
         @autoreleasepool {
             testJsDialogEnds(DialogIn::Popup, DialogEnd::ClosePopup);
+        }
+        @autoreleasepool {
+            testFileChooser();
+        }
+        @autoreleasepool {
+            testJsDialogEnds(DialogIn::Chooser, DialogEnd::Discard);
+        }
+        @autoreleasepool {
+            testJsDialogEnds(DialogIn::Chooser, DialogEnd::Harvest);
         }
         @autoreleasepool {
             testPendingHistoryFinalUrl();
