@@ -40,6 +40,7 @@ struct Fake {
     QMap<hts_browser_login_id, hts_browser_login_request> open;
     QMap<hts_browser_login_id, QByteArray> profiles;
     hts_browser_login_id lastId = 0;
+    int32_t failWith = HTS_BL_RESULT_OK;
     QStringList texts;
     QStringList log;
 } fake;
@@ -52,6 +53,11 @@ int32_t HTS_BL_CALL fakeAvailable(char *version, size_t size)
 
 hts_browser_login_id HTS_BL_CALL fakeOpen(const hts_browser_login_request *r, int32_t *result)
 {
+    if (fake.failWith != HTS_BL_RESULT_OK) {
+        *result = fake.failWith;
+        return 0;
+    }
+
     fake.texts.clear();
 
     for (size_t i = 0; i < r->text_count; i++) {
@@ -216,6 +222,13 @@ int main(int argc, char **argv)
     QCoreApplication::processEvents();
     expect(QFile::exists(project + "/old.hts"), "Clear keeps the project's bundles");
     endSession(fake.lastId, HTS_BL_RESULT_DONE_WINDOW);
+
+    fake.failWith = HTS_BL_RESULT_NO_WINDOW;
+    boxes.clear();
+    LoginHostProbe::openRelogin(app);
+    fake.failWith = HTS_BL_RESULT_OK;
+    expect(LoginHostProbe::reloginWindow(app) == 0 && boxes == QStringList(app->translate(_LOGIN_NO_WINDOW)),
+           "a window that cannot open says why");
 
     fake.log.clear();
     LoginHostProbe::openRelogin(app);

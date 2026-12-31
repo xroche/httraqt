@@ -185,18 +185,28 @@ void checkProjectErrors()
     QLineEdit *basePath = app->widgets[NewProject]->findChild<QLineEdit *>("editBasePath");
     NewProjTab *page = static_cast<NewProjTab *>(app->widgets[NewProject]);
     const QString oldBase = basePath->text();
+    QString boxText;
     QTimer answer;
-    QObject::connect(&answer, &QTimer::timeout, &answer, [] {
+    QObject::connect(&answer, &QTimer::timeout, &answer, [&boxText] {
         if (QMessageBox *m = question()) {
+            boxText = m->text();
             m->accept();
         }
     });
     answer.start(50);
+    const auto expectBox = [&boxText](const QString & want, const char *why) {
+        if (boxText != want) {
+            fail(why);
+        }
+
+        boxText.clear();
+    };
 
     basePath->setText("");
     app->dirView->setFocus(Qt::OtherFocusReason);
     page->testIt();
     expectFocus(basePath, "an empty base folder did not focus it");
+    expectBox(app->translate(_BASEPATH_EMPTY), "an empty base folder did not say so");
 
     // A file in the way stops each folder from being created.
     const QString blocker = oldBase + "/errors-blocker";
@@ -211,12 +221,16 @@ void checkProjectErrors()
     app->dirView->setFocus(Qt::OtherFocusReason);
     page->testIt();
     expectFocus(basePath, "a base folder that cannot be made did not focus it");
+    expectBox(QString(app->translate(_MKDIR_FAILED)).arg(QDir::toNativeSeparators(blocker + "/base")),
+              "a base folder that cannot be made did not name it");
 
     basePath->setText(oldBase);
     projectBox("comboProjName")->setEditText("errors-blocker");
     app->dirView->setFocus(Qt::OtherFocusReason);
     page->testIt();
     expectFocus(projectBox("comboProjName"), "a project folder that cannot be made did not focus the name");
+    expectBox(QString(app->translate(_MKDIR_FAILED)).arg(QDir::toNativeSeparators(oldBase + "/errors-blocker/hts-cache/")),
+              "a project folder that cannot be made did not name it");
     QFile::remove(blocker);
 
     projectBox("comboProjName")->setEditText("");

@@ -9,6 +9,7 @@
 #include <memory>
 #include <QActionGroup>
 #include <QApplication>
+#include <QFile>
 #include <QInputDialog>
 #include <QSettings>
 #include <QStatusBar>
@@ -176,6 +177,34 @@ int main(int argc, char *argv[])
         std::printf("FAIL: the Preferences item opened its list over a modal dialog\n");
         failures++;
     }
+
+    // A catalog of our own, so the names cannot stay English by chance.
+    const QString names = tmp.filePath("names.txt");
+    QFile namesFile(names);
+
+    if (!namesFile.open(QIODevice::WriteOnly) || namesFile.write("Hours\nTest-Stunden\nProjects\nTest-Projekte\n") <= 0) {
+        std::printf("FAIL: cannot write the test catalog\n");
+        return 1;
+    }
+
+    namesFile.close();
+
+    for (auto &c : app->catalogs) {
+        if (c.fileBase == "Deutsch") {
+            c.engineFile = names;
+        }
+    }
+
+    pick(app, "Deutsch");
+    QWidget *hours = app->findChild<QWidget *>("labelHH");
+
+    if (hours == nullptr || hours->accessibleName() != "Test-Stunden" || app->dirView->accessibleName() != "Test-Projekte") {
+        std::printf("FAIL: after a switch the hours field is named '%s' and the project list '%s'\n",
+                    hours ? qPrintable(hours->accessibleName()) : "(none)", qPrintable(app->dirView->accessibleName()));
+        failures++;
+    }
+
+    pick(app, "English");
 
     // Only a language without a Qt catalog warns.
     qInstallMessageHandler(keepWarnings);
