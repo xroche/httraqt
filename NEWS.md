@@ -5,7 +5,7 @@ This file lists the changes in HTTraQt. httrack's history.txt lists the changes 
 
 3.53-0
 + Changed: this is the first release of the maintained fork, after Eduard Kalinowski's 1.4.11. It works like WinHTTrack and uses WinHTTrack's project files
-+ Changed: the first start asks for the language and copies the "KarboSoft" settings to "HTTrack". Projects use WinHTTrack's key names, so 1.4.11 loses the proxy port and debug setting of a project saved by this version (#19, #158, #281)
++ Changed: a new install asks for the language on the first start. An upgrade copies the "KarboSoft" settings to "HTTrack". Projects use WinHTTrack's key names, so 1.4.11 loses the proxy port and debug setting of a project saved by this version (#19, #158, #281)
 + Changed: on Linux, a new install keeps projects in ~/websites, as WebHTTrack does. A saved base folder stays (#397)
 + Changed: during a mirror, Exit in the tray menu stops the mirror, not the program. The "PC off when finished" box is gone (#18, #133)
 + New: "Log in with a browser..." opens the site in a browser window, and the mirror uses your login. A mirror that reaches a login page pauses and asks you to log in again (#29, #32, #34, #36, #167, #170)
