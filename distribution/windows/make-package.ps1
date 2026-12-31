@@ -55,6 +55,8 @@ if ($LASTEXITCODE -ne 0) { throw "prune-locales.py failed" }
 # The engine looks for templates\ beside the .exe, else it uses built-in copies.
 Copy-Item -Recurse "$HttrackPrefix\share\httrack\templates" "$stage\templates"
 Copy-Item "$src\LICENSE" "$stage\LICENSE.txt"
+& python "$src\distribution\whatsnew.py" --crlf "$src\NEWS.md" -o "$stage\whatsnew.txt"
+if ($LASTEXITCODE -ne 0) { throw "whatsnew.py failed" }
 
 # Every DLL beside the .exe needs a notice: Qt's from its SBOM, the engine's from the prefix, the rest from an --extra.
 $crtNames = Get-ChildItem "$($crtDir.FullName)\*.dll" | ForEach-Object { $_.Name }

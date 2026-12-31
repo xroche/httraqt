@@ -203,6 +203,7 @@ mkdir "$tmp/stage"
 # ditto, not cp, keeps the bundle's metadata and symlinks.
 ditto "$app" "$tmp/stage/HTTraQt.app"
 ln -s /Applications "$tmp/stage/Applications"
+python3 "$src_dir/distribution/whatsnew.py" "$src_dir/NEWS.md" -o "$tmp/stage/whatsnew.txt"
 # hdiutil fails now and then with "Resource busy" on CI runners (actions/runner-images#7522).
 for try in 1 2 3 4 5; do
     rm -f "$dmg"
