@@ -5,6 +5,7 @@
 #include <QDialogButtonBox>
 #include <QFileInfo>
 #include <QHBoxLayout>
+#include <QLabel>
 #include <QLineEdit>
 #include <QPlainTextEdit>
 #include <QPushButton>
@@ -42,6 +43,8 @@ LogDialog::LogDialog(const QString &logDir, bool errorsOnly, QWidget *parent)
 {
     filter = new QComboBox(this);
     filter->addItems(cTranslator::translatedList(_LOG_FILTER_LIST));
+    QLabel *filterLabel = new QLabel(cTranslator::translate(_LOG_FILTER_NAME), this);
+    filterLabel->setBuddy(filter); // Readers on Linux and macOS name a combo by its value, so it needs a label.
     findText = new QLineEdit(this);
     findText->setToolTip(cTranslator::translate(_FIND_TIP));
     findText->setAccessibleName(cTranslator::translate(_FIND_TIP));
@@ -58,12 +61,16 @@ LogDialog::LogDialog(const QString &logDir, bool errorsOnly, QWidget *parent)
     buttons->button(QDialogButtonBox::Close)->setText(cTranslator::translate(_CLOSE));
     buttons->button(QDialogButtonBox::Close)->setToolTip(cTranslator::translate(_CLOSE_LOG_TIP));
 
+    QHBoxLayout *show = new QHBoxLayout(); // The filter gets its own row, because a long translated label made the window too wide.
+    show->addWidget(filterLabel);
+    show->addWidget(filter);
+    show->addStretch(1);
     QHBoxLayout *top = new QHBoxLayout();
-    top->addWidget(filter);
     top->addWidget(findText, 1);
     top->addWidget(findButton);
     top->addWidget(switchButton);
     QVBoxLayout *layout = new QVBoxLayout(this);
+    layout->addLayout(show);
     layout->addLayout(top);
     layout->addWidget(text);
     layout->addWidget(buttons);

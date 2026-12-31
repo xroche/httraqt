@@ -153,7 +153,7 @@ void run()
     // As the user does it, Enter and a double click each open the file once.
     QTreeView *tree = app->dirView;
     app->dModel.setRootPath(dir);
-    tree->setRootIndex(app->dModel.index(dir));
+    app->setDirViewRoot(dir);
     const QModelIndex page = app->dModel.index(dir + "/index.html");
 
     for (int i = 0; i < 200 && !tree->visualRect(page).isValid(); i++) {

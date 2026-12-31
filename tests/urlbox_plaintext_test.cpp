@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Xavier Roche
 
 #include <cstdio>
+#include <functional>
 #include <type_traits>
 #include <QAbstractButton>
 #include <QApplication>
@@ -22,6 +23,9 @@
 #include "usersettings.h"
 
 static int failures = 0;
+// A case that expects a box sets wantBox, and the box text lands in gotBox.
+static bool wantBox = false;
+static QString gotBox;
 
 static void expect(OptionsTab *tab, const QString &want, const char *what, const QString &first)
 {
@@ -60,8 +64,13 @@ int main(int argc, char **argv)
             d->label1234->setText("b/");
             d->onOk();
         } else if (QMessageBox *m = qobject_cast<QMessageBox *>(w)) {
-            std::printf("FAIL: unexpected message \"%s\"\n", qPrintable(m->text()));
-            failures++;
+            if (wantBox) {
+                gotBox = m->text();
+            } else {
+                std::printf("FAIL: unexpected message \"%s\"\n", qPrintable(m->text()));
+                failures++;
+            }
+
             m->accept();
         }
     });
@@ -93,6 +102,23 @@ int main(int argc, char **argv)
         app->activatePage(2);
         expect(tab, first + "\nc/", "opening the URL page", first);
     }
+
+    const auto expectBox = [app](const std::function<void()> &act, int id, const char *what) {
+        wantBox = true;
+        gotBox.clear();
+        act();
+        wantBox = false;
+
+        if (gotBox != app->translate(id)) {
+            std::printf("FAIL: %s shows \"%s\"\n", what, qPrintable(gotBox));
+            failures++;
+        }
+    };
+    QApplication::clipboard()->clear();
+    expectBox([tab] { QMetaObject::invokeMethod(tab, "onGetClipboard"); }, _CLIPBOARD_NO_URL, "an empty clipboard");
+    // QUrl refuses "[::1" both bare and after http://.
+    tab->textEdit->setPlainText("[::1");
+    expectBox([tab] { tab->testIt(); }, _NO_URLS, "a box with no address");
 
     // Typing several lines keeps the caret where the user types.
     app->activatePage(2);
