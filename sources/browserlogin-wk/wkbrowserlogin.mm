@@ -59,7 +59,6 @@
 @property(nonatomic, strong) NSAlert *alert;
 @property(nonatomic, strong) NSTextField *input; // prompt() only
 @property(nonatomic, copy) void (^handler)(BOOL ok, NSString *text); // the page's completion handler
-/// Answers only the first time.
 - (void)answer:(BOOL)ok;
 @end
 
@@ -1031,7 +1030,7 @@ void showDialog(hts_browser_login_id sid, WKWebView *v, WKFrameInfo *frame, JsKi
     [a addButtonWithTitle:appKitText(@"OK")];
 
     if (kind != JsKind::Alert) {
-        // AppKit binds Escape by itself only to a button titled exactly "Cancel".
+        // AppKit binds Escape by itself only to a "Cancel" title.
         [a addButtonWithTitle:appKitText(@"Cancel")].keyEquivalent = @"\033";
     }
 

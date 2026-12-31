@@ -1619,7 +1619,7 @@ void testJsDialogs()
         return;
     }
 
-    // h: a hidden blank popup asks, then c1 = OK, p = typed, q = Cancel, c2 = Cancel, then the alert.
+    // The hidden popup's h is refused, q and c are cancelled, and join() writes the null of q as empty.
     NSString *html = [NSString stringWithFormat:@"<!DOCTYPE html><script>var h = window.open('').confirm('h');"
                       " var a = confirm('c1'); var b = prompt('p', 'x'); var q = prompt('q', 'y'); var c = confirm('c2');"
                       " alert('a'); location = 'http://127.0.0.1:%d/got?' + [h, a, b, q, c].join();</script>", port];
@@ -1709,6 +1709,7 @@ void testJsDialogEnds(DialogIn where, DialogEnd how)
     __block BOOL said = YES;
     __block bool finishing = true;
 
+    // Count the answers, and note whether the login was already ending.
     if (d != nil) {
         void (^handler)(BOOL, NSString *) = d.handler;
         d.handler = ^(BOOL ok, NSString *text) {
@@ -1724,6 +1725,7 @@ void testJsDialogEnds(DialogIn where, DialogEnd how)
         HtsBlPopup *p = s->popups.firstObject;
         [p windowShouldClose:p.window];
         expect(r->ends == 0 && s->popups.count == 0, "closing the popup leaves the login open");
+        expect(calls == 1 && !said, "closing the popup answers its dialog no");
         closeRun(r, HTS_BL_CLOSE_DISCARD);
     } else if (how == DialogEnd::Harvest) {
         expect(closeRun(r, HTS_BL_CLOSE_HARVEST) == HTS_BL_RESULT_DONE_HOST, "the harvest ends the login");
