@@ -21,7 +21,7 @@ This is the first release of the maintained fork, after Eduard Kalinowski's 1.4.
 - "Clear login" removes the cookies of the login.
 - Sign-in popups work, but Google refuses embedded sign-in.
 - HTTraQt warns when the login ended on another host.
-- Windows uses Edge WebView2, otherwise Qt WebEngine, which keeps the profile in memory only. Windows ARM64 needs WebView2.
+- Logins use WebView2 on Windows, WKWebView on macOS, else Qt WebEngine, in memory only. Windows ARM64 needs WebView2.
 
 ### Use it with a keyboard or a screen reader
 
