@@ -1227,8 +1227,11 @@ static void testAlerts(QWidget *parent)
         api->close(h.id, HTS_BL_CLOSE_DISCARD);
     };
     // A discard leaves no box to answer, so these keep the platform's own boxes.
+#ifndef Q_OS_MACOS
+    // TODO: run on macOS, https://github.com/xroche/httraqt/issues/452
     testAlertThen(parent, "/alert", "a host discard during a native alert", discard, true);
     testAlertThen(parent, "/alertpop", "a host discard during a popup's native alert", discard, true);
+#endif
     // A native macOS box runs its own loop, where no test timer may answer it.
     const bool native = !QCoreApplication::testAttribute(Qt::AA_DontUseNativeDialogs);
     QCoreApplication::setAttribute(Qt::AA_DontUseNativeDialogs);
