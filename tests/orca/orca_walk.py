@@ -229,9 +229,11 @@ class Walk:
         said = []
         deadline = None if seconds is None else time.monotonic() + seconds
         tabs = 0
-        while tabs < limit if deadline is None else time.monotonic() < deadline:
+        while True:
             if self.locus[1] == name or any(s.startswith(name + " ") for s in said):
                 return
+            if tabs >= limit if deadline is None else time.monotonic() >= deadline:
+                break
             said = self.press("Tab")
             tabs += 1
         raise RuntimeError(f"{self.page}: no focus stop named {name!r}")
@@ -275,6 +277,14 @@ def self_test():
                 "named" if named else "refused",
             )
             bad += 1
+    # The last Tab that reaches the stop counts.
+    walk.locus = ("none", "")
+    walk.press = lambda key: setattr(walk, "locus", ("push button", "Next")) or []
+    try:
+        walk.tab_to("Next", limit=1)
+    except RuntimeError:
+        print("self-test: tab_to misses a stop reached by its last Tab")
+        bad += 1
     return 1 if bad else 0
 
 
