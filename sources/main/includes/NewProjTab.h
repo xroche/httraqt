@@ -33,8 +33,8 @@ class NewProjTab : public QWidget, public Ui::NewProjTab, public cTranslator
         Q_OBJECT
 
     public:
-        NewProjTab(QWidget* parent = 0, Qt::WindowFlags fl = Qt::WindowType::Widget);
-        ~NewProjTab();
+        NewProjTab(QWidget* parent = nullptr, Qt::WindowFlags fl = Qt::WindowType::Widget);
+        ~NewProjTab() override;
         void translateTab();
         bool testIt();
         void rebuildDirList();
@@ -73,7 +73,7 @@ class NewProjTab : public QWidget, public Ui::NewProjTab, public cTranslator
         void projectNameEdited(const QString &typed);
 
         void onBrowseProject();
-        void changeProjname(QString stl);
+        void changeProjname(const QString &stl);
 };
 
 #endif

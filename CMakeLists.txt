@@ -476,7 +476,9 @@ HTTRAQT_ADD_TEST(tooltip APP HOME tooltip ENV QT_QPA_PLATFORM=offscreen ${TEST_C
 # Each of these runs the whole main window against a private home.
 # One name per line, in alphabetical order, so that parallel PRs do not conflict.
 FOREACH(t
+    a11ycontrast
     a11ynames
+    a11ykeys
     actionpage
     addurllogin
     altletters
@@ -550,6 +552,7 @@ TARGET_LINK_LIBRARIES(mainwindow_test Qt6::Test)
 TARGET_LINK_LIBRARIES(menus_test Qt6::Test)
 TARGET_LINK_LIBRARIES(treeopen_test Qt6::Test)
 TARGET_LINK_LIBRARIES(dialogfocus_test Qt6::Test)
+TARGET_LINK_LIBRARIES(a11ykeys_test Qt6::Test)
 TARGET_LINK_LIBRARIES(urlbox_plaintext_test Qt6::Test)
 IF(WIN32)
     TARGET_LINK_LIBRARIES(winsock_test ws2_32) # the test checks Winsock is not started before the mirror

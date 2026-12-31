@@ -18,7 +18,7 @@ template <typename T> static void push(QVector<T> &queue, T &&item)
         queue.removeFirst();
     }
 
-    queue.append(std::move(item));
+    queue.append(std::forward<T>(item));
 }
 
 void EngineLog::addLine(int level, const char *msg)

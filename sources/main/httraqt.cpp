@@ -81,6 +81,7 @@
 
 #include "includes/cookiesjar.h"
 #include "includes/foldericon.h"
+#include "includes/focusring.h"
 #include "includes/translator.h"
 
 #include "includes/httraqt.h"
@@ -294,6 +295,7 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
 {
     setupUi(this);
     setAcceptDrops(true); // Qt 6.4's QMainWindow refuses drops by default
+    installFocusRing();
 
     mainWidget = this;
 
@@ -442,7 +444,7 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
 }
 
 
-void HTTraQt::clearStatsBuffer(void)
+void HTTraQt::clearStatsBuffer()
 {
     // SInfo.refresh
     for (int i = 0; i < NStatsBuffer; i++) {
@@ -458,7 +460,7 @@ void HTTraQt::clearStatsBuffer(void)
 }
 
 
-void HTTraQt::threadFinished(void)
+void HTTraQt::threadFinished()
 {
     const MirrorEnd end = readMirrorEnd(global_opt);
     const QString message = readMirrorError(global_opt);

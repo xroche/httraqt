@@ -34,7 +34,7 @@ class optionsExperts : public OptionsPage, private Ui::expertsForm
         Q_OBJECT
 
     public:
-        optionsExperts(QWidget* parent = 0, Qt::WindowFlags fl = Qt::WindowType::Widget);
+        optionsExperts(QWidget* parent = nullptr, Qt::WindowFlags fl = Qt::WindowType::Widget);
     private:
         void initTextPoints();
 };

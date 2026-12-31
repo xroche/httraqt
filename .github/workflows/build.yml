@@ -1303,6 +1303,44 @@ jobs:
           su builder -c 'git config --global --add safe.directory "$GITHUB_WORKSPACE" &&
             bash tools/mkrpm.sh "$RUNNER_TEMP/rpms"'
 
+  clang-tidy:
+    name: clang-tidy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Install build dependencies
+        run: |
+          echo "INST=$RUNNER_TEMP/httrack-inst" >> "$GITHUB_ENV"
+          sudo apt-get update || true
+          sudo apt-get install -y --no-install-recommends \
+            build-essential autoconf automake libtool autoconf-archive \
+            zlib1g-dev libssl-dev libbrotli-dev libzstd-dev \
+            cmake pkg-config qt6-base-dev clang-tidy-18
+
+      - name: Build libhttrack ${{ env.HTTRACK_REF }} into a private prefix
+        run: |
+          set -euo pipefail
+          bash tools/fetch-httrack.sh "$HTTRACK_REF" "$RUNNER_TEMP/httrack"
+          (cd "$RUNNER_TEMP/httrack" && autoreconf -fi)
+          mkdir -p "$RUNNER_TEMP/httrack-bld"
+          cd "$RUNNER_TEMP/httrack-bld"
+          bash "$RUNNER_TEMP/httrack/configure" --prefix="$INST" --disable-static
+          make -j"$(nproc)"
+          make install
+
+      - name: Run clang-tidy on the app sources
+        run: |
+          set -euo pipefail
+          # clang-tidy needs only the uic headers.
+          PKG_CONFIG_PATH="$INST/lib/pkgconfig" \
+            cmake -S . -B "$RUNNER_TEMP/bld" -DHTTRAQT_LOGIN_BROWSER=OFF -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+          cmake --build "$RUNNER_TEMP/bld" --target httraqt_generated -j"$(nproc)"
+          # run-clang-tidy passes when its regex matches no file.
+          grep -q "\"$GITHUB_WORKSPACE/sources/" "$RUNNER_TEMP/bld/compile_commands.json"
+          run-clang-tidy-18 -p "$RUNNER_TEMP/bld" -quiet -j"$(nproc)" "^$GITHUB_WORKSPACE/sources/"
+
   reuse:
     name: REUSE licensing
     runs-on: ubuntu-24.04
@@ -1327,13 +1365,13 @@ jobs:
     name: ci gate
     if: always()
     # macOS is read from the API, so a PR need not wait for a runner that may never come.
-    needs: [build, windows, deb, rpm, reuse]
+    needs: [build, windows, deb, rpm, reuse, clang-tidy]
     runs-on: ubuntu-24.04
     timeout-minutes: 240
     permissions:
       actions: read
     steps:
-      - name: Fail unless Linux, Debian, Fedora, REUSE and Windows x64 passed, and macOS and Windows ARM64 passed or (on a PR) never ran
+      - name: Fail unless Linux, Debian, Fedora, REUSE, clang-tidy and Windows x64 passed, and macOS and Windows ARM64 passed or (on a PR) never ran
         env:
           NEEDS: ${{ toJSON(needs) }}
           GH_TOKEN: ${{ github.token }}
@@ -1345,9 +1383,14 @@ jobs:
           test -z "$bad" || { echo "$bad"; exit 1; }
           # The Windows legs are read one by one, because ARM64 runners can be as scarce as macOS ones.
           # release.yml calls this workflow, so job names there start with "build / ".
-          until win=$(gh api "$JOBS_URL" --paginate --jq '.jobs[] | select(.name | contains("build (Windows ")) | "\(.conclusion) \(.steps | length) \(.name)"'); do sleep 30; done
+          # When this gate alone is re-run, the job list can show only one Windows leg for a few minutes.
+          for try in $(seq 20); do
+            win=$(gh api "$JOBS_URL" --paginate --jq '.jobs[] | select(.name | contains("build (Windows ")) | "\(.conclusion) \(.steps | length) \(.name)"') || win=
+            [ "$(grep -c . <<<"$win")" != 2 ] || break
+            [ "$try" != 20 ] || { echo "$win"; echo "::error::expected two Windows legs, still not two after 10 minutes"; exit 1; }
+            sleep 30
+          done
           echo "$win"
-          [ "$(grep -c . <<<"$win")" = 2 ] || { echo "expected two Windows legs"; exit 1; }
           while read -r conclusion steps name; do
             [ "$conclusion" != success ] || continue
             if [ "$IS_PR" = true ] && [ "$steps" = 0 ] && [[ "$name" == *"build (Windows arm64,"* ]]; then

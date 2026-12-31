@@ -34,7 +34,7 @@ class optionsLinks : public OptionsPage, private Ui::linksForm
         Q_OBJECT
 
     public:
-        optionsLinks(QWidget* parent = 0, Qt::WindowFlags fl = Qt::WindowType::Widget);
+        optionsLinks(QWidget* parent = nullptr, Qt::WindowFlags fl = Qt::WindowType::Widget);
     private:
         void initTextPoints();
 };

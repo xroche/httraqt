@@ -284,7 +284,7 @@ std::optional<ProjectRef> droppedProject(const QList<QUrl> &urls)
         return std::nullopt;
     }
 
-    const std::optional<ProjectRef> project = projectFromPath(urls.first().toLocalFile());
+    std::optional<ProjectRef> project = projectFromPath(urls.first().toLocalFile());
 
     if (project && !QFileInfo::exists(project->whtt()) && !isProjectDir(*project)) {
         return std::nullopt;

@@ -200,7 +200,7 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         Q_OBJECT
 
     public:
-        HTTraQt(QWidget* parent = 0, Qt::WindowFlags flags = Qt::WindowType::Widget);
+        HTTraQt(QWidget* parent = nullptr, Qt::WindowFlags flags = Qt::WindowType::Widget);
         bool rebuildWorkDirView();
         void activatePage(int pagenum);
         void onQuit();
@@ -231,9 +231,9 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         bool writeSettings(bool global);
         /// Saves the options to the profile @p fileName, never through a link. Returns false, after telling the user, if it fails.
         bool saveOptionsTo(const QString &fileName);
-        void writeGUISettings(void);
+        void writeGUISettings();
 
-        void clearStatsBuffer(void);
+        void clearStatsBuffer();
         void getOptions();
         void onEndMirror();
         bool checkContinue(bool msg);
@@ -426,6 +426,7 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         friend struct LoginProbe;  // addurllogin_test
         friend struct LoginHostProbe;  // loginhost_test
         friend struct LoginTestProbe;  // logintest_helpers.h
+        friend struct A11yProbe;  // a11ykeys_test
         /// Sets cookiesJar for the next mirror, or warns when the cookies file cannot be copied.
         void prepareCookiesJar();
         /// Sets bundleDir to the project folder when it holds a login bundle, else clears it.
