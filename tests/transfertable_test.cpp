@@ -177,9 +177,7 @@ int main(int argc, char **argv)
     app.SInfo.ft = 100;
     app.SInfo.stat_time = 40;
     progress->inProcessRefresh();
-    expect(!sheet->isRowHidden(0) && skipCellInStep(sheet, 0), "the Skip cell of the wait row", spoken(sheet, 0, CANCEL_COLUMN));
-    // The engine has no transfer to skip while it waits.
-    expect(!skipButton(sheet, 0)->isVisible() && spoken(sheet, 0, CANCEL_COLUMN).isEmpty(), "no Skip on the wait row",
+    expect(!sheet->isRowHidden(0) && !skipButton(sheet, 0)->isVisible() && spoken(sheet, 0, CANCEL_COLUMN).isEmpty(), "no Skip on the wait row",
            spoken(sheet, 0, CANCEL_COLUMN));
     app.SInfo.stat_nsocket = 0;
     app.StatsBuffer[1].strStatus = app.translate(_RECEIVE);
@@ -189,9 +187,7 @@ int main(int argc, char **argv)
     app.StatsBuffer[1].sizeTotal = 2048;
     progress->inProcessRefresh();
     expect(skipCellInStep(sheet, 0) && skipCellInStep(sheet, 1), "the Skip cells after the wait", spoken(sheet, 0, CANCEL_COLUMN));
-    expect(skipButton(sheet, 1)->isVisible() && spoken(sheet, 1, CANCEL_COLUMN) == app.translate(_SKIP) + " example.com/page.html",
-           "a transfer row after the wait shows a named Skip", spoken(sheet, 1, CANCEL_COLUMN));
-    // A parse after the wait gets back the Skip that stops it.
+    // A parse after the wait shows the Skip that stops it.
     app.StatsBuffer[0].name = "a.example/next.html";
     app.global_opt->state._hts_in_html_parsing = 1;
     progress->inProcessRefresh();

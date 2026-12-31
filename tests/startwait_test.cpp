@@ -86,7 +86,6 @@ void tick(const QString &url, const QString &base)
             fail("the waiting row keeps an operation or a size");
         }
 
-        QCoreApplication::processEvents(); // the view relayouts its cell widgets
         const QTableWidgetItem *skipCell = progress->progressSheet->item(0, CANCEL_COLUMN);
 
         if (progress->progressSheet->cellWidget(0, CANCEL_COLUMN)->findChild<QPushButton *>()->isVisible()
