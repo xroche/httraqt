@@ -66,7 +66,7 @@ class ProgressTab: public QWidget, public Ui::ProgressTab, public cTranslator
         void clearLog();
         /// Moves the Log and Failed links pages from @p from to @p to, and hides @p to while it is empty.
         void moveLogPages(QTabWidget *from, QTabWidget *to);
-        /// Empties every transfer row and hides its Skip, then hides all rows but row 0, as before the first mirror.
+        /// Empties every transfer row, hides its Skip, and hides every row but row 0.
         void clearRows();
 
     public slots:

@@ -39,16 +39,23 @@ const QPushButton *skipButton(int row)
 void setup(Page page)
 {
     if (page == Confirm && round == 1) {
-        // The inner timer runs after the queued Start click, before the progress page's first refresh.
+        transfers()->item(0, FILENAME_COLUMN)->setToolTip("stale"); // the parse row keeps a tooltip a transfer left
+        // setup() runs before the Start click is queued, so only the inner timer runs after it, before the first refresh.
         QTimer::singleShot(0, app, [] {
             QTimer::singleShot(0, app, [] {
                 if (app->currentTab != Progress) {
                     fail("Start did not open the progress page");
                 }
 
-                if (!skipButton(0)->isHidden() || !transfers()->item(0, FILENAME_COLUMN)->text().isEmpty()
-                        || !transfers()->item(0, CANCEL_COLUMN)->data(Qt::AccessibleTextRole).toString().isEmpty()) {
-                    fail("the second mirror starts with the first mirror's transfer and its Skip");
+                for (int column = DESCR_COLUMN; column < CANCEL_COLUMN; column++) {
+                    if (!transfers()->item(0, column)->text().isEmpty() || !transfers()->item(0, column)->toolTip().isEmpty()) {
+                        fail("the second mirror starts with the first mirror's transfer");
+                    }
+                }
+
+                if (!skipButton(0)->isHidden() || transfers()->item(0, PROGRESS_COLUMN)->data(Qt::AccessibleTextRole) != "0%"
+                        || !transfers()->isRowHidden(1)) {
+                    fail("the second mirror starts with the first mirror's Skip, bar or rows");
                 }
             });
         });
@@ -75,7 +82,7 @@ void tick(const QString &url, const QString &base)
 {
     fillWizard(url, base, projects[round], setup);
 
-    // The first mirror stops with a transfer on row 0, which the second must not show.
+    // Round 0 waits for row 0 to show its Skip, for round 1 to clear.
     if (step == Running && running() && (round == 1 || !skipButton(0)->isHidden())) {
         QWidget *tabs = app->widgets[Progress]->findChild<QTabWidget *>("tabWidget");
 

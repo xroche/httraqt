@@ -186,6 +186,7 @@ void HTTraQt::launch()
     ProgressTab *progress = progressTab();
     progress->moveLogPages(finalTab()->logTabs, progress->tabWidget);
     progress->clearLog();
+    progress->clearRows(); // else row 0 keeps the last mirror's transfer until the first refresh
     progress->inforun->clear(); // a Stop left "Stopping..." here
     engineLog.resetFailedSummary();
     installEngineLogHooks(global_opt, &engineLog);
@@ -1110,8 +1111,6 @@ void HTTraQt::activatePage(int pageNum)
     macPrefsAct->setEnabled(pageNum < 4); // in no menu outside macOS
 
     if (running) {
-        progressTab()->clearRows(); // row 0 still shows the last mirror's transfer until the engine's first refresh
-
         launch();
     }
 
