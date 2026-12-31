@@ -49,7 +49,13 @@ string(FIND "${build}" "  gate:\n    name: ci gate\n    if: always()\n" at)
 if(at EQUAL -1)
     message(FATAL_ERROR "the ci gate job must run with if: always()")
 endif()
-if(NOT build MATCHES "\n    needs: \\[build, windows, deb, rpm, reuse, clang-tidy\\]\n"
-        OR NOT build MATCHES "select\\(\\.key != \"windows\" and \\.value\\.result != \"success\"\\)")
-    message(FATAL_ERROR "the ci gate must need every gating job and fail when one did not succeed")
-endif()
+foreach(want
+        [==[    needs: [build, windows, deb, rpm, reuse, clang-tidy]]==]
+        [==[          bad=$(jq -r 'to_entries[] | select(.key != "windows" and .value.result != "success") | "\(.key): \(.value.result)"' <<<"$NEEDS")]==]
+        [==[          test -z "$bad" || { echo "$bad"; exit 1; }]==]
+        [==[      environment: ${{ runner.environment }}]==])
+    string(FIND "${build}" "\n${want}\n" at)
+    if(at EQUAL -1)
+        message(FATAL_ERROR "the ci gate must need every gating job and fail when one did not succeed; missing:\n${want}")
+    endif()
+endforeach()
