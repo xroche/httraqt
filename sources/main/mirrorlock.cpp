@@ -4,6 +4,7 @@
 #include <QDir>
 #include <QFileInfo>
 #include <QSaveFile>
+#include <QSet>
 #include <QStandardPaths>
 #include <QUuid>
 #ifndef Q_OS_WIN
@@ -22,14 +23,25 @@ static QString lockDir()
     return QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation) + "/mirrors";
 }
 
+// This process's own marks, which NFS would let it lock a second time.
+static QSet<QString> &ownLocks()
+{
+    static QSet<QString> locks;
+    return locks;
+}
+
 // Is the lock file held by a live process? If not, it is deleted.
 static bool lockHeld(const QString &file)
 {
+    if (ownLocks().contains(file)) {
+        return true;
+    }
+
 #ifdef Q_OS_WIN
     // An open file cannot be deleted, because Qt opens files without FILE_SHARE_DELETE.
     return QFile::exists(file) && !QFile::remove(file);
 #else
-    const int fd = ::open(QFile::encodeName(file).constData(), O_RDONLY | O_CLOEXEC);
+    const int fd = ::open(QFile::encodeName(file).constData(), O_RDWR | O_CLOEXEC); // NFS locks only a file open for writing
 
     if (fd < 0) {
         return false;
@@ -61,6 +73,18 @@ void MirrorLock::hold(const QString &folder)
     }
 
     const QString base = lockDir() + "/" + QUuid::createUuid().toString(QUuid::WithoutBraces);
+
+    // The folder is written before the lock appears, so a reader never skips a live mark that names none yet.
+    // Another window has another working folder, so a relative base path must not reach the file.
+    const QByteArray absolute = QFileInfo(folder).absoluteFilePath().toUtf8();
+    QSaveFile path(base + ".path");
+
+    if (!path.open(QIODevice::WriteOnly) || path.write(absolute) != absolute.size() || !path.commit()) {
+        qWarning("HTTraQt: cannot write %s, so other windows cannot see this mirror", qPrintable(path.fileName()));
+        return;
+    }
+
+    pathFile = base + ".path";
 #ifdef Q_OS_WIN
     lock.setFileName(base + ".lock");
     const bool held = lock.open(QIODevice::WriteOnly | QIODevice::NewOnly);
@@ -68,7 +92,7 @@ void MirrorLock::hold(const QString &folder)
     // Locked under a name no reader looks at, so a reader never sees it unlocked. QFile::rename would close it.
     lock.setFileName(base + ".new");
     const bool held = lock.open(QIODevice::WriteOnly | QIODevice::NewOnly) && ::flock(lock.handle(), LOCK_EX | LOCK_NB) == 0
-                && ::rename(QFile::encodeName(base + ".new").constData(), QFile::encodeName(base + ".lock").constData()) == 0;
+                      && ::rename(QFile::encodeName(base + ".new").constData(), QFile::encodeName(base + ".lock").constData()) == 0;
 #endif
 
     if (!held) {
@@ -80,20 +104,12 @@ void MirrorLock::hold(const QString &folder)
             QFile::remove(lock.fileName());
         }
 
+        release();
         return;
     }
 
     lockName = base + ".lock";
-
-    // Another window has another working folder, so a relative base path must not reach the file.
-    const QByteArray absolute = QFileInfo(folder).absoluteFilePath().toUtf8();
-    QSaveFile path(base + ".path");
-
-    if (path.open(QIODevice::WriteOnly) && path.write(absolute) == absolute.size() && path.commit()) {
-        pathFile = base + ".path";
-    } else {
-        qWarning("HTTraQt: cannot write %s, so other windows cannot see this mirror", qPrintable(path.fileName()));
-    }
+    ownLocks().insert(lockName);
 }
 
 void MirrorLock::release()
@@ -107,6 +123,7 @@ void MirrorLock::release()
     lock.close();
 
     if (!lockName.isEmpty()) {
+        ownLocks().remove(lockName);
         QFile::remove(lockName);
         lockName.clear();
     }
