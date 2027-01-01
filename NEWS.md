@@ -6,12 +6,12 @@ This file lists the changes in HTTraQt. httrack's history.txt lists the changes 
 3.53-0
 + Changed: this is the first release of the maintained fork, after Eduard Kalinowski's 1.4.11. It works like WinHTTrack and uses WinHTTrack's project files
 + Changed: a new install asks for the language on the first start. An upgrade copies the "KarboSoft" settings to "HTTrack". Projects use WinHTTrack's key names, so 1.4.11 loses the proxy port and debug setting of a project saved by this version (#19, #158, #281)
-+ Changed: on Linux, a new install keeps projects in ~/websites, as WebHTTrack does. A saved base folder stays (#397)
++ Changed: a new install keeps projects in ~/websites on Linux, as WebHTTrack does, and in Documents/My Web Sites on macOS. A saved base folder stays (#397, #505)
 + Changed: during a mirror, Exit in the tray menu stops the mirror, not the program. The "PC off when finished" box is gone (#18, #133)
 + New: "Log in with a browser..." opens the site in a browser window, and the mirror uses your login. A mirror that reaches a login page pauses and asks you to log in again (#29, #32, #34, #36, #167, #170)
 + New: logins use WebView2 on Windows, WKWebView on macOS, else Qt WebEngine, with the browser profile in memory only. Windows ARM64 needs WebView2 (#171, #272, #294, #307, #309, #363, #383, #464)
 + New: "Clear login" removes the cookies of the login. Sign-in popups work, but Google refuses embedded sign-in. HTTraQt warns when a login ends on another host (#169, #171, #217, #429, #435)
-+ New: every action works from the keyboard, and each page opens with the focus on its first field. Except on macOS, menus and buttons have Alt letters in languages with upper and lower case (#299, #366, #369, #373, #378, #446)
++ New: every action works from the keyboard, and each page opens with the focus on its first field. Except on macOS, menus and buttons have Alt letters, and Chinese and Japanese labels show theirs as (X) (#299, #366, #369, #373, #378, #446, #505)
 + New: the options dialog lists its pages on the side and shows help for the focused option under the page (#415, #450)
 + New: F1 opens httrack's help at the current step. Escape asks to stop the mirror, Ctrl+P pauses it, and Ctrl+Q quits (not on Windows) (#37, #101, #110, #125, #201, #371, #404)
 + New: screen readers name every field and speak the chosen language. With Qt 6.8 or later they announce pause, stop, errors and the end (#367, #432, #434, #439, #451)

@@ -7,6 +7,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QPushButton>
+#include <QRegularExpression>
 #include <QFile>
 #include <QTemporaryDir>
 #include "mnemonic.h"
@@ -20,6 +21,16 @@ static void expect(const QStringList &got, const QStringList &want, const char *
         std::printf("FAIL: %s: got [%s]\n", what, qPrintable(got.join("][")));
         failures++;
     }
+}
+
+// Returns @p lettered without its "(&X)", as macOS shows no Alt letter.
+static QString cjk(const QString &lettered)
+{
+#ifdef Q_OS_MACOS
+    return QString(lettered).remove(QRegularExpression("\\(&[A-Z]\\)"));
+#else
+    return lettered;
+#endif
 }
 
 int main(int argc, char **argv)
@@ -38,15 +49,16 @@ int main(int argc, char **argv)
     expect(withMnemonics({{"Ab", QChar()}, {"A", QChar()}}), {"A&b", "&A"}, "a text moves to another letter, so a later one gets its only letter");
     expect(withMnemonics({{"&Ab", QChar()}, {"A", QChar()}}), {"&Ab", "A"}, "a catalog letter never moves");
     expect(withMnemonics({{"123", '1'}}), {"123"}, "a text without letters gets no Alt letter");
-    expect(withMnemonics({{"文件", QChar()}, {"ファイル", QChar()}, {"Файл", QChar()}, {"Αρχείο", QChar()}}), {"文件(&A)", "ファイル(&B)", "&Файл", "&Αρχείο"},
-           "Chinese and Japanese get no Alt letter, Cyrillic and Greek do");
+    expect(withMnemonics({{"文件", QChar()}, {"ファイル", QChar()}, {"Файл", QChar()}, {"Αρχείο", QChar()}}), {cjk("文件(&A)"), cjk("ファイル(&B)"), "&Файл", "&Αρχείο"},
+           "Chinese and Japanese get (&X), Cyrillic and Greek get a letter of their own");
     expect(withMnemonics({{"ıa", QChar()}, {"ia", QChar()}}), {"&ıa", "i&a"}, "a dotless i and an i are one Alt key");
     expect(withMnemonics({{"α", QChar()}, {"ας", QChar()}, {"ασ", QChar()}}), {"&α", "α&ς", "ασ"}, "the two Greek small sigmas are one Alt key");
     expect(withMnemonics({{"Save & exit", QChar()}, {"&& more", QChar()}}), {"&Save && exit", "&& &more"}, "an '&' before no letter shows");
-    expect(withMnemonics({{"文件", 'F'}, {"编辑", 'F'}, {"保存...", 'S'}, {"语言：", 'L'}, {"工具栏(&T)", 'T'}, {"帮助", 'T'}}),
-           {"文件(&F)", "编辑(&A)", "保存(&S)...", "语言(&L)：", "工具栏(&T)", "帮助(&B)"},
+    expect(withMnemonics({{"文件", 'F'}, {"编辑", 'F'}, {"保存...", 'S'}, {"语言：", 'L'}, {"工具栏(&T)", 'T'}, {"帮助", 'T'}, {"打开…", 'O'}, {"过滤 :", 'R'}}),
+           {cjk("文件(&F)"), cjk("编辑(&A)"), cjk("保存(&S)..."), cjk("语言(&L)："), "工具栏(&T)", cjk("帮助(&B)"), cjk("打开(&O)…"), cjk("过滤(&R) :")},
            "a Chinese text gets (&X) before its colon or ellipsis, and a taken letter moves to a free one");
-    expect(withMnemonics({{"Fichier", 'F'}, {"文件", 'F'}}), {"&Fichier", "文件(&A)"}, "a cased text keeps its letter, so a Chinese text takes a free one");
+    expect(withMnemonics({{"文件", 'F'}, {"Fichier", 'F'}}), {cjk("文件(&A)"), "&Fichier"}, "a cased text chooses first, so a Chinese text takes a free letter");
+    expect(withMnemonics({{"&语言:", 'L'}}), {cjk("语言(&L):")}, "an '&' before a Chinese letter is dropped");
 
     QWidget page;
     QPushButton ok("OK", &page);
@@ -78,7 +90,7 @@ int main(int argc, char **argv)
     QTemporaryDir dir;
     QFile catalog(dir.filePath("Chinese.txt"));
     expect({QString::number(catalog.open(QIODevice::WriteOnly))}, {"1"}, "write a catalog fixture");
-    catalog.write("LANGUAGE_NAME\r\nTest\r\nYes\r\n\xe6\x98\xaf\r\nNo\r\n\xe5\x90\xa6\r\n&Language\r\n\xe8\xaf\xad\xe8\xa8\x80\r\n");
+    catalog.write("LANGUAGE_NAME\r\nTest\r\nYes\r\n是\r\nNo\r\n否\r\n&Language\r\n&语言\r\nCancel\r\nAbbrechen\r\n");
     catalog.close();
     cTranslator tr;
     tr.loadTranslation(catalog.fileName());
@@ -86,14 +98,16 @@ int main(int argc, char **argv)
     QPushButton yes(cTranslator::translate(_YES), &chinese);
     QPushButton no(cTranslator::translate(_NO), &chinese);
     QLabel language(cTranslator::translate(_LANGUAGE) + ":", &chinese);
-    QPushButton unknown(QString::fromUtf8("\xe6\x9c\xaa"), &chinese);
+    QPushButton unknown("未", &chinese);
+    QPushButton cancel(cTranslator::translate(_CANCEL), &chinese);
     language.setBuddy(new QLineEdit(&chinese));
     giveMnemonics({&chinese});
-    expect({yes.text(), no.text(), language.text(), unknown.text()},
-           {QString::fromUtf8("\xe6\x98\xaf(&Y)"), QString::fromUtf8("\xe5\x90\xa6(&N)"), QString::fromUtf8("\xe8\xaf\xad\xe8\xa8\x80(&L):"), QString::fromUtf8("\xe6\x9c\xaa(&A)")},
-           "a Chinese text takes its English text's letter");
+    expect({yes.text(), no.text(), language.text(), unknown.text(), cancel.text()},
+           {cjk("是(&Y)"), cjk("否(&N)"), cjk("语言(&L):"), cjk("未(&B)"), "&Abbrechen"},
+           "a Chinese text takes its English text's letter, a German one its own first letter");
     giveMnemonics({&chinese});
-    expect({yes.text()}, {QString::fromUtf8("\xe6\x98\xaf(&Y)")}, "a second call adds no second (&X)");
+    forgetMnemonics(&chinese);
+    expect({yes.text(), language.text()}, {"是", "&语言:"}, "forgetting gives back the texts without (&X)");
 
     std::printf("mnemonic: %s\n", failures ? "FAIL" : "all checks passed");
     return failures != 0;

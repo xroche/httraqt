@@ -34,6 +34,7 @@ static bool isCased(QChar c)
 }
 
 // Returns @p text with "&&" for each '&' that marks no letter, as in "Save & exit", so Qt shows it.
+// An '&' before a letter with no case, as in the Chinese catalog's "&语言", is dropped.
 static QString literalAmpersands(const QString &text)
 {
     QString out;
@@ -44,6 +45,8 @@ static QString literalAmpersands(const QString &text)
         } else if (i + 1 < text.size() && (text[i + 1] == '&' || isCased(text[i + 1]))) {
             out += text.mid(i, 2);
             i++;
+        } else if (i + 1 < text.size() && text[i + 1].isLetter()) {
+            continue;
         } else {
             out += "&&";
         }
@@ -69,16 +72,23 @@ static bool uncased(const QString &text)
 }
 
 // Returns @p text with "(&X)" before its trailing colon or ellipsis, as Chinese and Japanese Windows programs do.
+// @p text must hold a letter.
 static QString withLetterSuffix(const QString &text, QChar letter)
 {
     int end = text.size();
 
-    while (end > 0 && QString(":\uFF1A.\u2026 ").contains(text[end - 1])) {
+    while (QString(":\uFF1A.\u2026 ").contains(text[end - 1])) {
         end--;
     }
 
     return text.left(end) + "(&" + letter + ")" + text.mid(end);
 }
+
+#ifdef Q_OS_MACOS
+static const bool letterSuffix = false;
+#else
+static const bool letterSuffix = true;
+#endif
 
 enum { Nobody = -2, Catalog = -1 };
 
@@ -161,8 +171,8 @@ QStringList withMnemonics(const QList<QPair<QString, QChar> > &items)
         }
     }
 
-    // A text with no cased letter gets "(&X)": its preferred letter when free, else the first free one.
-    for (int i = 0; i < texts.size(); i++) {
+    // These come last, so cased texts keep their letters. macOS shows no Alt letter, so "(X)" would be noise there.
+    for (int i = 0; i < texts.size() && letterSuffix; i++) {
         if (!uncased(texts[i])) {
             continue;
         }
@@ -193,18 +203,11 @@ QStringList withMnemonics(const QList<QPair<QString, QChar> > &items)
 }
 
 
-// Returns the Alt letter of the English catalog text shown as @p text, else its first letter, or a null letter.
+// Returns the first letter of the English catalog text shown as @p text, or a null letter.
 static QChar englishLetter(const QString &text)
 {
-    const QString english = cTranslator::englishOf(text);
-    const int given = givenMnemonic(english);
-
-    if (given >= 0 && english[given].unicode() < 128) {
-        return english[given].toUpper();
-    }
-
-    for (const QChar c : english) {
-        if (c.isLetter() && c.unicode() < 128) {
+    for (const QChar c : cTranslator::englishOf(text)) {
+        if (c.isLetter()) {
             return c.toUpper();
         }
     }

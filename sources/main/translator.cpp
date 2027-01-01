@@ -127,10 +127,8 @@ QString cTranslator::englishOf(const QString &shown)
     const QString bare = bareText(shown);
 
     for (int id = 0; id < _ENG_TEXT_END; id++) {
-        const QString text = translate(id).section('\t', 0, 0);
-
-        if (text == shown || bareText(text) == bare) {
-            return QString(engText[id]).replace("%HOME%", QDir::homePath());
+        if (bareText(translate(id)) == bare) {
+            return engText[id];
         }
     }
 
