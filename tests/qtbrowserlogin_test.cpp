@@ -965,7 +965,11 @@ static void testFileDrop(QWidget *parent)
             QMimeData mime;
             mime.setUrls({url});
             const QPoint at = view->rect().center();
+#if QT_VERSION >= QT_VERSION_CHECK(6, 16, 0) // Qt 6.16 deprecates the QPoint constructor
+            QDragEnterEvent enter(QPointF(at), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+#else
             QDragEnterEvent enter(at, Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+#endif
             QApplication::sendEvent(view, &enter);
             QDropEvent dropped(at, Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
             QApplication::sendEvent(view, &dropped);
