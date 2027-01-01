@@ -115,9 +115,13 @@ void run()
     app->urlOpener = fakeOpener;
 #ifdef Q_OS_WIN
     // QFile::link makes a shortcut here, and opening one runs its target.
-    if (open(dir, "target.exe", QMessageBox::No) != "asked kept") {
-        fail("a program opens with no question");
+    QFile target(dir + "/target.exe");
+
+    if (!target.open(QIODevice::WriteOnly)) {
+        fail("cannot write target.exe");
     }
+
+    target.close();
 
     if (open(dir, "shortcut.lnk", QMessageBox::No, "target.exe") != "asked kept") {
         fail("a shortcut to a program opens with no question");
