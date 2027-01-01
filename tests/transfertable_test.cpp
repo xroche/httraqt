@@ -221,6 +221,19 @@ int main(int argc, char **argv)
     expect(sheet->columnWidth(FILENAME_COLUMN) == sheet->viewport()->width() - others, "the file column takes the free width",
            QString("%1 != %2 - %3").arg(sheet->columnWidth(FILENAME_COLUMN)).arg(sheet->viewport()->width()).arg(others));
 
+    // In a right-to-left layout the file keeps its left-to-right order: it draws as if isolated.
+    sheet->setLayoutDirection(Qt::RightToLeft);
+    QTableWidgetItem *file = sheet->item(1, FILENAME_COLUMN);
+    const QString before = file->text();
+    const QString url = "127.0.0.1:18099/page4.html";
+    file->setText(url);
+    const QImage plain = drawn(sheet, 1, FILENAME_COLUMN);
+    file->setText(QChar(0x2066) + url + QChar(0x2069));
+    const QImage isolated = drawn(sheet, 1, FILENAME_COLUMN);
+    file->setText(before);
+    sheet->unsetLayoutDirection();
+    expect(plain == isolated, "a right-to-left layout keeps the file's order");
+
     // The bar shows its value, and greys while the mirror is paused.
     app.StatsBuffer[1].sizeTotal = 2048;
     app.StatsBuffer[1].size = 0;

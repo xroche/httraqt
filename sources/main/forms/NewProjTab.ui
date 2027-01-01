@@ -79,12 +79,6 @@
            <height>25</height>
           </size>
          </property>
-         <property name="maximumSize">
-          <size>
-           <width>350</width>
-           <height>16777215</height>
-          </size>
-         </property>
          <property name="mouseTracking">
           <bool>true</bool>
          </property>
@@ -149,12 +143,6 @@
           <size>
            <width>200</width>
            <height>25</height>
-          </size>
-         </property>
-         <property name="maximumSize">
-          <size>
-           <width>350</width>
-           <height>16777215</height>
           </size>
          </property>
          <property name="editable">
@@ -252,12 +240,6 @@
           <size>
            <width>200</width>
            <height>25</height>
-          </size>
-         </property>
-         <property name="maximumSize">
-          <size>
-           <width>500</width>
-           <height>16777215</height>
           </size>
          </property>
         </widget>

@@ -309,8 +309,9 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
 
     readGUISettings();
 
-    // QIcon picks the @2x file on a HiDPI screen, QPixmap does not.
-    mainpix = QPixmap(QIcon(":/icons/httrack-banner.png").pixmap(QSize(280, 70), qApp->devicePixelRatio()));
+    // Both files, so the banner stays sharp on a screen with a higher scale than the one it started on.
+    bannerIcon.addFile(":/icons/httrack-banner.png");
+    bannerIcon.addFile(":/icons/httrack-banner@2x.png");
 
     // The 16 to 24 px files are hinted by hand, so each size gets its own file.
     QIcon icon;
@@ -1476,8 +1477,8 @@ void HTTraQt::aboutQt()
 
 void HTTraQt::linkBanner(QToolButton *banner)
 {
-    banner->setIcon(QIcon(mainpix));
-    banner->setIconSize(mainpix.deviceIndependentSize().toSize());
+    banner->setIcon(bannerIcon);
+    banner->setIconSize(QSize(280, 70));
     banner->setFixedSize(banner->iconSize() + QSize(12, 12)); // the focus frame needs room around the logo
     banner->setAutoRaise(true);
     banner->setCursor(Qt::PointingHandCursor);
