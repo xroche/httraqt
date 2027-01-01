@@ -1689,21 +1689,7 @@ void testJsDialogs()
            "confirm() has a second button that Escape presses");
     expect(d != nil && d.alert.buttons.count == 2 && [d.alert.buttons[0].title isEqualToString:@"Oui"]
            && [d.alert.buttons[1].title isEqualToString:@"Non"], "the buttons take the host's OK and Cancel texts");
-    std::printf("PROBE oui: ok=[%s] cancel=[%s] default=%d key=%d\n",
-                [d.alert.buttons[0].keyEquivalent isEqualToString:@"\r"] ? "CR" : d.alert.buttons[0].keyEquivalent.UTF8String,
-                [d.alert.buttons[1].keyEquivalent isEqualToString:@"\033"] ? "ESC" : d.alert.buttons[1].keyEquivalent.UTF8String,
-                d.alert.window.defaultButtonCell == d.alert.buttons[0].cell, d.alert.window.keyWindow);
-    HtsBlJsDialog *before = d;
     pressKey(d, @"\r", 36); // Return, so the page must get true
-    pumpUntil(2000, ^{ return s->dialogs.firstObject != before; });
-    std::printf("PROBE oui: return closed=%d\n", s->dialogs.firstObject != before);
-    if (s->dialogs.firstObject == before) {
-        before.alert.buttons[0].keyEquivalent = @"\r";
-        pressKey(before, @"\r", 36);
-        pumpUntil(2000, ^{ return s->dialogs.firstObject != before; });
-        std::printf("PROBE oui: return after binding closed=%d\n", s->dialogs.firstObject != before);
-    }
-    std::fflush(stdout);
     d = waitDialog(sid);
     expect(d != nil && d.input != nil && [d.input.stringValue isEqualToString:@"x"], "prompt() shows its default text");
     expect(d != nil && d.alert.window.initialFirstResponder == d.input, "the prompt's field gets the focus");
@@ -1883,12 +1869,6 @@ void testJsDialogEnds(DialogIn where, DialogEnd how)
 
     HtsBlJsDialog *d = waitDialog(sid);
     expect(d != nil, "control: the page's dialog shows");
-    if (d.alert != nil) {
-        std::printf("PROBE english %d: ok=[%s] default=%d\n", (int) where,
-                    [d.alert.buttons[0].keyEquivalent isEqualToString:@"\r"] ? "CR" : d.alert.buttons[0].keyEquivalent.UTF8String,
-                    d.alert.window.defaultButtonCell == d.alert.buttons[0].cell);
-        std::fflush(stdout);
-    }
     const bool chooser = where == DialogIn::Chooser || where == DialogIn::PopupChooser;
     NSBundle *appKit = [NSBundle bundleForClass:[NSAlert class]];
     expect(chooser
