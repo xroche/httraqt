@@ -1704,6 +1704,7 @@ void testJsDialogs()
         std::printf("PROBE oui: return after binding closed=%d\n", s->dialogs.firstObject != before);
     }
     std::fflush(stdout);
+    expect(false, "the probe always fails, so ctest prints its output");
     d = waitDialog(sid);
     expect(d != nil && d.input != nil && [d.input.stringValue isEqualToString:@"x"], "prompt() shows its default text");
     expect(d != nil && d.alert.window.initialFirstResponder == d.input, "the prompt's field gets the focus");
