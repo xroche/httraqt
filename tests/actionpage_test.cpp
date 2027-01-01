@@ -3,6 +3,7 @@
 
 // The URL page's action combo: Update on a cached project, the Continue check, its description, and what keeps or restores it.
 
+#include "testacl.h" // before httraqt.h, whose "using namespace std" makes the byte of windows.h ambiguous
 #include <cstdio>
 #include <cstdlib>
 #include <QAbstractButton>
@@ -20,7 +21,6 @@
 #include "httraqt.h"
 #include "usersettings.h"
 #include "testdir.h"
-#include "testacl.h"
 
 namespace
 {

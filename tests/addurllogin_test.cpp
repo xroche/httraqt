@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Xavier Roche
 
+#include "testacl.h" // before httraqt.h, whose "using namespace std" makes the byte of windows.h ambiguous
 #include <cstdio>
 #include <cstring>
 #include <optional>
@@ -18,7 +19,6 @@
 #include "InsertUrlDialog.h"
 #include "OptionsTab.h"
 #include "testperms.h"
-#include "testacl.h"
 #include "altletter.h"
 #ifdef HTTRAQT_LOGIN_BROWSER_BUILT
 #include <QPointer>
