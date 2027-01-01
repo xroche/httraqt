@@ -10,6 +10,7 @@
 #include <QActionGroup>
 #include <QApplication>
 #include <QFile>
+#include <QMessageBox>
 #include <QInputDialog>
 #include <QSettings>
 #include <QStatusBar>
@@ -244,6 +245,34 @@ int main(int argc, char *argv[])
 
     if (!quiet.isEmpty() || warnings != QStringList() << "httraqt: no Qt catalog for fr, so Qt's own texts stay in English") {
         std::printf("FAIL: the Qt catalog warnings are '%s'\n", qPrintable(warnings.join("' '")));
+        failures++;
+    }
+
+    // A catalog that fails to load warns, and the language in use stays.
+    for (auto &c : app->catalogs) {
+        if (c.fileBase == "Deutsch") {
+            c.engineFile = names;
+        }
+    }
+
+    pick(app, "Deutsch");
+    QStringList boxes;
+    QTimer answer;
+    QObject::connect(&answer, &QTimer::timeout, &answer, [&boxes] {
+        if (QMessageBox *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
+            boxes << box->text() + (box->icon() == QMessageBox::Warning ? " (warning)" : "");
+            box->accept();
+        }
+    });
+    answer.start(20);
+    pick(app, "Francais");
+    answer.stop();
+    const QWidget *hoursNow = app->findChild<QWidget *>("labelHH");
+
+    if (boxes != QStringList(QString(cTranslator::translate(_LANGFILE_FAILED)) + " (warning)") || app->currentLang != "Deutsch"
+            || checkedLanguage(app) != "Deutsch" || hoursNow == nullptr || hoursNow->accessibleName() != "Test-Stunden") {
+        std::printf("FAIL: a failed catalog gave the boxes '%s' and left %s, checked %s\n", qPrintable(boxes.join("' '")),
+                    qPrintable(app->currentLang), qPrintable(checkedLanguage(app)));
         failures++;
     }
 

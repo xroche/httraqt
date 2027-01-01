@@ -100,10 +100,20 @@ bool HTTraQt::readLangDir()
 void HTTraQt::setLang(QAction* mnu)
 {
     mnu = langGroup->checkedAction();
+    const QString previous = currentLang;
     currentLang = mnu->data().toString();
 
-    if (getLangTable() == false) {
-        qDebug() << "setLang" << false;
+    // With no catalog at all, English is the built-in text and cannot fail.
+    if (!getLangTable() && findCatalog(catalogs, currentLang) >= 0) {
+        currentLang = previous;
+        getLangTable();
+
+        for (QAction *act : actLangSelect) {
+            act->setChecked(act->data().toString() == previous);
+        }
+
+        MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), translate(_LANGFILE_FAILED), QMessageBox::Warning);
+        return;
     }
 
     disconnect(langGroup, &QActionGroup::triggered, this, &HTTraQt::setLang);
