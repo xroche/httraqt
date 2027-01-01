@@ -9,6 +9,7 @@
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include "projectfiles.h"
+#include "testacl.h"
 #include "testperms.h"
 #include "check.h"
 

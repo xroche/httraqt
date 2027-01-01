@@ -17,6 +17,7 @@
 #include "translator.h"
 
 #include <httrack-library.h>
+#include "testacl.h"
 
 static int failures = 0;
 
