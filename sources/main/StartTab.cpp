@@ -23,6 +23,7 @@
 #include <QString>
 #include <QWidget>
 #include "includes/StartTab.h"
+#include "includes/heading.h"
 #include "includes/httraqt.h"
 #include "version.h"
 
@@ -35,6 +36,7 @@ StartTab::StartTab(QWidget *parent, Qt::WindowFlags fl)
     this->mainWindow = static_cast<HTTraQt*>(parent);
 
     label01->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+    welcomeLayout->setSpacing(fontMetrics().lineSpacing()); // the blank line between title and text
 
     this->mainWindow->linkBanner(bannerButton);
 }
@@ -44,7 +46,7 @@ void StartTab::translateTab()
 {
     QString v;
 
-    label01->setText(translate(_WELCOME));
+    setTitledText(welcomeTitle, label01, translate(_WELCOME));
     v = QString::asprintf("%s v.%s (%s)", PROGRAM_NAME, HTTQTVERSION, PROGRAM_DATE);
     l_version->setText(v);
 }

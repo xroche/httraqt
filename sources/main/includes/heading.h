@@ -5,8 +5,10 @@
 #define HEADING_H
 
 class QLabel;
+class QString;
 
-/// Makes screen readers read @p label as a heading. Call it before the label is first shown.
-void markHeading(QLabel *label);
+/// setTitledText() shows the first paragraph of @p text in @p title, which screen readers read as a heading, and the rest in @p body.
+/// A text with no blank line goes whole to @p body, and @p title is hidden.
+void setTitledText(QLabel *title, QLabel *body, const QString &text);
 
 #endif

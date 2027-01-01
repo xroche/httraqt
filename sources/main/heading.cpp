@@ -3,6 +3,7 @@
 
 #include <QAccessibleWidget>
 #include <QLabel>
+#include <QRegularExpression>
 #include "heading.h"
 
 namespace
@@ -16,13 +17,8 @@ public:
 
     QString text(QAccessible::Text t) const override
     {
-        QString name = QAccessibleWidget::text(t);
-
-        if (t == QAccessible::Name && name.isEmpty()) {
-            name = static_cast<QLabel *>(widget())->text();
-        }
-
-        return name;
+        const QLabel *label = static_cast<QLabel *>(widget());
+        return t == QAccessible::Name && label->accessibleName().isEmpty() ? label->text() : QAccessibleWidget::text(t);
     }
 };
 
@@ -33,14 +29,16 @@ QAccessibleInterface *headingFactory(const QString &, QObject *object)
 }
 }
 
-void markHeading(QLabel *label)
+void setTitledText(QLabel *title, QLabel *body, const QString &text)
 {
-    static bool installed = false;
+    QAccessible::installFactory(headingFactory); // a second install does nothing
+    title->setProperty(headingProperty, true);
 
-    if (!installed) {
-        installed = true;
-        QAccessible::installFactory(headingFactory);
-    }
-
-    label->setProperty(headingProperty, true);
+    const int split = text.indexOf("\n\n");
+    const QString heading = split < 0 ? QString() : text.left(split);
+    title->setText(heading);
+    // Screen readers would say the dashes of "- Mirroring Mode -".
+    title->setAccessibleName(QString(heading).remove(QRegularExpression("^[- ]+|[- ]+$")));
+    title->setVisible(!heading.isEmpty());
+    body->setText(split < 0 ? text : text.mid(split + 2));
 }

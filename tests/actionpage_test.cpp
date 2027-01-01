@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Xavier Roche
 
-// The URL page's action combo: Update on a cached project, the Continue check, its description and heading, and what keeps or restores it.
+// This test checks the URL page's action combo: Update on a cached project, the Continue check, its description, and what keeps or restores it.
+// It also checks that screen readers read the page titles as headings.
 
 #include <cstdio>
 #include <cstdlib>
@@ -151,17 +152,30 @@ int main(int argc, char **argv)
                 fail("an action shows the help text of another one");
             }
 
-            if (modeTitle()->isHidden() || !modeTitle()->text().startsWith("- ")) {
-                fail("the action's title is not on its own line");
+            const QString title = modeTitle()->text();
+
+            if (modeTitle()->isHidden() || !title.startsWith("- ") || !title.endsWith(" -")) {
+                std::printf("action %d has the title \"%s\"\n", action, qPrintable(title));
+                fail("the action's title is missing or lost its dashes");
+            }
+
+            if (QAccessible::queryAccessibleInterface(modeTitle())->text(QAccessible::Name) != title.mid(2).chopped(2)) {
+                fail("the heading's spoken name is not its title without the dashes");
             }
         }
 
-        if (role(modeTitle()) != QAccessible::Heading || role(app->widgets[Options]->findChild<QLabel *>("label03_2")) != QAccessible::StaticText) {
-            fail("the action's title is not a heading, or its text is");
+        if (role(modeTitle()) != QAccessible::Heading) {
+            fail("the action's title is not read as a heading");
         }
 
-        if (QAccessible::queryAccessibleInterface(modeTitle())->text(QAccessible::Name) != "Mirroring Mode") {
-            fail("the heading's spoken name keeps the dashes");
+        if (role(app->widgets[Options]->findChild<QLabel *>("label03_2")) != QAccessible::StaticText) {
+            fail("the action's description is read as a heading");
+        }
+
+        QLabel *welcome = app->widgets[Start]->findChild<QLabel *>("welcomeTitle");
+
+        if (role(welcome) != QAccessible::Heading || welcome->text() != app->translate(_WELCOME).section("\n\n", 0, 0)) {
+            fail("the welcome page's title is not read as a heading");
         }
 
         for (int action : {Questions, GetFiles, Sites, TestLinks}) {
