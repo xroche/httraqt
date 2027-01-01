@@ -1674,9 +1674,11 @@ void testJsDialogs()
     expect(d != nil && [d.alert.informativeText isEqualToString:@"http://wk.test"], "the dialog names the page's site");
     expect(d != nil && d.alert.buttons.count == 2 && [d.alert.buttons[1].keyEquivalent isEqualToString:@"\033"],
            "confirm() has a second button that Escape presses");
-    expect(d != nil && d.alert.buttons.count == 2 && [d.alert.buttons[0].title isEqualToString:@"Oui"]
-           && [d.alert.buttons[1].title isEqualToString:@"Non"] && [d.alert.buttons[0].keyEquivalent isEqualToString:@"\r"],
-           "the buttons take the host's OK and Cancel texts, and Return still presses OK");
+    NSString *seen = d.alert.buttons.count == 2 ? [NSString stringWithFormat:@"%@ %@ %@", d.alert.buttons[0].title,
+                     d.alert.buttons[1].title, [d.alert.buttons[0].keyEquivalent isEqualToString:@"\r"] ? @"Return" : @"-"]
+                     : @"";
+    expect([seen isEqualToString:@"Oui Non Return"],
+           ("the buttons take the host's OK and Cancel texts, and Return presses OK, got " + std::string(seen.UTF8String)).c_str());
     [d.alert.buttons[0] performClick:nil];
     d = waitDialog(sid);
     expect(d != nil && d.input != nil && [d.input.stringValue isEqualToString:@"x"], "prompt() shows its default text");
