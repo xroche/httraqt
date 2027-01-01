@@ -30,6 +30,7 @@
 #include "OptionsTab.h"
 #include "StartTab.h"
 #include "altletter.h"
+#include "engineinfo.h"
 #include "qmwriter.h"
 
 static int failures = 0;
@@ -179,7 +180,7 @@ int main(int argc, char **argv)
         expect(a->text().endsWith(QChar(0x2026)) && !a->text().contains(".."), qPrintable("a dialog item ends with one ellipsis: " + a->text()));
     }
 
-    for (QAction *a : {app->browseAct, app->checkAct, app->stepByStepAct, app->contentAct, app->aboutAct}) {
+    for (QAction *a : {app->browseAct, app->checkAct, app->stepByStepAct, app->contentAct, app->reportBugAct, app->aboutAct}) {
         expect(!a->text().endsWith('.') && !a->text().endsWith(QChar(0x2026)), qPrintable("an item that asks nothing has no ellipsis: " + a->text()));
     }
 
@@ -269,6 +270,14 @@ int main(int argc, char **argv)
            "Log has WinHTTrack's order");
     expect(app->checkAct->text() == "&Check program updates" && app->checkAct->statusTip() == "Check program updates",
            "the Help item that opens the update check says so");
+    expect(entries(app->menuHelp) == QList<QAction *>() << app->checkAct << app->contentAct << app->stepByStepAct << app->reportBugAct
+           << nullptr << app->aboutAct << app->aboutQtAct, "Report a bug sits after Step by step");
+    const QString reportBug = cTranslator::translate(_REPORT_BUG);
+    expect(noAlt(app->reportBugAct->text()) == reportBug && app->reportBugAct->text().contains('&') && app->reportBugAct->statusTip() == reportBug,
+           qPrintable("Report a bug has a catalog text, an Alt letter and a status tip: " + app->reportBugAct->text()));
+    opened.clear();
+    app->reportBugAct->trigger();
+    expect(opened == QList<QUrl> {bugReportUrl()}, "Report a bug opens the prefilled bug form");
     QList<QAction *> file = entries(app->menuFile);
     const qsizetype del = file.indexOf(app->delProjAct);
     expect(del >= 0 && file.value(del + 1) == nullptr && file.value(del + 2) == app->browseAct, "a separator sits between Delete and Browse sites");
@@ -327,6 +336,10 @@ int main(int argc, char **argv)
     expect(about->label->text().startsWith(QString("HTTraQt Website Copier v.") + HTTQTVERSION + "<br>"), "About names the program without Qt4/Qt5");
     expect(about->label->text().contains("<a href=\"https://www.httrack.com\">"), "About links to the https site");
     expect(about->label_3->text().endsWith("- Donate<br>- Make or correct translation"), "About lists Donate and translation apart");
+    opened.clear();
+    emit about->label_3->linkActivated(about->label_3->text());
+    expect(opened == QList<QUrl> {bugReportUrl()} && about->label_3->text().contains(">" + cTranslator::translate(_REPORT_BUG) + "</a>"),
+           qPrintable("the About bug line opens the prefilled bug form: " + about->label_3->text()));
     delete about;
 
     // WinHTTrack's texts, from catalog keys.

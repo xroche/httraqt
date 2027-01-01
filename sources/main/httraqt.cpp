@@ -768,6 +768,10 @@ void HTTraQt::createActions()
 
     connect(stepByStepAct, &QAction::triggered, this, &HTTraQt::stepByStep);
 
+    connect(reportBugAct, &QAction::triggered, this, [this] {
+        openInBrowser(bugReportUrl());
+    });
+
     connect(aboutAct, &QAction::triggered, this, &HTTraQt::about);
 
     connect(aboutQtAct, &QAction::triggered, this, &HTTraQt::aboutQt);

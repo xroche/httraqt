@@ -372,6 +372,7 @@ void HTTraQt::translateActions()
     translateActions(checkAct, _CHECK_UPDATES);
     translateActions(stepByStepAct, _STEPBYSTEP);
     translateActions(contentAct, _CONTENTS);
+    translateActions(reportBugAct, _REPORT_BUG); // TODO: a short "Report a bug" key, once httrack's catalog has one
     translateActions(aboutAct, _ABOUTPROG);
     translateActions(aboutQtAct, _ABOUTQT);
 
@@ -414,6 +415,7 @@ void HTTraQt::translateActions()
     checkAct->setStatusTip(tip(_CHECK_UPDATES));
     contentAct->setStatusTip(tip(_CONTENTS));
     stepByStepAct->setStatusTip(tip(_STEPBYSTEP));
+    reportBugAct->setStatusTip(tip(_REPORT_BUG));
     aboutAct->setStatusTip(tip(_ABOUTPROG));
     aboutQtAct->setStatusTip(tip(_ABOUTQT));
 }

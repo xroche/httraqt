@@ -427,6 +427,7 @@ IF(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     HTTRAQT_ADD_TEST(projectfiles_nostatx EXE projectfiles_nostatx HOME projectfiles_nostatx)
 ENDIF()
 HTTRAQT_ADD_TEST(engineinfo LIBS obj_engineinfo Qt6::Core Httrack::httrack)
+HTTRAQT_ADD_TEST(bugreport LIBS obj_engineinfo Qt6::Core Httrack::httrack ARGS ${CMAKE_CURRENT_SOURCE_DIR}/.github/ISSUE_TEMPLATE/bug.yml)
 HTTRAQT_ADD_TEST(loginbundle LIBS obj_loginbundle obj_projectfiles obj_scanrules Qt6::Network Httrack::httrack)
 HTTRAQT_ADD_TEST(relogin LIBS obj_relogin Qt6::Core)
 # A loadable backend for the loader checks. FAKE_BL_MODE picks what its entry point returns.
