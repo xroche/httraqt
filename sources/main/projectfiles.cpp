@@ -637,7 +637,8 @@ static bool removeAt(HANDLE dir, const ListedEntry &entry, MountId rootMount, co
 
     if (ok && (attributes & FILE_ATTRIBUTE_DIRECTORY) && !(attributes & FILE_ATTRIBUTE_REPARSE_POINT)) {
         const quint64 id = fileId(info);
-        HANDLE list = entry.id != 0 && entry.id != id ? INVALID_HANDLE_VALUE : openAt(dir, entry.name, FILE_LIST_DIRECTORY | FILE_TRAVERSE);
+        const ACCESS_MASK listAccess = FILE_LIST_DIRECTORY | FILE_TRAVERSE | FILE_READ_ATTRIBUTES;
+        HANDLE list = entry.id != 0 && entry.id != id ? INVALID_HANDLE_VALUE : openAt(dir, entry.name, listAccess);
         BY_HANDLE_FILE_INFORMATION listed;
 
         // The second open must reach the same folder, not what replaced it.
