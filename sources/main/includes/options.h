@@ -59,23 +59,20 @@ extern "C"
 /// How a profile value is kept in prOptions and written to winprofile.ini.
 enum class OptionType {
     Int,
-    LongLong,  // MaxWait, a byte count the engine reads as 64 bits
+    LongLong,  // a 64-bit byte count
     Megabytes, // a size limit, kept in MB as a double so byte counts round-trip
-    Rate,      // MaxConn, connections per second
+    Rate,      // connections per second
     Text,
 };
 
-/// Flags of an OptionSpec.
-enum OptionFlag {
-    NoFlags = 0,
-    ZeroIsUnset = 1, // HTTraQt 1.4 saved this limit unset as 0
-    ProjectOnly = 2, // the global defaults leave it out
-    NotSaved = 4,    // saved inside another key: ISO9660 is bit 1 of Dos
-    Trimmed = 8,     // saved without surrounding blanks
-};
-
-/// One profile key, its type, the value a new project gets (-1 leaves the engine default) and its OptionFlag bits.
+/// One profile key: its type, the value a new project gets (-1 = engine default), and Flag bits.
 struct OptionSpec {
+    enum Flag {
+        NoFlags = 0,
+        ZeroIsUnset = 1, // HTTraQt 1.4 saved this limit unset as 0
+        ProjectOnly = 2, // the global defaults leave it out
+    };
+
     QString key;
     OptionType type;
     QVariant def;

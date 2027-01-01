@@ -246,7 +246,7 @@ QList<QPair<QString, QString> > cOptions::profileEntries(bool gl)
         const OptionSpec *o = optionSpec(key);
         QString v;
 
-        if (o == nullptr || (o->flags & NotSaved) != 0 || (gl && (o->flags & ProjectOnly) != 0)) {
+        if (o == nullptr || key == "ISO9660" || (gl && (o->flags & OptionSpec::ProjectOnly) != 0)) {
             continue;
         }
 
@@ -255,7 +255,7 @@ QList<QPair<QString, QString> > cOptions::profileEntries(bool gl)
         } else if (key == "Footer") {
             v = oneLine((*iopt).toString());
         } else if (o->type == OptionType::Text) {
-            v = (o->flags & Trimmed) != 0 ? (*iopt).toString().trimmed()
+            v = key == "Proxy" || key == "AcceptLanguage" ? (*iopt).toString().trimmed()
                 : (*iopt).toString().replace("\r\n", "\n").replace('\n', "\r\n"); // the loader's LF back to WinHTTrack's CRLF
         } else if (o->type == OptionType::Rate) {
             const double rate = (*iopt).toDouble();
@@ -273,7 +273,7 @@ QList<QPair<QString, QString> > cOptions::profileEntries(bool gl)
             }
 
             v = n != -1 ? QString::number(n) : QString();
-        } else {
+        } else { // LongLong
             const qlonglong n = (*iopt).toLongLong();
             v = n != -1 ? QString::number(n) : QString();
         }
@@ -482,18 +482,8 @@ void cOptions::loadOptions(QSettings *s)
 
         // It saved an unset limit as 0.
         for (const OptionSpec &o : optionSpecs()) {
-            if ((o.flags & ZeroIsUnset) == 0) {
-                continue;
-            }
-
-            QVariant &val = prOptions[o.key];
-
-            if (o.type == OptionType::Megabytes || o.type == OptionType::Rate) {
-                if (val.toDouble() == 0) {
-                    val = -1.0;
-                }
-            } else if (val.toLongLong() == 0) {
-                val = o.type == OptionType::LongLong ? QVariant(qlonglong(-1)) : QVariant(-1);
+            if ((o.flags & OptionSpec::ZeroIsUnset) != 0 && prOptions[o.key].toDouble() == 0) {
+                prOptions[o.key] = o.def;
             }
         }
 
@@ -793,15 +783,12 @@ QString cOptions::cmdArgumentsOptions(int num)
 
 QVariant cOptions::defaultOption(const QString &key)
 {
-    static const QMap<QString, QVariant> defaults = [] {
-        const QMap<QString, QVariant> current = prOptions;
-        prOptions.clear(); // initOptions() writes the shared prOptions, so take a clean copy and restore the project
-        cOptions().initOptions();
-        const QMap<QString, QVariant> fresh = prOptions;
-        prOptions = current;
-        return fresh;
-    }();
-    return defaults.value(key);
+    if (key == "AcceptLanguage") {
+        return cOptions().uiAcceptLanguage();
+    }
+
+    const OptionSpec *o = optionSpec(key);
+    return o != nullptr ? o->def : QVariant();
 }
 
 
@@ -819,118 +806,118 @@ const QVector<OptionSpec> &optionSpecs()
     // New projects take WinHTTrack's defaults.
     static const QVector<OptionSpec> specs = [] {
         QVector<OptionSpec> v = {
-            {"Near", OptionType::Int, 0, NoFlags},
-            {"ParseAll", OptionType::Int, 1, NoFlags},
-            {"Test", OptionType::Int, 0, NoFlags},
-            {"HTMLFirst", OptionType::Int, 0, NoFlags},
-            {"Dos", OptionType::Int, 0, NoFlags},
-            {"ISO9660", OptionType::Int, 0, NotSaved},
-            {"NoErrorPages", OptionType::Int, 0, NoFlags},
-            {"NoExternalPages", OptionType::Int, 0, NoFlags},
-            {"NoPwdInPages", OptionType::Int, 0, NoFlags},
-            {"NoQueryStrings", OptionType::Int, 0, NoFlags},
-            {"NoPurgeOldFiles", OptionType::Int, 0, NoFlags},
-            {"CleanUrls", OptionType::Int, 0, NoFlags},
-            {"KeepExtension", OptionType::Int, 0, NoFlags},
-            {"Build", OptionType::Int, 0, NoFlags},
+            {"Near", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"ParseAll", OptionType::Int, 1, OptionSpec::NoFlags},
+            {"Test", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"HTMLFirst", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"Dos", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"ISO9660", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"NoErrorPages", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"NoExternalPages", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"NoPwdInPages", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"NoQueryStrings", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"NoPurgeOldFiles", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"CleanUrls", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"KeepExtension", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"Build", OptionType::Int, 0, OptionSpec::NoFlags},
             {
                 "WildCardFilters", OptionType::Text, "+*.png +*.gif +*.jpg +*.jpeg +*.webp +*.avif +*.svg +*.css +*.js"
-                " +*.woff2 +*.woff +*.ttf +*.otf +*.mp4 +*.webm -ad.doubleclick.net/* -mime:application/foobar", NoFlags
+                " +*.woff2 +*.woff +*.ttf +*.otf +*.mp4 +*.webm -ad.doubleclick.net/* -mime:application/foobar", OptionSpec::NoFlags
             },
-            {"Depth", OptionType::Int, -1, NoFlags},
-            {"ExtDepth", OptionType::Int, -1, NoFlags},
-            {"CurrentAction", OptionType::Int, 0, ProjectOnly},
-            {"MaxHtml", OptionType::Megabytes, -1.0, NoFlags},
-            {"MaxOther", OptionType::Megabytes, -1.0, NoFlags},
-            {"MaxAll", OptionType::Megabytes, -1.0, ZeroIsUnset},
-            {"MaxWait", OptionType::LongLong, qlonglong(-1), ZeroIsUnset},
-            {"MaxTime", OptionType::Int, -1, ZeroIsUnset},
-            {"MaxRate", OptionType::Megabytes, -1.0, ZeroIsUnset},
-            {"MaxConn", OptionType::Rate, -1.0, ZeroIsUnset},
-            {"MaxLinks", OptionType::Int, -1, ZeroIsUnset},
-            {"Proxy", OptionType::Text, "", Trimmed},
-            {"ProxyType", OptionType::Int, 0, NoFlags},
-            {"CurrentUrl", OptionType::Text, "", ProjectOnly},
-            {"CurrentURLList", OptionType::Text, "", ProjectOnly},
-            {"Category", OptionType::Text, "", NoFlags},
-            {"BuildString", OptionType::Text, "%h%p/%n%q.%t", NoFlags},
-            {"UseHTTPProxyForFTP", OptionType::Int, 1, NoFlags},
-            {"PrimaryScan", OptionType::Int, 3, NoFlags},
-            {"DebugMode", OptionType::Int, 0, NoFlags},
-            {"UserID", OptionType::Text, HTS_DEFAULT_USER_AGENT, NoFlags},
-            {"BrowserName", OptionType::Text, "Other", NoFlags},
-            {"BrowserID", OptionType::Text, HTS_DEFAULT_USER_AGENT, NoFlags},
-            {"osID", OptionType::Text, defaultOs, NoFlags},
-            {"Travel", OptionType::Int, 1, NoFlags},
-            {"GlobalTravel", OptionType::Int, 0, NoFlags},
-            {"RewriteLinks", OptionType::Int, 0, NoFlags},
-            {"Footer", OptionType::Text, HTS_DEFAULT_FOOTER, NoFlags},
-            {"Cache", OptionType::Int, 1, NoFlags},
-            {"TimeOut", OptionType::Int, -1, ZeroIsUnset},
-            {"Sockets", OptionType::Int, -1, NoFlags},
-            {"Retry", OptionType::Int, -1, ZeroIsUnset},
-            {"KeepAlive", OptionType::Int, 1, NoFlags},
-            {"RemoveTimeout", OptionType::Int, 0, NoFlags},
-            {"RemoveRateout", OptionType::Int, 0, NoFlags},
-            {"RateOut", OptionType::Int, -1, ZeroIsUnset},
-            {"StoreAllInCache", OptionType::Int, 0, NoFlags},
-            {"Warc", OptionType::Int, 0, NoFlags},
-            {"WarcFile", OptionType::Text, "", NoFlags},
-            {"WarcCdx", OptionType::Int, 0, NoFlags},
-            {"CheckCert", OptionType::Int, 0, NoFlags},
-            {"BrowserHeaders", OptionType::Int, 1, NoFlags},
-            {"Utf8Conversion", OptionType::Int, 1, NoFlags},
-            {"NoCompression", OptionType::Int, 0, NoFlags},
-            {"FromEmail", OptionType::Text, "", NoFlags},
-            {"BindAddress", OptionType::Text, "", NoFlags},
-            {"IPVersion", OptionType::Int, 0, NoFlags},
-            {"Mptcp", OptionType::Int, 0, NoFlags},
-            {"SingleFile", OptionType::Int, 0, NoFlags},
-            {"SingleFileMaxSize", OptionType::Text, "", NoFlags},
-            {"Sitemap", OptionType::Int, 0, NoFlags},
-            {"SitemapUrl", OptionType::Text, "", NoFlags},
-            {"PauseFiles", OptionType::Text, "", NoFlags},
-            {"KeepWww", OptionType::Int, 0, NoFlags},
-            {"KeepSlashes", OptionType::Int, 0, NoFlags},
-            {"KeepQueryOrder", OptionType::Int, 0, NoFlags},
-            {"MailIndex", OptionType::Int, 0, NoFlags},
-            {"Changes", OptionType::Int, 0, NoFlags},
-            {"OtherHeaders", OptionType::Text, "", NoFlags},
-            {"AcceptLanguage", OptionType::Text, "", Trimmed},
-            {"DefaultReferer", OptionType::Text, "", NoFlags},
-            {"MaxRetryAfter", OptionType::Text, "", NoFlags},
-            {"StripQuery", OptionType::Text, "", NoFlags},
-            {"HostAlias", OptionType::Text, "", NoFlags},
-            {"CookiesFile", OptionType::Text, "", NoFlags},
-            {"Wacz", OptionType::Int, 0, NoFlags},
-            {"WarcMaxSize", OptionType::Text, "", NoFlags},
-            {"Manifest", OptionType::Int, 0, NoFlags},
-            {"Events", OptionType::Int, 0, NoFlags},
-            {"TypeCheck", OptionType::Int, 1, NoFlags},
-            {"NoRecatch", OptionType::Int, 0, NoFlags},
-            {"Log", OptionType::Int, 1, NoFlags},
-            {"Index", OptionType::Int, 1, NoFlags},
-            {"BuildTopIndex", OptionType::Int, 1, NoFlags},
-            {"WordIndex", OptionType::Int, 0, NoFlags},
-            {"LogType", OptionType::Int, 0, NoFlags},
-            {"URLHack", OptionType::Int, 1, NoFlags},
-            {"Cookies", OptionType::Int, 1, NoFlags},
-            {"UpdateHack", OptionType::Int, 1, NoFlags},
-            {"ParseJava", OptionType::Int, 1, NoFlags},
-            {"TolerantRequests", OptionType::Int, 0, NoFlags},
-            {"HTTP10", OptionType::Int, 0, NoFlags},
-            {"CheckType", OptionType::Int, 1, NoFlags},
-            {"FollowRobotsTxt", OptionType::Int, 2, NoFlags},
-            {"Port", OptionType::Int, -1, NoFlags},
+            {"Depth", OptionType::Int, -1, OptionSpec::NoFlags},
+            {"ExtDepth", OptionType::Int, -1, OptionSpec::NoFlags},
+            {"CurrentAction", OptionType::Int, 0, OptionSpec::ProjectOnly},
+            {"MaxHtml", OptionType::Megabytes, -1.0, OptionSpec::NoFlags},
+            {"MaxOther", OptionType::Megabytes, -1.0, OptionSpec::NoFlags},
+            {"MaxAll", OptionType::Megabytes, -1.0, OptionSpec::ZeroIsUnset},
+            {"MaxWait", OptionType::LongLong, qlonglong(-1), OptionSpec::ZeroIsUnset},
+            {"MaxTime", OptionType::Int, -1, OptionSpec::ZeroIsUnset},
+            {"MaxRate", OptionType::Megabytes, -1.0, OptionSpec::ZeroIsUnset},
+            {"MaxConn", OptionType::Rate, -1.0, OptionSpec::ZeroIsUnset},
+            {"MaxLinks", OptionType::Int, -1, OptionSpec::ZeroIsUnset},
+            {"Proxy", OptionType::Text, "", OptionSpec::NoFlags},
+            {"ProxyType", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"CurrentUrl", OptionType::Text, "", OptionSpec::ProjectOnly},
+            {"CurrentURLList", OptionType::Text, "", OptionSpec::ProjectOnly},
+            {"Category", OptionType::Text, "", OptionSpec::NoFlags},
+            {"BuildString", OptionType::Text, "%h%p/%n%q.%t", OptionSpec::NoFlags},
+            {"UseHTTPProxyForFTP", OptionType::Int, 1, OptionSpec::NoFlags},
+            {"PrimaryScan", OptionType::Int, 3, OptionSpec::NoFlags},
+            {"DebugMode", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"UserID", OptionType::Text, HTS_DEFAULT_USER_AGENT, OptionSpec::NoFlags},
+            {"BrowserName", OptionType::Text, "Other", OptionSpec::NoFlags},
+            {"BrowserID", OptionType::Text, HTS_DEFAULT_USER_AGENT, OptionSpec::NoFlags},
+            {"osID", OptionType::Text, defaultOs, OptionSpec::NoFlags},
+            {"Travel", OptionType::Int, 1, OptionSpec::NoFlags},
+            {"GlobalTravel", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"RewriteLinks", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"Footer", OptionType::Text, HTS_DEFAULT_FOOTER, OptionSpec::NoFlags},
+            {"Cache", OptionType::Int, 1, OptionSpec::NoFlags},
+            {"TimeOut", OptionType::Int, -1, OptionSpec::ZeroIsUnset},
+            {"Sockets", OptionType::Int, -1, OptionSpec::NoFlags},
+            {"Retry", OptionType::Int, -1, OptionSpec::ZeroIsUnset},
+            {"KeepAlive", OptionType::Int, 1, OptionSpec::NoFlags},
+            {"RemoveTimeout", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"RemoveRateout", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"RateOut", OptionType::Int, -1, OptionSpec::ZeroIsUnset},
+            {"StoreAllInCache", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"Warc", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"WarcFile", OptionType::Text, "", OptionSpec::NoFlags},
+            {"WarcCdx", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"CheckCert", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"BrowserHeaders", OptionType::Int, 1, OptionSpec::NoFlags},
+            {"Utf8Conversion", OptionType::Int, 1, OptionSpec::NoFlags},
+            {"NoCompression", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"FromEmail", OptionType::Text, "", OptionSpec::NoFlags},
+            {"BindAddress", OptionType::Text, "", OptionSpec::NoFlags},
+            {"IPVersion", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"Mptcp", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"SingleFile", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"SingleFileMaxSize", OptionType::Text, "", OptionSpec::NoFlags},
+            {"Sitemap", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"SitemapUrl", OptionType::Text, "", OptionSpec::NoFlags},
+            {"PauseFiles", OptionType::Text, "", OptionSpec::NoFlags},
+            {"KeepWww", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"KeepSlashes", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"KeepQueryOrder", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"MailIndex", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"Changes", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"OtherHeaders", OptionType::Text, "", OptionSpec::NoFlags},
+            {"AcceptLanguage", OptionType::Text, "", OptionSpec::NoFlags},
+            {"DefaultReferer", OptionType::Text, "", OptionSpec::NoFlags},
+            {"MaxRetryAfter", OptionType::Text, "", OptionSpec::NoFlags},
+            {"StripQuery", OptionType::Text, "", OptionSpec::NoFlags},
+            {"HostAlias", OptionType::Text, "", OptionSpec::NoFlags},
+            {"CookiesFile", OptionType::Text, "", OptionSpec::NoFlags},
+            {"Wacz", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"WarcMaxSize", OptionType::Text, "", OptionSpec::NoFlags},
+            {"Manifest", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"Events", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"TypeCheck", OptionType::Int, 1, OptionSpec::NoFlags},
+            {"NoRecatch", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"Log", OptionType::Int, 1, OptionSpec::NoFlags},
+            {"Index", OptionType::Int, 1, OptionSpec::NoFlags},
+            {"BuildTopIndex", OptionType::Int, 1, OptionSpec::NoFlags},
+            {"WordIndex", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"LogType", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"URLHack", OptionType::Int, 1, OptionSpec::NoFlags},
+            {"Cookies", OptionType::Int, 1, OptionSpec::NoFlags},
+            {"UpdateHack", OptionType::Int, 1, OptionSpec::NoFlags},
+            {"ParseJava", OptionType::Int, 1, OptionSpec::NoFlags},
+            {"TolerantRequests", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"HTTP10", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"CheckType", OptionType::Int, 1, OptionSpec::NoFlags},
+            {"FollowRobotsTxt", OptionType::Int, 2, OptionSpec::NoFlags},
+            {"Port", OptionType::Int, -1, OptionSpec::NoFlags},
         };
 
         for (const char *kind : acceptRows()) {
-            v.append({acceptProfileKey(kind), OptionType::Text, "", NoFlags});
+            v.append({acceptProfileKey(kind), OptionType::Text, "", OptionSpec::OptionSpec::NoFlags});
         }
 
         for (int j = 1; j <= 8; ++j) {
-            v.append({"MIMEDefsMime" + QString::number(j), OptionType::Text, "", NoFlags});
-            v.append({"MIMEDefsExt" + QString::number(j), OptionType::Text, "", NoFlags});
+            v.append({"MIMEDefsMime" + QString::number(j), OptionType::Text, "", OptionSpec::OptionSpec::NoFlags});
+            v.append({"MIMEDefsExt" + QString::number(j), OptionType::Text, "", OptionSpec::OptionSpec::NoFlags});
         }
 
         return v;

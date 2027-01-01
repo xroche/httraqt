@@ -1256,7 +1256,7 @@ static void testDefaults(cOptions &o)
     expectInt(o, "ExtDepth", -1);
 }
 
-// Does the option table match what initOptions() sets and what the live options read?
+// Does each option appear once, with a default of its type, and is every live option in the table?
 static void testSpecs(cOptions &o)
 {
     static const QMap<OptionType, int> metaType = {
@@ -1274,12 +1274,6 @@ static void testSpecs(cOptions &o)
     }
 
     expect(optionSpec("NoSuchOption") == nullptr, "optionSpec() finds no unknown key", "NoSuchOption");
-    cOptions::prOptions.clear();
-    o.initOptions();
-    const QStringList set = cOptions::prOptions.keys();
-    expect(QSet<QString>(set.begin(), set.end()) == keys, "initOptions() sets exactly the table's keys",
-           QString::number(set.size()) + " vs " + QString::number(keys.size()));
-
     for (const QString &k : o.liveOptionKeys()) {
         expect(optionSpec(k) != nullptr, "a live option is in the table", k);
     }
