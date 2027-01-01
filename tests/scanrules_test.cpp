@@ -56,6 +56,9 @@ int main()
         {"a/ -* mailto:x", "mailto:x"},
         {"svn+ssh://h/", "svn+ssh://h/"},
         {"h:65535/ h:65536/", "h:65536/"},
+        {"http:127.0.0.1:80/x HTTP:h/ Ftp:h file:x h:018777/", nullptr},
+        {"h:1/ h:0/", "h:0/"},
+        {"h:99999999999/", "h:99999999999/"},
         {"http://u:a/b@h/", "http://u:a/b@h/"},
     };
 

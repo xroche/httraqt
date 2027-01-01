@@ -111,6 +111,7 @@ int main(int argc, char **argv)
     expect(message->isHidden() && tab->textEdit->accessibleDescription().isEmpty(),
            "typing in the box hides the message");
     tab->textEdit->setPlainText("https://a/\nhttps://\n");
+    tab->textEdit->clearFocus();
     app->activatePage(3);
     expect(app->currentTab == 2 && boxes == QStringList{QString(tab->translate(_ADDRESS_REFUSED)).replace("\n%1", "\nhttps://")} && message->isHidden(),
            "a wrong address keeps its own dialog, which names it");

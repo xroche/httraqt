@@ -1545,6 +1545,12 @@ static void rangeRefused(HTTraQt *app)
     expect(boxes == QStringList{cTranslator::translate(_NUMBER_RANGE).arg("0", "2147483647")} && links->isVisible(), "OK refuses a Limits value past 2147483647", boxes.join(" | "));
     boxes.clear();
     typeIn(links, "");
+    QComboBox *rate = d.findChild<QComboBox *>("comboMaxConn"); // its range ends at FLT_MAX
+    typeIn(rate, "340282346638528959811704183484516925440");
+    d.findChild<QPushButton *>("buttonOk")->click();
+    expect(boxes == QStringList{cTranslator::translate(_NUMBER_REFUSED)}, "OK refuses a rate past FLT_MAX without the range", boxes.join(" | "));
+    boxes.clear();
+    typeIn(rate, "");
     d.findChild<QPushButton *>("buttonOk")->click();
     expect(boxes.isEmpty() && !d.isVisible() && cOptions::prOptions["TimeOut"].toInt() == 1200, "OK takes 1200", boxes.join(" | "));
 

@@ -173,8 +173,8 @@ QComboBox *outOfRange(const QWidget &page, double &min, double &max)
     for (QComboBox *box : page.findChildren<QComboBox *>()) {
         const QString t = box->currentText();
 
-        // A loaded value passes, as the engine may take it, and so does a box the user cannot change.
-        if (box->property(rangeTyped).toBool() && box->isEnabled() && !t.isEmpty()) {
+        // A loaded value passes, as the engine may take it.
+        if (box->property(rangeTyped).toBool() && !t.isEmpty()) {
             min = box->property(rangeMin).toDouble();
             max = box->property(rangeMax).toDouble();
 
