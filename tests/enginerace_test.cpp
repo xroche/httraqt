@@ -1,15 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2027 Xavier Roche
 
-// A mirror that waits for its start hour, then crawls, while the language menu switches the language at every
-// tick. It means most under ThreadSanitizer: the engine thread writes the countdown and the end flag that the
-// progress page reads, and the GUI reloads the catalog the engine thread must not read.
+// Races between the engine thread and the GUI, for ThreadSanitizer (tsan_check.py). By default a mirror waits for its
+// start hour, then crawls, while the language menu switches the language at every tick. "ended" ends a session
+// from another thread while the progress page refreshes.
 
+#include <chrono>
+#include <thread>
 #include <QActionGroup>
 #include <QDirIterator>
 #include <QTime>
 #include "wizardtest.h"
 #include "ConfirmTab.h"
+#include "htinterface.h"
+#include "ProgressTab.h"
 
 using namespace wizard;
 
@@ -115,9 +119,42 @@ int finish(const QString &base)
 
     return failed;
 }
+
+// The engine's end hook runs while the progress page reads the end flag, with nothing ordering the two.
+int endedRace(int argc, char **argv)
+{
+    QStandardPaths::setTestModeEnabled(true);
+    QApplication qapp(argc, argv);
+    app = new HTTraQt(0, Qt::Window);
+    ProgressTab *progress = static_cast<ProgressTab *>(app->widgets[Progress]);
+    app->engine.newOpt();
+    t_hts_callbackarg carg{};
+    carg.userdef = &app->engine;
+    std::thread engine([&carg] {
+        std::this_thread::sleep_for(std::chrono::milliseconds(50));
+        wrapper_end(&carg, nullptr);
+    });
+    QElapsedTimer refreshing;
+    refreshing.start();
+
+    while (refreshing.elapsed() < 200) {
+        progress->update();
+    }
+
+    engine.join();
+    const bool ended = app->engine.ended;
+    app->engine.freeOpt();
+    std::printf("enginerace ended: %s\n", ended ? "all checks passed" : "FAIL: the end hook did not end the session");
+    std::fflush(nullptr);
+    std::_Exit(ended ? 0 : 1); // the main window is not torn down
+}
 }
 
 int main(int argc, char **argv)
 {
+    if (argc > 1 && QByteArray(argv[1]) == "ended") {
+        return endedRace(argc, argv);
+    }
+
     run(argc, argv, "enginerace", serve, tick, finish);
 }
