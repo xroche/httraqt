@@ -42,6 +42,7 @@
 #include "includes/projectfiles.h"
 #include "includes/resourcedirs.h"
 #include "includes/droppedurls.h"
+#include "includes/heading.h"
 #include "includes/urllogin.h"
 
 
@@ -62,7 +63,8 @@ OptionsTab::OptionsTab(QWidget *parent, Qt::WindowFlags fl)
     comboAction->insertItems(0, translatedList(comb01));
 
     comboAction->setCurrentIndex(0);
-    label03_2->setText(translate(hl01[0]));
+    markHeading(modeTitle);
+    showHelp();
 
     connect(label01, &QPushButton::clicked, this, &OptionsTab::onSetOptions);
     connect(label04, &QPushButton::clicked, this, &OptionsTab::onAddURL);
@@ -321,9 +323,24 @@ void OptionsTab::showHelp()
         return;
     }
 
-    int origHelpID = hl01[pos];
-    QString translated = (translate(origHelpID));
-    label03_2->setText(translated);
+    // The first paragraph, such as "- Mirroring Mode -", titles the page.
+    const QString help = translate(hl01[pos]);
+    const int split = help.indexOf("\n\n");
+    const QString title = split < 0 ? QString() : help.left(split);
+    QString spoken = title;
+
+    while (spoken.startsWith('-') || spoken.startsWith(' ')) {
+        spoken.remove(0, 1);
+    }
+
+    while (spoken.endsWith('-') || spoken.endsWith(' ')) {
+        spoken.chop(1);
+    }
+
+    modeTitle->setText(title);
+    modeTitle->setAccessibleName(spoken);
+    modeTitle->setVisible(!title.isEmpty());
+    label03_2->setText(split < 0 ? help : help.mid(split + 2));
 }
 
 

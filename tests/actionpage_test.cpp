@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Xavier Roche
 
-// The URL page's action combo: Update on a cached project, the Continue check, its description, and what keeps or restores it.
+// The URL page's action combo: Update on a cached project, the Continue check, its description and heading, and what keeps or restores it.
 
 #include <cstdio>
 #include <cstdlib>
 #include <QAbstractButton>
+#include <QAccessible>
 #include <QApplication>
 #include <QComboBox>
 #include <QDir>
@@ -41,9 +42,21 @@ QComboBox *combo()
     return app->widgets[Options]->findChild<QComboBox *>("comboAction");
 }
 
+QLabel *modeTitle()
+{
+    return app->widgets[Options]->findChild<QLabel *>("modeTitle");
+}
+
 QString description()
 {
-    return app->widgets[Options]->findChild<QLabel *>("label03_2")->text();
+    const QString body = app->widgets[Options]->findChild<QLabel *>("label03_2")->text();
+    return modeTitle()->isHidden() ? body : modeTitle()->text() + "\n\n" + body;
+}
+
+QAccessible::Role role(QWidget *w)
+{
+    QAccessibleInterface *face = QAccessible::queryAccessibleInterface(w);
+    return face == nullptr ? QAccessible::NoRole : face->role();
 }
 
 void makeProject(const QString &base, const QString &name, bool cache)
@@ -137,6 +150,18 @@ int main(int argc, char **argv)
                 std::printf("action %d shows \"%s\"\n", action, qPrintable(description()));
                 fail("an action shows the help text of another one");
             }
+
+            if (modeTitle()->isHidden() || !modeTitle()->text().startsWith("- ")) {
+                fail("the action's title is not on its own line");
+            }
+        }
+
+        if (role(modeTitle()) != QAccessible::Heading || role(app->widgets[Options]->findChild<QLabel *>("label03_2")) != QAccessible::StaticText) {
+            fail("the action's title is not a heading, or its text is");
+        }
+
+        if (QAccessible::queryAccessibleInterface(modeTitle())->text(QAccessible::Name) != "Mirroring Mode") {
+            fail("the heading's spoken name keeps the dashes");
         }
 
         for (int action : {Questions, GetFiles, Sites, TestLinks}) {
