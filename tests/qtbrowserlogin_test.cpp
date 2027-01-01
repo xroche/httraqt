@@ -123,8 +123,6 @@ static void answer(QTcpSocket *s)
         head = "HTTP/1.1 302 Found\r\nLocation: /home\r\nSet-Cookie: sid=secret; Path=/; HttpOnly\r\n"
                "Set-Cookie: keep=1; Path=/; Max-Age=3600\r\n";
         body.clear();
-    } else if (path == "/dropzone") {
-        body = "<html><body style='height:100vh'>drop here</body></html>";
     } else if (path == "/change") {
         head += "Set-Cookie: sid=other; Path=/; HttpOnly\r\n";
     } else if (path == "/short") {
@@ -960,7 +958,7 @@ static void testFileDrop(QWidget *parent)
 
     if (view != nullptr) {
         QList<QUrl> asked;
-        QObject::connect(view->page(), &QWebEnginePage::newWindowRequested, view, [&asked](QWebEngineNewWindowRequest & n) {
+        const QMetaObject::Connection watch = QObject::connect(view->page(), &QWebEnginePage::newWindowRequested, view, [&asked](QWebEngineNewWindowRequest & n) {
             asked << n.requestedUrl();
         });
         const auto drop = [view](const QUrl & url) {
@@ -987,6 +985,7 @@ static void testFileDrop(QWidget *parent)
         }, 1000);
         expect(w->findChildren<QWidget *>("BrowserLoginPopup").size() == 1 && view->url().path() == "/dropzone",
                "the login window opens no file: address, even hidden");
+        QObject::disconnect(watch);
     }
 
     api->close(id, HTS_BL_CLOSE_DISCARD);
