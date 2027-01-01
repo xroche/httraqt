@@ -85,7 +85,8 @@ const char* wrapper_query2(t_hts_callbackarg *carg, httrackp *, const char* ques
 
 const char* wrapper_query3(t_hts_callbackarg *carg, httrackp *, const char* question)
 {
-    HTTraQt *w = sessionOf(carg).window;
+    EngineSession &session = sessionOf(carg);
+    HTTraQt *w = session.window;
     // The engine splits the host, so the menu matches the filter it adds.
     const QStringList scopes = LinkDialog::hostScopes(question);
     const QString q = QString::fromUtf8(question);
@@ -93,8 +94,8 @@ const char* wrapper_query3(t_hts_callbackarg *carg, httrackp *, const char* ques
     static QByteArray ans;
     ans = "";
 
-    QMetaObject::invokeMethod(w, [w, &q, &scopes]() {
-        if (w->engine.stopRequested) {
+    QMetaObject::invokeMethod(w, [w, &session, &q, &scopes]() {
+        if (session.stopRequested) {
             return; // a stopped mirror asks nobody, and ignores the link
         }
 
@@ -111,24 +112,25 @@ const char* wrapper_query3(t_hts_callbackarg *carg, httrackp *, const char* ques
 
 void wrapper_pause(t_hts_callbackarg *carg, httrackp *, const char* lockfile)
 {
-    HTTraQt *w = sessionOf(carg).window;
+    EngineSession &session = sessionOf(carg);
+    HTTraQt *w = session.window;
     const QString lock = QString::fromUtf8(lockfile);
 
-    QMetaObject::invokeMethod(w, [w]() {
-        if (!w->engine.stopRequested && !w->pauseOptAct->isChecked()) {
+    QMetaObject::invokeMethod(w, [w, &session]() {
+        if (!session.stopRequested && !w->pauseOptAct->isChecked()) {
             w->pauseOptAct->trigger();
         }
     }, Qt::BlockingQueuedConnection);
 
     bool held = true;
-    waitEnginePause(lock, [w, &held]() {
-        return held = w->engine.pauseHeld.load();
+    waitEnginePause(lock, [&session, &held]() {
+        return held = session.pauseHeld.load();
     });
 
     // Only a hand-deleted lock unticks Pause, because an untick or Add URL clears held.
     if (held) {
-        QMetaObject::invokeMethod(w, [w]() {
-            if (!w->engine.stopRequested && w->pauseOptAct->isChecked()) {
+        QMetaObject::invokeMethod(w, [w, &session]() {
+            if (!session.stopRequested && w->pauseOptAct->isChecked()) {
                 w->pauseOptAct->trigger();
             }
         });

@@ -31,10 +31,10 @@ struct t_StatsBuffer {
     QString details; // the text of the transfer details window
 };
 
-/// Holds the engine state that the GUI thread shares with the engine thread.
-/// The main window keeps one, and each mirror resets it.
 class HTTraQt;
 
+/// Holds the engine state that the GUI thread shares with the engine thread.
+/// The main window keeps one, and each mirror resets it.
 class EngineSession
 {
     public:

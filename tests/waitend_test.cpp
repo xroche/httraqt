@@ -49,7 +49,8 @@ int main(int argc, char **argv)
     httrackp *opt = app.engine.opt();
     app.engine.ended = false;
     app.engine.resetInfo();
-    t_hts_callbackarg carg{&app.engine, {nullptr, nullptr}};
+    t_hts_callbackarg carg{};
+    carg.userdef = &app.engine;
 
     wrapper_loop(&carg, opt, NULL, 1, 0, 0, 0, 5, NULL);
     progress->inProcessRefresh();
@@ -62,6 +63,19 @@ int main(int argc, char **argv)
     expect(maximum() == 5 && value() == 5, "the bar ends full", app.windowTitle(), bar);
 
     app.engine.freeOpt();
+
+    // A session with no window takes the countdown and the second Stop.
+    EngineSession bare;
+    t_hts_callbackarg bareArg{};
+    bareArg.userdef = &bare;
+    const bool counted = wrapper_loop(&bareArg, nullptr, nullptr, 1, 0, 0, 0, 7, nullptr) == 1 && bare.info.stat_time == 7
+                         && bare.info.ft == 7;
+    bare.abortRequested = true;
+
+    if (!counted || wrapper_loop(&bareArg, nullptr, nullptr, 1, 0, 0, 0, 6, nullptr) != 0) {
+        std::printf("FAIL: a session with no window takes the countdown and the second Stop\n");
+        failures++;
+    }
 
     if (failures == 0) {
         std::printf("waitend: all checks passed\n");

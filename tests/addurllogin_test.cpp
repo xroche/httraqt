@@ -785,7 +785,8 @@ int main(int argc, char **argv)
     wall.bundle_url = "https://a.example/";
     // No event loop may run before closeQueue(), or the queued re-login would open a dialog.
     LoginProbe::openQueue(app);
-    t_hts_callbackarg carg{&app->engine, {nullptr, nullptr}};
+    t_hts_callbackarg carg{};
+    carg.userdef = &app->engine;
     wall.target = "ftp://a.example/login";
     expect(wrapper_challenge(&carg, NULL, &wall) == HTS_CHALLENGE_CONTINUE, "a login wall at an ftp address continues");
     wall.target = "https://a.example/login";
