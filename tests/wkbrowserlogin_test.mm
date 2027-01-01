@@ -1637,7 +1637,8 @@ void testJsDialogs()
     expect(d != nil && d.alert.buttons.count == 2 && [d.alert.buttons[1].keyEquivalent isEqualToString:@"\033"],
            "confirm() has a second button that Escape presses");
     expect(d != nil && d.alert.buttons.count == 2 && [d.alert.buttons[0].title isEqualToString:@"Oui"]
-           && [d.alert.buttons[1].title isEqualToString:@"Non"], "the buttons take the host's OK and Cancel texts");
+           && [d.alert.buttons[1].title isEqualToString:@"Non"] && [d.alert.buttons[0].keyEquivalent isEqualToString:@"\r"],
+           "the buttons take the host's OK and Cancel texts, and Return still presses OK");
     [d.alert.buttons[0] performClick:nil];
     d = waitDialog(sid);
     expect(d != nil && d.input != nil && [d.input.stringValue isEqualToString:@"x"], "prompt() shows its default text");
@@ -1700,6 +1701,11 @@ void testJsDialogEnds(DialogIn where, DialogEnd how)
 
     HtsBlJsDialog *d = waitDialog(sid);
     expect(d != nil, "control: the page's confirm() shows");
+    NSBundle *appKit = [NSBundle bundleForClass:[NSAlert class]];
+    expect(d.alert.buttons.count == 2
+           && [d.alert.buttons[0].title isEqualToString:[appKit localizedStringForKey:@"OK" value:@"" table:@"Common"]]
+           && [d.alert.buttons[1].title isEqualToString:[appKit localizedStringForKey:@"Cancel" value:@"" table:@"Common"]],
+           "with no host text, the buttons take AppKit's OK and Cancel");
 
     if (where == DialogIn::Queued && d != nil) {
         // The second dialog waits for the first sheet to leave, and the login ends meanwhile.
