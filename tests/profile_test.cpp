@@ -1273,7 +1273,24 @@ static void testSpecs(cOptions &o)
         expect(optionSpec(spec.key) == &spec, "optionSpec() finds the option", spec.key);
     }
 
-    expect(optionSpec("NoSuchOption") == nullptr, "optionSpec() finds no unknown key", "NoSuchOption");
+    expect(optionSpec("NoSuchOption") == nullptr && !cOptions::defaultOption("NoSuchOption").isValid(),
+           "an unknown key has no spec and no default", "NoSuchOption");
+    expect(cOptions::defaultOption("AcceptLanguage") == "en, *", "the default Accept-Language is English, then any",
+           cOptions::defaultOption("AcceptLanguage").toString());
+
+    // Only the limits HTTraQt 1.4 saved as 0 read 0 as unset.
+    load(o, "BuildTopIndex=1\nMaxHtml=0\nMaxOther=0\nSockets=0\nDepth=0\n");
+
+    for (const char *key : {"MaxHtml", "MaxOther", "Sockets", "Depth"}) {
+        expect(cOptions::prOptions.value(key).toDouble() == 0, "a 1.4 profile keeps 0", key);
+    }
+
+    o.initOptions();
+    cOptions::prOptions["Proxy"] = " x ";
+    cOptions::prOptions["Category"] = " x ";
+    const QByteArray saved = save(o);
+    expect(saved.contains("\nProxy=x\n") && saved.contains("\nCategory= x \n"), "only Proxy loses its blanks", saved);
+    o.initOptions();
     for (const QString &k : o.liveOptionKeys()) {
         expect(optionSpec(k) != nullptr, "a live option is in the table", k);
     }
