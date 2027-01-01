@@ -130,6 +130,7 @@ path = [
     "tests/prune_locales_test.py",
     "tests/smoke_httrack_cli.py",
     "tests/smoke_mirror.py",
+    "tests/tsan_check.py",
     "tests/whatsnew_test.py",
     "tests/xcb_run.sh",
     "tools/fetch-httrack.sh",

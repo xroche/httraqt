@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2027 Xavier Roche
 
-"""Run a test under ThreadSanitizer and fail on a race between two accesses in our code.
+"""Run a test under ThreadSanitizer, and fail on a race between two accesses of ours.
 
-A report with our code on one side only is left alone: there the other side runs inside
-uninstrumented Qt, so TSan cannot see what orders the two (see httraqt's B-threading audit).
+A report with our code on one side only is left alone, because the other side runs in
+uninstrumented Qt, and TSan cannot see what orders the two.
 """
 
 import os
@@ -30,11 +30,15 @@ def racing_reports(text):
 
 
 def main():
-    command = sys.argv[sys.argv.index("--") + 1:]
+    start = sys.argv.index("--") + 1
+    command = sys.argv[start:]
     logs = tempfile.mkdtemp(prefix="tsan-check-")
     env = dict(os.environ)
-    env["TSAN_OPTIONS"] = (env.get("TSAN_OPTIONS", "") + f" log_path={logs}/tsan").strip()
-    env["QT_NO_GUI_THREADPOOL"] = "1"  # httraqt uses no thread pool, whose Qt handover TSan cannot see
+    env["TSAN_OPTIONS"] = (
+        env.get("TSAN_OPTIONS", "") + f" log_path={logs}/tsan"
+    ).strip()
+    # httraqt uses no thread pool, whose Qt handover TSan cannot see.
+    env["QT_NO_GUI_THREADPOOL"] = "1"
     status = subprocess.run(command, env=env).returncode
     seen = 0
     bad = []

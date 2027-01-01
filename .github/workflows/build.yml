@@ -1368,6 +1368,44 @@ jobs:
           grep -q "\"$GITHUB_WORKSPACE/sources/" "$RUNNER_TEMP/bld/compile_commands.json"
           run-clang-tidy-18 -p "$RUNNER_TEMP/bld" -quiet -j"$(nproc)" "^$GITHUB_WORKSPACE/sources/"
 
+  tsan:
+    name: ThreadSanitizer (engine races)
+    runs-on: *selfhosted
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Install build dependencies
+        run: |
+          echo "INST=$RUNNER_TEMP/httrack-inst" >> "$GITHUB_ENV"
+          sudo apt-get update || true
+          sudo apt-get install -y --no-install-recommends \
+            build-essential autoconf automake libtool autoconf-archive \
+            zlib1g-dev libssl-dev libbrotli-dev libzstd-dev \
+            cmake pkg-config qt6-base-dev python3
+          # TSan cannot map its shadow memory with the 32 random mmap bits of recent kernels.
+          sudo sysctl -w vm.mmap_rnd_bits=28
+
+      - name: Build libhttrack ${{ env.HTTRACK_REF }} into a private prefix
+        run: |
+          set -euo pipefail
+          bash tools/fetch-httrack.sh "$HTTRACK_REF" "$RUNNER_TEMP/httrack"
+          (cd "$RUNNER_TEMP/httrack" && autoreconf -fi)
+          mkdir -p "$RUNNER_TEMP/httrack-bld"
+          cd "$RUNNER_TEMP/httrack-bld"
+          bash "$RUNNER_TEMP/httrack/configure" --prefix="$INST" --disable-static
+          make -j"$(nproc)"
+          make install
+
+      - name: Run the engine race tests under ThreadSanitizer
+        run: |
+          set -euo pipefail
+          PKG_CONFIG_PATH="$INST/lib/pkgconfig" \
+            cmake -S . -B "$RUNNER_TEMP/bld" -DHTTRAQT_LOGIN_BROWSER=OFF -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            "-DCMAKE_CXX_FLAGS=-fsanitize=thread -O1 -g -fno-omit-frame-pointer" "-DCMAKE_EXE_LINKER_FLAGS=-fsanitize=thread"
+          cmake --build "$RUNNER_TEMP/bld" --target enginerace_test -j"$(nproc)"
+          ctest --test-dir "$RUNNER_TEMP/bld" --output-on-failure --no-tests=error -L tsan
+
   reuse:
     name: REUSE licensing
     runs-on: ubuntu-24.04
@@ -1392,14 +1430,14 @@ jobs:
     name: ci gate
     if: always()
     # macOS is read from the API, so a PR need not wait for a runner that may never come.
-    needs: [build, windows, deb, rpm, reuse, clang-tidy]
+    needs: [build, windows, deb, rpm, reuse, clang-tidy, tsan]
     # A PR gate follows clang-tidy to the self-hosted runners. On master it waits for macOS, so it stays on GitHub.
     runs-on: ${{ github.event_name == 'pull_request' && needs.clang-tidy.outputs.environment == 'self-hosted' && 'selfhosted-linux' || 'ubuntu-24.04' }}
     timeout-minutes: 240
     permissions:
       actions: read
     steps:
-      - name: Fail unless Linux, Debian, Fedora, REUSE, clang-tidy and Windows x64 passed, and macOS and Windows ARM64 passed or (on a PR) never ran
+      - name: Fail unless Linux, Debian, Fedora, REUSE, clang-tidy, TSan and Windows x64 passed, and macOS and Windows ARM64 passed or (on a PR) never ran
         env:
           NEEDS: ${{ toJSON(needs) }}
           GH_TOKEN: ${{ github.token }}
