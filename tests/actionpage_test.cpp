@@ -20,6 +20,7 @@
 #include "httraqt.h"
 #include "usersettings.h"
 #include "testdir.h"
+#include "testacl.h"
 
 namespace
 {
@@ -274,6 +275,41 @@ int main(int argc, char **argv)
         if (combo()->currentIndex() != Download) {
             fail("a new project took the action from the defaults");
         }
+
+#ifdef Q_OS_WIN
+        // A project under a base folder that everyone reads.
+        const QString shared = base + "/shared";
+        QFile old(shared + "/old/hts-cache/winprofile.ini");
+
+        if (!QDir().mkpath(shared) || !shareWithEveryone(shared) || !QDir().mkpath(shared + "/old/hts-cache")
+                || !old.open(QIODevice::WriteOnly) || old.write("[Main]\n") < 0) {
+            fail("cannot make the shared projects");
+        }
+
+        old.close();
+        app->currentWorkDir = shared;
+
+        for (const char *name : {"new", "old"}) {
+            app->currentProject = name;
+            const QString cache = shared + "/" + name + "/hts-cache";
+
+            if (!app->writeSettings(false) || !onlyOwnerReads(cache + "/winprofile.ini") || !onlyOwnerReads(cache)) {
+                std::printf("project %s\n", name);
+                fail("a saved profile or its hts-cache is readable by others");
+            }
+        }
+
+        // Save options as writes outside hts-cache, where the folder keeps its rights.
+        if (!app->saveOptionsTo(shared + "/saved.ini") || !onlyOwnerReads(shared + "/saved.ini")) {
+            fail("a profile saved as is readable by others");
+        }
+
+        if (!app->saveOptionsTo(shared + "/saved.ini") || !onlyOwnerReads(shared + "/saved.ini")) {
+            fail("a profile saved again is readable by others");
+        }
+
+        app->currentWorkDir = base;
+#endif
 
         app->writeSettings(true);
 
