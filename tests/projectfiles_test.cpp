@@ -5,6 +5,9 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#ifdef Q_OS_WIN
+#include <QProcess>
+#endif
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include "projectfiles.h"
@@ -40,23 +43,15 @@ static bool refersTo(const std::optional<ProjectRef> &p, const QString &base, co
     return p && p->baseDir == base && p->name == name;
 }
 
-#ifndef Q_OS_WIN
 static QString swapAt;
 static QString swapTo;
 static bool swapped = false;
 
+#ifndef Q_OS_WIN
 static void swapForLink(const QString &path)
 {
     if (path == swapAt && !swapped) {
         swapped = QDir(path).removeRecursively() && QFile::link(swapTo, path);
-    }
-}
-
-// Puts the real folder swapTo where swapAt was.
-static void swapForFolder(const QString &path)
-{
-    if (path == swapAt && !swapped) {
-        swapped = QDir().rename(path, path + ".away") && QDir().rename(swapTo, path);
     }
 }
 
@@ -73,6 +68,37 @@ static void swapForSelfLink(const QString &path)
 {
     if (path == swapAt && !swapped) {
         swapped = QDir().rename(path, path + ".away") && QFile::link(path + ".away", path);
+    }
+}
+#else
+// mklink /J needs no administrator right, unlike a symbolic link.
+static bool junction(const QString &link, const QString &target)
+{
+    return QProcess::execute("cmd", {"/c", "mklink", "/J", QDir::toNativeSeparators(link), QDir::toNativeSeparators(target)}) == 0
+           && QFileInfo(link).isJunction();
+}
+
+static void swapForJunction(const QString &path)
+{
+    if (path == swapAt && !swapped) {
+        swapped = QDir(path).removeRecursively() && junction(path, swapTo);
+    }
+}
+
+// Swaps swapAt for a junction once its content is being removed.
+static void swapAncestorJunction(const QString &path)
+{
+    if (path == swapAt + "/x" && !swapped) {
+        swapped = QDir().rename(swapAt, swapAt + ".away") && junction(swapAt, swapTo);
+    }
+}
+#endif
+
+// Puts the real folder swapTo where swapAt was.
+static void swapForFolder(const QString &path)
+{
+    if (path == swapAt && !swapped) {
+        swapped = QDir().rename(path, path + ".away") && QDir().rename(swapTo, path);
     }
 }
 
@@ -109,7 +135,6 @@ static bool runHooked(void (*hook)(const QString &), const ProjectRef &project, 
     removeStepHook = nullptr;
     return ok;
 }
-#endif
 
 #ifdef Q_OS_LINUX
 static bool writeText(const char *path, const QByteArray &text)
@@ -403,8 +428,9 @@ int main()
     swapTo = outside;
     expect(!runHooked(swapForLink, raced, &failed) && swapped, "a swapped folder fails the delete");
     expect(failed == swapAt && QFile::exists(outside + "/keep.txt") && QFile::exists(outside + "/sub/keep.txt"), "its target is kept");
+#endif
 
-    // So does another real folder put in its place.
+    // A folder swapped for another real folder stops the delete.
     const ProjectRef refolder{base, "refolder"};
     expect(QDir().mkpath(refolder.dir() + "/hts-cache") && QDir().mkpath(refolder.dir() + "/d") && QDir().mkpath(base + "/victim"), "refolder");
     expect(touch(base + "/victim/keep.txt"), "victim file");
@@ -413,6 +439,7 @@ int main()
     expect(!runHooked(swapForFolder, refolder, &failed) && swapped, "a folder swapped for another fails the delete");
     expect(failed == swapAt && QFile::exists(swapAt + "/keep.txt"), "the other folder is kept");
 
+#ifndef Q_OS_WIN
     // A link to the folder's own new place is not followed either.
     const ProjectRef selfLink{base, "selflink"};
     expect(QDir().mkpath(selfLink.dir() + "/hts-cache") && QDir().mkpath(selfLink.dir() + "/d") && touch(selfLink.dir() + "/d/x"), "selflink");
@@ -428,6 +455,35 @@ int main()
     swapTo = outside;
     expect(!runHooked(swapAncestor, ancestor, &failed) && swapped, "an emptied folder swapped for a link fails the delete");
     expect(failed == swapAt && QFile::exists(outside + "/x") && !QFile::exists(swapAt + ".away/x"), "the link target is kept");
+#else
+    // A junction is removed as a link, and its target is kept.
+    const ProjectRef joined{base, "joined"};
+    expect(QDir().mkpath(joined.dir() + "/hts-cache") && junction(joined.dir() + "/hts-cache/j", outside), "a project with a junction");
+    expect(removeProject(joined, &failed) && !QFileInfo::exists(joined.dir()), "removes the project with a junction");
+    expect(QFile::exists(outside + "/keep.txt") && QFile::exists(outside + "/sub/keep.txt"), "the junction target is kept");
+    const ProjectRef joinedDir{base, "joineddir"};
+    expect(QDir().mkpath(base + "/jtarget/hts-cache") && touch(base + "/jtarget/hts-cache/f") && junction(joinedDir.dir(), base + "/jtarget"),
+           "a project folder that is a junction");
+    expect(removeProject(joinedDir, &failed) && !QFileInfo(joinedDir.dir()).isJunction(), "removes the junction");
+    expect(QFile::exists(base + "/jtarget/hts-cache/f"), "the joined folder is kept");
+
+    // A folder swapped for a junction after it was listed is removed as a link.
+    const ProjectRef raced{base, "raced"};
+    expect(QDir().mkpath(raced.dir() + "/hts-cache") && QDir().mkpath(raced.dir() + "/d") && touch(raced.dir() + "/d/x"), "raced project");
+    swapAt = raced.dir() + "/d";
+    swapTo = outside;
+    expect(runHooked(swapForJunction, raced, &failed) && swapped && !QFileInfo::exists(raced.dir()), "a swapped folder is removed");
+    expect(QFile::exists(outside + "/keep.txt") && QFile::exists(outside + "/sub/keep.txt"), "its junction target is kept");
+
+    // A folder swapped for a junction while it is emptied: what is left is removed through the open folder.
+    const ProjectRef ancestor{base, "ancestor"};
+    expect(QDir().mkpath(ancestor.dir() + "/hts-cache") && QDir().mkpath(ancestor.dir() + "/d") && touch(ancestor.dir() + "/d/x"), "ancestor");
+    expect(touch(outside + "/x"), "outside x");
+    swapAt = ancestor.dir() + "/d";
+    swapTo = outside;
+    expect(!runHooked(swapAncestorJunction, ancestor, &failed) && swapped, "an emptied folder swapped for a junction fails the delete");
+    expect(QFile::exists(outside + "/x") && !QFileInfo::exists(swapAt + ".away"), "the junction target is kept");
+#endif
 
     // An entry removed by someone else during the delete is fine.
     const ProjectRef sibling{base, "sibling"};
@@ -451,6 +507,7 @@ int main()
     expect(!removeProject(unread, &failed) && failed == swapAt && QFile::exists(swapAt + "/f"), "a folder whose mount cannot be read is kept");
     mountIdHook = nullptr;
 
+#ifndef Q_OS_WIN
     // An unreadable empty folder goes, an unreadable full one stops the delete.
     const ProjectRef closed{base, "closed"};
     expect(QDir().mkpath(closed.dir() + "/hts-cache") && QDir().mkpath(closed.dir() + "/empty"), "closed project");
@@ -482,13 +539,13 @@ int main()
     expect(removeProject(writeOnly, &failed), "a write-only base folder allows the delete");
     QFile::setPermissions(writeOnly.baseDir, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
     expect(!QFileInfo::exists(writeOnly.dir()), "the project in a write-only base is gone");
+#endif
 
     // A hostile, very deep tree stops the delete.
     const ProjectRef deep{base, "deep"};
     const QString bottom = deep.dir() + QString("/d").repeated(300);
     expect(QDir().mkpath(deep.dir() + "/hts-cache") && QDir().mkpath(bottom) && touch(bottom + "/f"), "deep project");
     expect(!removeProject(deep, &failed) && QFile::exists(bottom + "/f"), "a too deep tree is refused");
-#endif
 
 #ifdef Q_OS_LINUX
     // A bind mount keeps the file system's device, so only a real mount shows that it is not entered.

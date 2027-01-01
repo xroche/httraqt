@@ -9,7 +9,11 @@
 #include <QFileInfo>
 #include "projectfiles.h"
 
-#ifndef Q_OS_WIN
+#ifdef Q_OS_WIN
+#include <vector>
+#include <windows.h>
+#include <winternl.h>
+#else
 #include <cerrno>
 #include <cstdio>
 #include <cstdlib>
@@ -390,51 +394,34 @@ bool writeProjectFile(const ProjectRef &project)
     return f.open(QIODevice::WriteOnly | QIODevice::NewOnly);
 }
 
-#ifdef Q_OS_WIN
-static bool removeEntry(const QFileInfo &fi, QString *failed)
-{
-    const QString path = fi.absoluteFilePath();
-    bool ok;
-
-    if (isLink(fi)) {
-        // Windows removes a directory link as a folder.
-        ok = QFile::remove(path) || (fi.isDir() && QDir().rmdir(path));
-    } else if (fi.isDir()) {
-        ok = true;
-        QDirIterator it(path, QDir::AllEntries | QDir::NoDotAndDotDot | QDir::Hidden | QDir::System);
-
-        while (ok && it.hasNext()) {
-            it.next();
-            ok = removeEntry(it.fileInfo(), failed);
-        }
-
-        if (!ok) {
-            return false;
-        }
-
-        ok = QDir().rmdir(path);
-    } else {
-        ok = QFile::remove(path);
-    }
-
-    if (!ok) {
-        *failed = path;
-    }
-
-    return ok;
-}
-
-static bool removeTree(const QString &path, QString *failed)
-{
-    return removeEntry(QFileInfo(path), failed);
-}
-#else
 void (*removeStepHook)(const QString &path) = nullptr;
 bool (*mountIdHook)(const QString &path, MountId *mount) = nullptr;
 
-// A deeper folder stops the delete, so a hostile tree cannot use up descriptors or the stack.
+// A deeper folder stops the delete, so a hostile tree cannot use up handles or the stack.
 static const int maxRemoveDepth = 256;
 
+static bool failAt(const QString &path, QString *failed)
+{
+    *failed = path;
+    return false;
+}
+
+#ifdef Q_OS_WIN
+using Folder = HANDLE;
+
+static bool mountOf(HANDLE h, MountId *mount)
+{
+    BY_HANDLE_FILE_INFORMATION info;
+
+    if (!GetFileInformationByHandle(h, &info)) {
+        return false;
+    }
+
+    *mount = info.dwVolumeSerialNumber;
+    return true;
+}
+#else
+using Folder = int;
 // These descriptors only anchor *at calls, so a folder needs no read right to be opened.
 #if defined(O_PATH)
 static const int folderFlags = O_PATH | O_DIRECTORY | O_CLOEXEC;
@@ -443,12 +430,6 @@ static const int folderFlags = O_SEARCH | O_DIRECTORY | O_CLOEXEC;
 #else
 static const int folderFlags = O_RDONLY | O_DIRECTORY | O_CLOEXEC;
 #endif
-
-static bool failAt(const QString &path, QString *failed)
-{
-    *failed = path;
-    return false;
-}
 
 // Reads the mount of the open folder @p fd. A bind mount keeps st_dev, so Linux needs the mount id.
 static bool mountOf(int fd, MountId *mount)
@@ -510,7 +491,192 @@ static bool mountOf(int fd, MountId *mount)
     return true;
 #endif
 }
+#endif
 
+// Delete never leaves the project folder's file system, so it reads the mount of each folder it opens.
+static bool enterFolder(Folder fd, MountId *rootMount, const QString &path, int depth)
+{
+    MountId mount;
+
+    if (!mountOf(fd, &mount) || (mountIdHook != nullptr && !mountIdHook(path, &mount))) {
+        return false;
+    }
+
+    if (depth == 0) {
+        *rootMount = mount;
+    }
+
+    return mount == *rootMount;
+}
+
+#ifdef Q_OS_WIN
+// Opens @p name below @p dir, or the link itself when it is one, so no step resolves a full path.
+static HANDLE openAt(HANDLE dir, const QString &name, ACCESS_MASK access)
+{
+    using NtCreateFileFn = decltype(&NtCreateFile);
+    static const auto ntCreateFile = reinterpret_cast<NtCreateFileFn>(GetProcAddress(GetModuleHandleW(L"ntdll.dll"), "NtCreateFile"));
+
+    if (ntCreateFile == nullptr || name.isEmpty() || name.size() > 0x7fff) {
+        SetLastError(ERROR_INVALID_NAME);
+        return INVALID_HANDLE_VALUE;
+    }
+
+    UNICODE_STRING uname;
+    uname.Buffer = const_cast<PWSTR>(reinterpret_cast<const wchar_t *>(name.utf16()));
+    uname.Length = uname.MaximumLength = static_cast<USHORT>(name.size() * sizeof(wchar_t));
+    OBJECT_ATTRIBUTES attributes = {};
+    attributes.Length = sizeof(attributes);
+    attributes.RootDirectory = dir;
+    attributes.ObjectName = &uname;
+    attributes.Attributes = OBJ_CASE_INSENSITIVE;
+    IO_STATUS_BLOCK io = {};
+    HANDLE h = INVALID_HANDLE_VALUE;
+    const NTSTATUS status = ntCreateFile(&h, access | SYNCHRONIZE, &attributes, &io, nullptr, 0,
+                                         FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, FILE_OPEN,
+                                         FILE_OPEN_REPARSE_POINT | FILE_SYNCHRONOUS_IO_NONALERT, nullptr, 0);
+
+    if (status >= 0) {
+        return h;
+    }
+
+    // Name not found, path not found, or delete pending: another process removed it first.
+    const ULONG code = static_cast<ULONG>(status);
+    SetLastError(code == 0xC0000034 || code == 0xC000003A || code == 0xC0000056 ? ERROR_FILE_NOT_FOUND : ERROR_ACCESS_DENIED);
+    return INVALID_HANDLE_VALUE;
+}
+
+struct ListedEntry {
+    QString name;
+    quint64 id;
+};
+
+// Lists the open folder @p dir through its handle.
+static bool listFolder(HANDLE dir, std::vector<ListedEntry> *entries)
+{
+    std::vector<quint64> buffer(8192);
+    FILE_INFO_BY_HANDLE_CLASS query = FileIdBothDirectoryRestartInfo;
+
+    while (GetFileInformationByHandleEx(dir, query, buffer.data(), static_cast<DWORD>(buffer.size() * sizeof(quint64)))) {
+        query = FileIdBothDirectoryInfo;
+        const char *at = reinterpret_cast<const char *>(buffer.data());
+
+        for (;;) {
+            const auto *e = reinterpret_cast<const FILE_ID_BOTH_DIR_INFO *>(at);
+            const QString name = QString::fromWCharArray(e->FileName, static_cast<int>(e->FileNameLength / sizeof(WCHAR)));
+
+            if (name != "." && name != "..") {
+                entries->push_back({name, static_cast<quint64>(e->FileId.QuadPart)});
+            }
+
+            if (e->NextEntryOffset == 0) {
+                break;
+            }
+
+            at += e->NextEntryOffset;
+        }
+    }
+
+    return GetLastError() == ERROR_NO_MORE_FILES || GetLastError() == ERROR_FILE_NOT_FOUND;
+}
+
+static bool dispose(HANDLE h)
+{
+    FILE_DISPOSITION_INFO_EX posix = {FILE_DISPOSITION_FLAG_DELETE | FILE_DISPOSITION_FLAG_POSIX_SEMANTICS
+                                      | FILE_DISPOSITION_FLAG_IGNORE_READONLY_ATTRIBUTE
+                                     };
+
+    if (SetFileInformationByHandle(h, FileDispositionInfoEx, &posix, sizeof(posix))) {
+        return true;
+    }
+
+    // Older Windows and FAT know only the plain disposition.
+    FILE_DISPOSITION_INFO plain = {TRUE};
+    return SetFileInformationByHandle(h, FileDispositionInfo, &plain, sizeof(plain)) != 0;
+}
+
+static bool removeAt(HANDLE dir, const ListedEntry &entry, MountId rootMount, const QString &path, QString *failed, int depth);
+
+static bool removeChildren(HANDLE dir, MountId rootMount, const QString &dirPath, QString *failed, int depth)
+{
+    std::vector<ListedEntry> entries;
+
+    if (!listFolder(dir, &entries)) {
+        return failAt(dirPath, failed);
+    }
+
+    for (const ListedEntry &entry : entries) {
+        if (!removeAt(dir, entry, rootMount, dirPath + "/" + entry.name, failed, depth)) {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+// Removes a link or a file as it is, and a folder only if it is still the one listed, with an id of 0 matching any.
+static bool removeAt(HANDLE dir, const ListedEntry &entry, MountId rootMount, const QString &path, QString *failed, int depth)
+{
+    if (removeStepHook != nullptr) {
+        removeStepHook(path);
+    }
+
+    const HANDLE h = openAt(dir, entry.name, DELETE | FILE_READ_ATTRIBUTES);
+
+    if (h == INVALID_HANDLE_VALUE) {
+        return GetLastError() == ERROR_FILE_NOT_FOUND || failAt(path, failed);
+    }
+
+    BY_HANDLE_FILE_INFORMATION info;
+    bool ok = GetFileInformationByHandle(h, &info) != 0;
+    const DWORD attributes = ok ? info.dwFileAttributes : 0;
+
+    if (ok && (attributes & FILE_ATTRIBUTE_DIRECTORY) && !(attributes & FILE_ATTRIBUTE_REPARSE_POINT)) {
+        const quint64 id = (static_cast<quint64>(info.nFileIndexHigh) << 32) | info.nFileIndexLow;
+        const HANDLE list = entry.id != 0 && entry.id != id ? INVALID_HANDLE_VALUE
+                            : ReOpenFile(h, FILE_LIST_DIRECTORY | FILE_TRAVERSE | SYNCHRONIZE,
+                                         FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, FILE_FLAG_BACKUP_SEMANTICS);
+
+        if (list == INVALID_HANDLE_VALUE || depth >= maxRemoveDepth || !enterFolder(list, &rootMount, path, depth)) {
+            if (list != INVALID_HANDLE_VALUE) {
+                CloseHandle(list);
+            }
+
+            CloseHandle(h);
+            return failAt(path, failed);
+        }
+
+        const bool emptied = removeChildren(list, rootMount, path, failed, depth + 1);
+        CloseHandle(list);
+
+        if (!emptied) {
+            CloseHandle(h);
+            return false;
+        }
+    }
+
+    ok = ok && dispose(h);
+    CloseHandle(h);
+    return ok || failAt(path, failed);
+}
+
+// Walks by handle, so a folder swapped for a junction during the delete is removed as a link, never followed.
+static bool removeTree(const QString &path, QString *failed)
+{
+    const QFileInfo fi(path);
+    const QString parentPath = QDir::toNativeSeparators(fi.absolutePath());
+    const HANDLE parent = CreateFileW(reinterpret_cast<const wchar_t *>(parentPath.utf16()), FILE_LIST_DIRECTORY | FILE_TRAVERSE | SYNCHRONIZE,
+                                      FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING,
+                                      FILE_FLAG_BACKUP_SEMANTICS, nullptr);
+
+    if (parent == INVALID_HANDLE_VALUE) {
+        return failAt(fi.absoluteFilePath(), failed);
+    }
+
+    const bool ok = removeAt(parent, {fi.fileName(), 0}, 0, fi.absoluteFilePath(), failed, 0);
+    CloseHandle(parent);
+    return ok;
+}
+#else
 // Opens @p name below @p dirFd as the folder @p st describes, or fails if it became something else.
 static int openSameFolder(int dirFd, const char *name, const struct stat &st)
 {
@@ -540,22 +706,6 @@ static bool removeChildren(int dirFd, MountId rootMount, const QString &dirPath,
     }
 
     return true;
-}
-
-// Delete never leaves the project folder's file system, so it reads the mount of each folder it opens.
-static bool enterFolder(int fd, MountId *rootMount, const QString &path, int depth)
-{
-    MountId mount;
-
-    if (!mountOf(fd, &mount) || (mountIdHook != nullptr && !mountIdHook(path, &mount))) {
-        return false;
-    }
-
-    if (depth == 0) {
-        *rootMount = mount;
-    }
-
-    return mount == *rootMount;
 }
 
 static bool removeAt(int dirFd, const QByteArray &name, MountId rootMount, const QString &path, QString *failed, int depth)
