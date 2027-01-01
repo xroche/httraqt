@@ -330,16 +330,46 @@ def start(cmd, log):
     return subprocess.Popen(cmd, stdout=out, stderr=subprocess.STDOUT)
 
 
-def activate():
-    """Activate the visible HTTraQt window and say whether that worked."""
+def activate(limit=60):
+    """Activate the visible HTTraQt window, retrying for LIMIT seconds.
+
+    On failure, raise with xdotool's last error and the visible windows.
+    """
     cmd = ["xdotool", "search", "--onlyvisible", "--name", "HTTraQt"]
-    try:
+    cmd += ["windowactivate", "--sync"]
+    end = time.monotonic() + limit
+    error = ""
+    while time.monotonic() < end:
+        try:
+            r = subprocess.run(cmd, capture_output=True, text=True, timeout=10)
+        except subprocess.TimeoutExpired:
+            error = "xdotool timed out"
+        else:
+            if r.returncode == 0:
+                return
+            error = r.stderr.strip()
+        time.sleep(0.2)
+    raise RuntimeError(
+        f"cannot activate the HTTraQt window: {error or 'no visible window'}\n"
+        f"Visible windows: {visible_windows()}"
+    )
+
+
+def visible_windows():
+    """Return the id and name of every visible window, for a failure message."""
+    ids = subprocess.run(
+        ["xdotool", "search", "--onlyvisible", "--name", ""],
+        capture_output=True,
+        text=True,
+        timeout=10,
+    ).stdout.split()
+    names = []
+    for w in ids:
         r = subprocess.run(
-            cmd + ["windowactivate", "--sync"], stderr=subprocess.DEVNULL, timeout=10
+            ["xdotool", "getwindowname", w], capture_output=True, text=True, timeout=10
         )
-    except subprocess.TimeoutExpired:
-        return False
-    return r.returncode == 0
+        names.append(f"{w} {r.stdout.strip()!r}")
+    return ", ".join(names) or "none"
 
 
 def wait_for(what, ready, limit):
@@ -388,7 +418,7 @@ def run(args):
         )
         procs.append(start([args.app], report("httraqt.log")))
         # Activation can fail right after the window maps.
-        wait_for("the HTTraQt window to be active", activate, 60)
+        activate()
         with open(report("speech.txt"), "w") as out:
             walk = Walk(orca, out)
             walk.quick = args.quick
