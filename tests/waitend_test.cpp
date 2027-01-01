@@ -45,10 +45,10 @@ int main(int argc, char **argv)
         return bar->data(BarMaximumRole).toInt();
     };
 
-    httrackp *opt = hts_create_opt();
-    app.global_opt = opt;
-    app.termine = false;
-    app.initSInfo();
+    app.engine.newOpt();
+    httrackp *opt = app.engine.opt();
+    app.engine.ended = false;
+    app.engine.resetInfo();
 
     wrapper_loop(NULL, opt, NULL, 1, 0, 0, 0, 5, NULL);
     progress->inProcessRefresh();
@@ -60,8 +60,7 @@ int main(int argc, char **argv)
     expect(app.windowTitle() == waitingTitle(0), "the wait ends at zero seconds", app.windowTitle(), bar);
     expect(maximum() == 5 && value() == 5, "the bar ends full", app.windowTitle(), bar);
 
-    app.global_opt = NULL;
-    hts_free_opt(opt);
+    app.engine.freeOpt();
 
     if (failures == 0) {
         std::printf("waitend: all checks passed\n");

@@ -848,10 +848,9 @@ static void mirrorEndsUnderWarning(HTTraQt *app)
     app->initOptions();
     cOptions::prOptions["Sockets"] = 99; // above the cap, so the second box reports it
     cOptions::prOptions["WildCardFilters"] = QString("+*.gif " + QString(32000, 'a')); // unreadable but untouched, so no error
-    QThread thread;
-    app->mth = &thread;
-    app->global_opt = hts_create_opt();
-    app->global_opt->state._hts_in_mirror = 1;
+    app->engine.newOpt();
+    app->engine.thread.reset(new QThread); // never started, so the window thinks a mirror runs
+    app->engine.opt()->state._hts_in_mirror = 1;
 
     QStringList boxes;
     QString caps;
@@ -865,17 +864,16 @@ static void mirrorEndsUnderWarning(HTTraQt *app)
 
         boxes << box->text();
 
-        if (app->global_opt != NULL) { // as threadFinished() does
-            caps = cTranslator::translate(_LIVE_CAPS).arg(app->global_opt->maxsoc).arg(app->global_opt->maxrate).arg(app->global_opt->maxconn);
-            hts_free_opt(app->global_opt);
-            app->global_opt = NULL;
+        if (app->engine.opt() != NULL) { // as threadFinished() does
+            caps = cTranslator::translate(_LIVE_CAPS).arg(app->engine.opt()->maxsoc).arg(app->engine.opt()->maxrate).arg(app->engine.opt()->maxconn);
+            app->engine.freeOpt();
         }
 
         box->button(QMessageBox::Yes)->click();
     });
     closer.start(20);
     QMetaObject::invokeMethod(app, "setOptions");
-    app->mth = nullptr;
+    app->engine.thread.reset();
     expect(boxes.size() == 1 && boxes.value(0).contains("-c99"), "only the caps warning shows, and the mirror ends under it", boxes.join(" | "));
     expect(!caps.isEmpty() && boxes.value(0).contains(caps), "the warning gives the caps", caps);
 }
@@ -975,7 +973,7 @@ static void livePages(HTTraQt *app)
                wrong.join(" "));
     }
 
-    app->global_opt = hts_create_opt(); // as during a mirror
+    app->engine.newOpt(); // as during a mirror
     {
         OptionsDialog d(app);
         const QStringList wrong = wrongInputs(d, pages, false, liveNames);
@@ -991,8 +989,7 @@ static void livePages(HTTraQt *app)
         expect(conn->view()->isEnabledTo(conn->view()->window()) && conn->lineEdit() != nullptr
                && conn->lineEdit()->isEnabledTo(&d), "during a mirror, a live combo box stays usable");
     }
-    hts_free_opt(app->global_opt);
-    app->global_opt = NULL;
+    app->engine.freeOpt();
 }
 
 
@@ -1873,7 +1870,7 @@ static void lockedLine(HTTraQt *app)
         }
     }
 
-    app->global_opt = hts_create_opt(); // as during a mirror
+    app->engine.newOpt(); // as during a mirror
     {
         OptionsDialog d(app);
         d.show();
@@ -1898,8 +1895,7 @@ static void lockedLine(HTTraQt *app)
         expect(shown == OPTION_SITES - 1, "every page but Scan Rules has the locked line", QString::number(shown));
         expect(line->text() == cTranslator::translate(_OPTIONS_LOCKED) && line->geometry().bottom() < top.y(), "the line says why, above the pages");
     }
-    hts_free_opt(app->global_opt);
-    app->global_opt = NULL;
+    app->engine.freeOpt();
 }
 
 // Do the dialogs use a button box, so the platform orders all buttons but Help, with no stretched button?
@@ -2674,7 +2670,7 @@ int main(int argc, char *argv[])
     }
 
     {
-        app->global_opt = hts_create_opt(); // as during a mirror
+        app->engine.newOpt(); // as during a mirror
         OptionsDialog d(app);
         expect(d.findChild<QLabel *>("labelExt")->text() == cTranslator::translate(_LIVE_RULES), "the rules tip says they apply now");
     }
@@ -2782,13 +2778,12 @@ int main(int argc, char *argv[])
         QListWidget *list = d.findChild<QListWidget *>("pageList");
         list->setCurrentRow(1);
         d.findChild<QTextEdit *>("scanList")->setPlainText("+*.png\n\"+*.jpg\"");
-        httrackp *running = app->global_opt;
-        app->global_opt = NULL; // the mirror ended
+        app->engine.freeOpt(); // the mirror ended
         list->setCurrentRow(2);
-        app->global_opt = running;
+        app->engine.newOpt();
         expect(list->currentRow() == 2, "once the mirror ends, the page can be left", QString::number(list->currentRow()));
     }
-    hts_free_opt(app->global_opt);
+    app->engine.freeOpt();
     mirrorEndsUnderWarning(app);
 
     proxyPasswordHidden(app);

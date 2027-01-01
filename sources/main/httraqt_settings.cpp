@@ -319,7 +319,7 @@ void HTTraQt::getMainOptionsFromGUI()
 
 void HTTraQt::gOptions(bool dialog)
 {
-    if (mth == nullptr ) {
+    if (!engine.running()) {
         return;
     }
 
@@ -341,10 +341,10 @@ void HTTraQt::gOptions(bool dialog)
         accepted = oDia->exec() == QDialog::Accepted;
     }
 
-    if (global_opt != nullptr && accepted) {
-        const LiveReport live = applyLiveOptions(global_opt);
+    if (engine.opt() != nullptr && accepted) {
+        const LiveReport live = applyLiveOptions(engine.opt());
         GetProfile("WildCardFilters", rules);
-        const bool rulesSent = sendChangedRules(global_opt, rulesBefore, rules);
+        const bool rulesSent = sendChangedRules(engine.opt(), rulesBefore, rules);
         QStringList report;
 
         // only words this edit added, because the launch already named the others
@@ -360,10 +360,10 @@ void HTTraQt::gOptions(bool dialog)
 
         if (!live.lowered.isEmpty()) {
             report << translate(_LIVE_LOWERED) + "\n    " + live.lowered.join("\n    ") + "\n"
-                   + translate(_LIVE_CAPS).arg(global_opt->maxsoc).arg(global_opt->maxrate).arg(global_opt->maxconn);
+                   + translate(_LIVE_CAPS).arg(engine.opt()->maxsoc).arg(engine.opt()->maxrate).arg(engine.opt()->maxconn);
         }
 
-        // global_opt can be freed from here on, because the mirror may end while a box is open.
+        // The options can be freed from here on, because the mirror may end while a box is open.
         if (!rulesSent) {
             SetProfile("WildCardFilters", rulesBefore); // the profile must not show rules the mirror lacks
             MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), translate(_LIVE_RULES_BAD), QMessageBox::Warning);

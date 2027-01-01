@@ -51,9 +51,9 @@ int paintsOfIdleRefresh(ProgressTab *progress, QWidget *tab)
         w->installEventFilter(&counter);
     }
 
-    app->mutex.lock();
+    app->engine.mutex.lock();
     progress->inProcessRefresh();
-    app->mutex.unlock();
+    app->engine.mutex.unlock();
     wait(100);
 
     for (QWidget *w : children) {

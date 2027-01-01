@@ -154,7 +154,7 @@ void HTTraQt::launch()
 {
     // A mirror that ended on its own may have left Pause ticked.
     pauseOptAct->setChecked(false);
-    pauseHeld = false;
+    engine.pauseHeld = false;
     writeLoginBundles();
     updateBundleDir();
     reloginQueue.open();
@@ -163,26 +163,26 @@ void HTTraQt::launch()
     m_todo = optionsTab()->comboAction->currentIndex();
 
     prepareCookiesJar();
-    engineArgs = engineArguments(m_todo);
+    engine.args = engineArguments(m_todo);
     liveApplied = liveOptionArgs();
 
-    initSInfo();
-    clearStatsBuffer(); // the wait for a start hour polls no transfers to replace the last mirror's rows
+    engine.resetInfo();
+    engine.clearRows(); // the wait for a start hour polls no transfers to replace the last mirror's rows
 
     // -#u makes the engine wait until this time of day before it starts.
     const QString schedule = confirmTab()->scheduleArgument();
 
     if (!schedule.isEmpty()) {
-        engineArgs << schedule;
+        engine.args << schedule;
     }
 
-    termine = false;
-    soft_term_requested = false;
-    termine_requested = false;
+    engine.ended = false;
+    engine.stopRequested = false;
+    engine.abortRequested = false;
 
-    // Only the GUI thread creates and frees global_opt, so its timers never see a freed one.
+    // Only the GUI thread creates and frees the options, so its timers never see freed ones.
     hts_init();
-    global_opt = hts_create_opt();
+    engine.newOpt();
 
     ProgressTab *progress = progressTab();
     progress->moveLogPages(finalTab()->logTabs, progress->tabWidget);
@@ -190,19 +190,19 @@ void HTTraQt::launch()
     progress->clearRows(); // else row 0 keeps the last mirror's transfer until the first refresh
     progress->inforun->clear(); // a Stop left "Stopping..." here
     engineLog.resetFailedSummary();
-    installEngineLogHooks(global_opt, &engineLog);
+    installEngineLogHooks(engine.opt(), &engineLog);
 
     timerProgressUpdate->start(100); // WinHTTrack's refresh rate
 
     timerDirRefresh->start(10000); // ones per 10 seconds
 
 
-    mth = QThread::create(httraq_main);
+    engine.thread.reset(QThread::create(httraq_main));
 
-    connect(mth, &QThread::finished, this, &HTTraQt::threadFinished);
+    connect(engine.thread.get(), &QThread::finished, this, &HTTraQt::threadFinished);
 
     keepAwakeStart();
-    mth->start();
+    engine.thread->start();
     statusBar()->clearMessage(); // the idle text now names the mirror
 }
 
@@ -289,8 +289,8 @@ FinalTab *HTTraQt::finalTab() const
 
 HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     : QMainWindow(parent, flags), reloginQueue([this](bool paused) {
-    if (global_opt != nullptr) {
-        hts_setpause(global_opt, paused ? 1 : 0);
+    if (engine.opt() != nullptr) {
+        hts_setpause(engine.opt(), paused ? 1 : 0);
     }
 }), loginHost(new BrowserLoginHost(this))
 {
@@ -303,9 +303,6 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     currentAppDir = qApp->applicationDirPath();
 
     currentLang = "English";
-
-
-    mth = nullptr;
 
     readGUISettings();
 
@@ -370,8 +367,8 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     // A log-off or shutdown stops the mirror, so that the engine marks it as interrupted.
     connect(qApp, &QGuiApplication::commitDataRequest, this, &HTTraQt::sessionEnding);
 
-    termine = false;
-    soft_term_requested = false;
+    engine.ended = false;
+    engine.stopRequested = false;
 
     dModel.setReadOnly(true);
 
@@ -445,27 +442,12 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
 }
 
 
-void HTTraQt::clearStatsBuffer()
-{
-    // SInfo.refresh
-    for (int i = 0; i < NStatsBuffer; i++) {
-        StatsBuffer[i].strStatus = ""; // etat
-        StatsBuffer[i].name = "";  // nom
-        StatsBuffer[i].file = "";  // fichier
-        StatsBuffer[i].slot = -1;
-        StatsBuffer[i].id = 0;
-        StatsBuffer[i].size = 0;
-        StatsBuffer[i].sizeTotal = 0;
-        StatsBuffer[i].details = "";
-    }
-}
-
 
 void HTTraQt::threadFinished()
 {
-    const MirrorEnd end = readMirrorEnd(global_opt);
-    const QString message = readMirrorError(global_opt);
-    const QString reason = readMirrorReason(global_opt);
+    const MirrorEnd end = readMirrorEnd(engine.opt());
+    const QString message = readMirrorError(engine.opt());
+    const QString reason = readMirrorReason(engine.opt());
     keepAwakeStop();
     abortRelogin();
 
@@ -481,14 +463,15 @@ void HTTraQt::threadFinished()
 
     // The last poll can be one tick old, and the end page needs the final error count.
     {
-        QMutexLocker lock(&mutex);
+        QMutexLocker lock(&engine.mutex);
         pollEngine();
     }
 
-    if (global_opt != nullptr) {
-        hts_free_opt(global_opt);
-        global_opt = nullptr;
+    if (engine.running()) {
+        engine.thread->wait(); // finished() is sent before the thread is done with its own data
     }
+
+    engine.freeOpt();
 
     // As in WinHTTrack, the title says how the mirror ended.
     showEndTitle(end);
@@ -522,12 +505,7 @@ void HTTraQt::threadFinished()
         qWarning() << "cannot write the interrupted.lock of" << currentProjectDir();
     }
 
-    if (mth != nullptr) {
-        mth->wait(); // finished() is sent before the thread is done with its own data
-    }
-
-    delete mth;
-    mth = nullptr;
+    engine.thread.reset();
     statusBar()->clearMessage(); // back to "Ready"
 
     if (quitConfirmed) {
@@ -588,23 +566,6 @@ bool HTTraQt::rebuildWorkDirView()
     return newProj;
 }
 
-
-void HTTraQt::initSInfo()
-{
-    SInfo.refresh = 0;
-    SInfo.stat_bytes = 0;
-    SInfo.stat_time = 0;
-    SInfo.lien_n = 0;
-    SInfo.lien_tot = 0;
-    SInfo.stat_nsocket = 0;
-    SInfo.rate = 0;
-    SInfo.irate = 0;
-    SInfo.ft = 0;
-    SInfo.stat_written = 0;
-    SInfo.stat_updated = 0;
-    SInfo.stat_errors = 0;
-    SInfo.stat_back = 0;
-}
 
 
 // Can the mirror be continued?
@@ -891,7 +852,7 @@ void HTTraQt::sessionEnding()
 {
     writeGUISettings(); // the session may end the program without a close event
 
-    if (mirrorStoppable(global_opt, termine, soft_term_requested)) {
+    if (mirrorStoppable(engine.opt(), engine.ended, engine.stopRequested)) {
         onStopAll();
     }
 }
@@ -921,7 +882,7 @@ bool HTTraQt::startWindow(const QStringList &args)
 
 void HTTraQt::pauseTransfer()
 {
-    pauseHeld = pauseOptAct->isChecked();
+    engine.pauseHeld = pauseOptAct->isChecked();
     reloginQueue.setUserPause(pauseOptAct->isChecked());
 }
 
@@ -929,9 +890,9 @@ void HTTraQt::pauseTransfer()
 void HTTraQt::onStopAll()
 {
     // Request the stop first, because the calls below can resume the engine.
-    requestStop(global_opt, soft_term_requested, termine_requested);
+    requestStop(engine.opt(), engine.stopRequested, engine.abortRequested);
     pauseOptAct->setChecked(false);
-    pauseHeld = false; // Stop also ends an engine pause
+    engine.pauseHeld = false; // Stop also ends an engine pause
     abortRelogin();
 
     // The engine waits for an open question, so answer it.
@@ -949,11 +910,11 @@ void HTTraQt::addDroppedUrls(const QStringList &urls)
     }
 
     auto liveOpt = [this]() {
-        return mirrorStoppable(global_opt, termine, soft_term_requested) ? global_opt : nullptr;
+        return mirrorStoppable(engine.opt(), engine.ended, engine.stopRequested) ? engine.opt() : nullptr;
     };
     auto resume = [this]() {
         reloginQueue.setUserPause(false);
-        pauseHeld = false;
+        engine.pauseHeld = false;
     };
     auto done = [this](AddUrlsResult res) {
         pauseTransfer();
@@ -1038,7 +999,7 @@ void HTTraQt::createStatusBar()
 
 QString HTTraQt::idleStatus() const
 {
-    if (mth != nullptr) {
+    if (engine.running()) {
         return translate(_INPROGRESS) + " " + currentProject;
     }
 
@@ -1427,7 +1388,7 @@ void HTTraQt::showLogWindow(bool errors)
 void HTTraQt::quit()
 {
     if (!quitConfirmed) {
-        const bool mirrorRuns = mth != nullptr || currentTab == 4;
+        const bool mirrorRuns = engine.running() || currentTab == 4;
 
         // A second Exit can confirm while this box is open, and must not press Stop twice.
         if (mirrorRuns && (MessageBox::exec(this, translate(_QUIT), translate(_REALLYQUIT), QMessageBox::Question, QMessageBox::Yes,
@@ -1446,7 +1407,7 @@ void HTTraQt::quit()
     }
 
     // The engine must end the mirror itself, so that the next run can continue it.
-    if (mth != nullptr) {
+    if (engine.running()) {
         onStopAll();
         return;
     }
@@ -1458,7 +1419,7 @@ void HTTraQt::quit()
 void HTTraQt::closeEvent(QCloseEvent* ce)
 {
     // Qt 6 sends this event again from qApp->quit().
-    if (quitConfirmed && mth == nullptr) {
+    if (quitConfirmed && !engine.running()) {
         ce->accept();
         return;
     }

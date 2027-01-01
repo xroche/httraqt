@@ -354,7 +354,7 @@ void HTTraQt::nextRelogin()
     const ReloginRequest &request = *next;
     const QByteArray bundle = request.bundle.toUtf8();
     const int generation = reloginGeneration;
-    hts_log_print(global_opt, LOG_NOTICE, "Login wall for bundle %s at %s. Asking for a new login.",
+    hts_log_print(engine.opt(), LOG_NOTICE, "Login wall for bundle %s at %s. Asking for a new login.",
                   bundle.constData(), loginSafeUrl(request.open).toUtf8().constData());
 
     const bool yes = askRelogin(request.open);
@@ -365,7 +365,7 @@ void HTTraQt::nextRelogin()
     }
 
     if (!yes) {
-        hts_log_print(global_opt, LOG_NOTICE, "New login for bundle %s declined. The crawl goes on.", bundle.constData());
+        hts_log_print(engine.opt(), LOG_NOTICE, "New login for bundle %s declined. The crawl goes on.", bundle.constData());
         nextRelogin();
         return;
     }
@@ -378,7 +378,7 @@ void HTTraQt::nextRelogin()
         reloginWindow = 0;
 
         if (!end.done()) {
-            hts_log_print(global_opt, LOG_NOTICE, "New login for bundle %s cancelled. The crawl goes on.",
+            hts_log_print(engine.opt(), LOG_NOTICE, "New login for bundle %s cancelled. The crawl goes on.",
                           bundle.constData());
             nextRelogin();
             return;
@@ -389,7 +389,7 @@ void HTTraQt::nextRelogin()
 
     // The error box runs the event loop, so the mirror may have ended meanwhile.
     if (reloginWindow == 0 && generation == reloginGeneration) {
-        hts_log_print(global_opt, LOG_NOTICE, "No browser for bundle %s. The crawl goes on.", bundle.constData());
+        hts_log_print(engine.opt(), LOG_NOTICE, "No browser for bundle %s. The crawl goes on.", bundle.constData());
         nextRelogin();
     }
 }
@@ -412,7 +412,7 @@ void HTTraQt::rewriteRelogin(const ReloginRequest &request, const LoginBundle &l
     const LoginBundleResult check = loginBundleCheck(login);
 
     if (!check.ok) {
-        hts_log_print(global_opt, LOG_WARNING, "New login for bundle %s refused (%s). The old login stays.",
+        hts_log_print(engine.opt(), LOG_WARNING, "New login for bundle %s refused (%s). The old login stays.",
                       bundle.constData(), check.error.toUtf8().constData());
         nextRelogin();
         return;
@@ -421,21 +421,21 @@ void HTTraQt::rewriteRelogin(const ReloginRequest &request, const LoginBundle &l
     const LoginBundleResult r = loginRewriteBundle(login, request.login, bundleDir, request.bundle);
 
     if (!r.ok) {
-        hts_log_print(global_opt, LOG_WARNING, "New login for bundle %s not saved: %s", bundle.constData(),
+        hts_log_print(engine.opt(), LOG_WARNING, "New login for bundle %s not saved: %s", bundle.constData(),
                       r.error.toUtf8().constData());
         nextRelogin();
         return;
     }
 
     if (!r.note.isEmpty()) {
-        hts_log_print(global_opt, LOG_NOTICE, "New login for bundle %s: %s", bundle.constData(),
+        hts_log_print(engine.opt(), LOG_NOTICE, "New login for bundle %s: %s", bundle.constData(),
                       r.note.toUtf8().constData());
     }
 
-    const unsigned int before = reloadsDone(global_opt);
+    const unsigned int before = reloadsDone(engine.opt());
 
-    if (hts_reload_bundles(global_opt) != HTS_LIVE_OK) {
-        hts_log_print(global_opt, LOG_WARNING, "New login for bundle %s saved, but the crawl could not reload it.",
+    if (hts_reload_bundles(engine.opt()) != HTS_LIVE_OK) {
+        hts_log_print(engine.opt(), LOG_WARNING, "New login for bundle %s saved, but the crawl could not reload it.",
                       bundle.constData());
         nextRelogin();
         return;
@@ -444,7 +444,7 @@ void HTTraQt::rewriteRelogin(const ReloginRequest &request, const LoginBundle &l
     const int generation = reloginGeneration;
     reloginTimer = waitForReload(this, before, [this, generation](unsigned int *done, QString *why) {
         char text[256] = "";
-        const bool loaded = generation == reloginGeneration && hts_reload_status(global_opt, done, text, sizeof(text));
+        const bool loaded = generation == reloginGeneration && hts_reload_status(engine.opt(), done, text, sizeof(text));
         *why = QString::fromUtf8(text);
         return loaded;
     }, [this, bundle, generation](ReloadEnd end, const QString &why) {
@@ -455,12 +455,12 @@ void HTTraQt::rewriteRelogin(const ReloginRequest &request, const LoginBundle &l
         reloginTimer = nullptr;
 
         if (end == ReloadEnd::Loaded) {
-            hts_log_print(global_opt, LOG_NOTICE, "New login for bundle %s loaded. The crawl resumes.", bundle.constData());
+            hts_log_print(engine.opt(), LOG_NOTICE, "New login for bundle %s loaded. The crawl resumes.", bundle.constData());
         } else if (end == ReloadEnd::Failed) {
-            hts_log_print(global_opt, LOG_WARNING, "New login for bundle %s did not load (%s). The crawl resumes anyway.",
+            hts_log_print(engine.opt(), LOG_WARNING, "New login for bundle %s did not load (%s). The crawl resumes anyway.",
                           bundle.constData(), why.toUtf8().constData());
         } else {
-            hts_log_print(global_opt, LOG_WARNING,
+            hts_log_print(engine.opt(), LOG_WARNING,
                           "New login for bundle %s not applied after %d seconds. The crawl resumes anyway.",
                           bundle.constData(), reloginReloadWaitMs / 1000);
         }

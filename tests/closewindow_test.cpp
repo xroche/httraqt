@@ -207,7 +207,7 @@ void tick(const QString &url, const QString &base)
 
     case CloseAfterNo:
         if (sinceStep.elapsed() >= 500) {
-            if (app->currentTab != Progress || app->soft_term_requested != 0) {
+            if (app->currentTab != Progress || app->engine.stopRequested != 0) {
                 fail("No did not leave the mirror running");
             }
 
@@ -218,7 +218,7 @@ void tick(const QString &url, const QString &base)
         break;
 
     case AnswerYes:
-        if (app->soft_term_requested != 0) {
+        if (app->engine.stopRequested != 0) {
             fail("the close after No stopped the mirror without asking");
         }
 
