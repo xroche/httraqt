@@ -7,9 +7,19 @@
 #include <QDirIterator>
 #include <QFile>
 #include <QFileInfo>
+#include <QSettings>
 #include "projectfiles.h"
 
-#ifndef Q_OS_WIN
+#ifdef Q_OS_WIN
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#include <aclapi.h>
+#include <fcntl.h>
+#include <io.h>
+#include <sddl.h>
+#else
 #include <cerrno>
 #include <cstdio>
 #include <cstdlib>
@@ -39,7 +49,54 @@ bool isLinkFile(const QString &path)
     return isLink(QFileInfo(path));
 }
 
-#ifndef Q_OS_WIN
+#ifdef Q_OS_WIN
+namespace {
+// A protected DACL, so nothing is inherited, that lets in the current user, SYSTEM and Administrators only.
+class OwnerOnlyDescriptor
+{
+public:
+    OwnerOnlyDescriptor()
+    {
+        HANDLE token = nullptr;
+
+        if (!OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &token)) {
+            return;
+        }
+
+        DWORD size = 0;
+        GetTokenInformation(token, TokenUser, nullptr, 0, &size);
+        QByteArray buf(int(size), 0);
+        LPWSTR sid = nullptr;
+
+        if (size > 0 && GetTokenInformation(token, TokenUser, buf.data(), size, &size)
+                && ConvertSidToStringSidW(reinterpret_cast<TOKEN_USER *>(buf.data())->User.Sid, &sid)) {
+            const QString sddl = "D:P(A;;FA;;;SY)(A;;FA;;;BA)(A;;FA;;;" + QString::fromWCharArray(sid) + ")";
+            LocalFree(sid);
+
+            if (!ConvertStringSecurityDescriptorToSecurityDescriptorW(reinterpret_cast<LPCWSTR>(sddl.utf16()), SDDL_REVISION_1,
+                    &sd, nullptr)) {
+                sd = nullptr;
+            }
+        }
+
+        CloseHandle(token);
+    }
+    ~OwnerOnlyDescriptor()
+    {
+        LocalFree(sd);
+    }
+    OwnerOnlyDescriptor(const OwnerOnlyDescriptor &) = delete;
+    OwnerOnlyDescriptor &operator=(const OwnerOnlyDescriptor &) = delete;
+
+    PSECURITY_DESCRIPTOR sd = nullptr;
+};
+}
+
+static LPCWSTR wpath(const QString &path)
+{
+    return reinterpret_cast<LPCWSTR>(path.utf16());
+}
+#else
 static const QFileDevice::Permissions ownerOnly = QFileDevice::ReadOwner | QFileDevice::WriteOwner;
 #endif
 
@@ -47,7 +104,35 @@ static const QFileDevice::Permissions ownerOnly = QFileDevice::ReadOwner | QFile
 static bool createNew(QFile &f)
 {
 #ifdef Q_OS_WIN
-    return f.open(QIODevice::WriteOnly | QIODevice::NewOnly);
+    // The file gets its ACL as it is created, so no other user can open it before it is written.
+    const OwnerOnlyDescriptor owner;
+
+    if (!owner.sd) {
+        return false;
+    }
+
+    const QString native = QDir::toNativeSeparators(f.fileName());
+    SECURITY_ATTRIBUTES sa = {DWORD(sizeof(sa)), owner.sd, FALSE};
+    const HANDLE h = CreateFileW(wpath(native), GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, &sa, CREATE_NEW,
+                                 FILE_ATTRIBUTE_NORMAL | FILE_FLAG_OPEN_REPARSE_POINT, nullptr);
+
+    if (h == INVALID_HANDLE_VALUE) {
+        return false;
+    }
+
+    const int fd = _open_osfhandle(intptr_t(h), _O_WRONLY | _O_BINARY);
+
+    if (fd < 0) {
+        CloseHandle(h);
+        return false;
+    }
+
+    if (!f.open(fd, QIODevice::WriteOnly, QFileDevice::AutoCloseHandle)) {
+        _close(fd);
+        return false;
+    }
+
+    return true;
 #else
     return f.open(QIODevice::WriteOnly | QIODevice::NewOnly, ownerOnly);
 #endif
@@ -73,7 +158,7 @@ bool writePrivateFile(const QString &path, const QByteArray &data)
 
     if (f.write(data) != data.size() || !f.flush()) {
         f.close();
-        f.remove();
+        QFile::remove(path);
         return false;
     }
 
@@ -89,7 +174,27 @@ bool makePrivateFile(const QString &path)
     }
 
 #ifdef Q_OS_WIN
-    return true;
+    // The handle does not follow a link put there after the check.
+    const HANDLE h = CreateFileW(wpath(QDir::toNativeSeparators(path)), READ_CONTROL | WRITE_DAC,
+                                 FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING,
+                                 FILE_FLAG_OPEN_REPARSE_POINT, nullptr);
+
+    if (h == INVALID_HANDLE_VALUE) {
+        return false;
+    }
+
+    const OwnerOnlyDescriptor owner;
+    BY_HANDLE_FILE_INFORMATION info = {};
+    PACL dacl = nullptr;
+    BOOL present = FALSE;
+    BOOL defaulted = FALSE;
+    const bool ok = owner.sd && GetFileInformationByHandle(h, &info)
+                    && !(info.dwFileAttributes & (FILE_ATTRIBUTE_REPARSE_POINT | FILE_ATTRIBUTE_DIRECTORY))
+                    && GetSecurityDescriptorDacl(owner.sd, &present, &dacl, &defaulted) && present
+                    && SetSecurityInfo(h, SE_FILE_OBJECT, DACL_SECURITY_INFORMATION | PROTECTED_DACL_SECURITY_INFORMATION,
+                                       nullptr, nullptr, dacl, nullptr) == ERROR_SUCCESS;
+    CloseHandle(h);
+    return ok;
 #else
     // Only take rights away, so a read-only profile stays read-only.
     // The *User flags are the caller's access, so root would see a 0400 file as writable.
@@ -119,6 +224,24 @@ bool prepareSettingsFile(const QString &path)
         qWarning() << "cannot make" << path << "readable by its owner only";
     }
 
+    return true;
+}
+
+bool syncPrivateSettings(QSettings &s)
+{
+    s.sync();
+
+    if (s.status() != QSettings::NoError) {
+        return false;
+    }
+
+#ifdef Q_OS_WIN
+
+    if (QFileInfo::exists(s.fileName()) && !makePrivateFile(s.fileName())) {
+        qWarning() << "cannot make" << s.fileName() << "readable by its owner only";
+    }
+
+#endif
     return true;
 }
 

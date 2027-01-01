@@ -667,6 +667,9 @@ static void testDropCookies()
                             "\ta.example.co.uk\tFALSE\t/\tFALSE\t0\tsid\t8\n"
                             "other.org\tFALSE\t/\tFALSE\t0\tkeep\t\xff\xfe\x80 \r\n";
     QTemporaryDir tmp;
+#ifdef Q_OS_WIN
+    expect(shareWithEveryone(tmp.path()), "a folder everyone reads");
+#endif
     const QString file = tmp.filePath("cookies.txt");
     QFile f(file);
     expect(f.open(QIODevice::WriteOnly) && f.write(kept.left(kept.indexOf('\n') + 1)
@@ -683,7 +686,9 @@ static void testDropCookies()
     expect(f.readAll() == kept + "last.org\tFALSE\t/\tFALSE\t0\tkeep\tno-newline",
            "only the login's own cookies go, whatever their value, and the other lines stay byte for byte");
     f.close();
-#ifndef Q_OS_WIN
+#ifdef Q_OS_WIN
+    expect(onlyOwnerReads(file), "the rewritten cookies.txt is owner-only");
+#else
     expect(isPrivate(file), "the rewritten cookies.txt is owner-only");
 #endif
     expect(dropLoginCookies(tmp.filePath("none.txt"), keys) && !QFile::exists(tmp.filePath("none.txt")),

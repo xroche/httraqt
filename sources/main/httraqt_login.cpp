@@ -89,8 +89,7 @@ static bool dropSavedSuffixes(const QString &file, const QSet<QString> &names)
         s.setValue("CurrentUrl", dropped);
     }
 
-    s.sync();
-    return s.status() == QSettings::NoError;
+    return syncPrivateSettings(s);
 }
 
 

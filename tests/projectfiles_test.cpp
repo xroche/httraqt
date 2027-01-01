@@ -5,6 +5,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QSettings>
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include "projectfiles.h"
@@ -661,6 +662,26 @@ int main()
 
     expect(QFile::link(base + "/made.txt", base + "/trap.whtt"), "dangling .whtt link");
     expect(!writeProjectFile(ProjectRef{base, "trap"}) && !QFile::exists(base + "/made.txt"), "a dangling .whtt makes nothing");
+#endif
+
+#ifdef Q_OS_WIN
+    // A project under a base folder that everyone may read: its secret files must not inherit that.
+    const QString shared = base + "/shared";
+    const QString cache = shared + "/site/hts-cache";
+    expect(QDir().mkpath(shared) && shareWithEveryone(shared) && QDir().mkpath(cache), "a folder everyone reads");
+    expect(touch(cache + "/doit.log") && touch(cache + "/old.ini") && !onlyOwnerReads(cache + "/doit.log"),
+           "a plain new file there lets everyone read it");
+    expect(resetOptionsLog(shared + "/site") && onlyOwnerReads(cache + "/doit.log"), "doit.log is owner-only");
+    expect(markInterrupted(shared + "/site", true) && onlyOwnerReads(cache + "/interrupted.lock"), "the lock is owner-only");
+    expect(prepareSettingsFile(cache + "/winprofile.ini") && onlyOwnerReads(cache + "/winprofile.ini"),
+           "a new winprofile.ini is owner-only");
+    expect(prepareSettingsFile(cache + "/old.ini") && onlyOwnerReads(cache + "/old.ini"), "an existing profile becomes owner-only");
+    expect(writePrivateFile(cache + "/cookies.txt", "c") && onlyOwnerReads(cache + "/cookies.txt"), "a copied jar is owner-only");
+    QFile back(cache + "/cookies.txt");
+    expect(back.open(QIODevice::ReadOnly) && back.readAll() == "c", "the owner still reads it");
+    QSettings saved(cache + "/winprofile.ini", QSettings::IniFormat);
+    saved.setValue("Proxy", "u:S3CRET@h");
+    expect(syncPrivateSettings(saved) && onlyOwnerReads(cache + "/winprofile.ini"), "a saved profile stays owner-only");
 #endif
 
     QStringList recent = addRecentProject({}, "a", 4);
