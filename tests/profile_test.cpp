@@ -8,6 +8,7 @@
 #include <QBuffer>
 #include <QRegularExpression>
 #include <QFile>
+#include <QSet>
 #include <QTemporaryDir>
 #include "options.h"
 #include "wini.h"
@@ -1255,6 +1256,35 @@ static void testDefaults(cOptions &o)
     expectInt(o, "ExtDepth", -1);
 }
 
+// Does the option table match what initOptions() sets and what the live options read?
+static void testSpecs(cOptions &o)
+{
+    static const QMap<OptionType, int> metaType = {
+        {OptionType::Int, QMetaType::Int}, {OptionType::LongLong, QMetaType::LongLong},
+        {OptionType::Megabytes, QMetaType::Double}, {OptionType::Rate, QMetaType::Double},
+        {OptionType::Text, QMetaType::QString},
+    };
+    QSet<QString> keys;
+
+    for (const OptionSpec &spec : optionSpecs()) {
+        expect(!keys.contains(spec.key), "each option appears once", spec.key);
+        keys.insert(spec.key);
+        expect(spec.def.typeId() == metaType.value(spec.type), "the default has the option's type", spec.key);
+        expect(optionSpec(spec.key) == &spec, "optionSpec() finds the option", spec.key);
+    }
+
+    expect(optionSpec("NoSuchOption") == nullptr, "optionSpec() finds no unknown key", "NoSuchOption");
+    cOptions::prOptions.clear();
+    o.initOptions();
+    const QStringList set = cOptions::prOptions.keys();
+    expect(QSet<QString>(set.begin(), set.end()) == keys, "initOptions() sets exactly the table's keys",
+           QString::number(set.size()) + " vs " + QString::number(keys.size()));
+
+    for (const QString &k : o.liveOptionKeys()) {
+        expect(optionSpec(k) != nullptr, "a live option is in the table", k);
+    }
+}
+
 int main()
 {
     QTemporaryDir dir;
@@ -1282,6 +1312,7 @@ int main()
     testDefaults(o);
     testUserAgent(o);
     testOsDefault(o);
+    testSpecs(o);
 
     return failures != 0;
 }

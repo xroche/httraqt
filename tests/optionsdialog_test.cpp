@@ -2474,13 +2474,19 @@ static void unknownKeysNotAdded(HTTraQt *app)
     expect(cOptions::prOptions.size() == before, "the dialog adds no key", QString::number(cOptions::prOptions.size() - before));
 }
 
-// Does every dialog row name a key that initOptions() sets?
+// Does every dialog row name a profile key, and does the dialog keep each value's type?
 static void dialogKeysKnown(HTTraQt *app)
 {
     OptionsDialog dialog(app);
 
     for (const trWidgets &w : dialog._tabTextInfos) {
-        expect(w.idString.isEmpty() || cOptions::defaultOption(w.idString).isValid(), "a dialog row names a known key", w.idString);
+        expect(w.idString.isEmpty() || optionSpec(w.idString) != nullptr, "a dialog row names a known key", w.idString);
+    }
+
+    dialog.getFromGUI();
+
+    for (const OptionSpec &o : optionSpecs()) {
+        expect(cOptions::prOptions.value(o.key).typeId() == o.def.typeId(), "the dialog keeps the option's type", o.key);
     }
 }
 
