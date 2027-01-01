@@ -515,6 +515,29 @@ void HTTraQt::threadFinished()
 
 
 
+void HTTraQt::showTree(bool on)
+{
+    QList<int> sizes = splitter_2->sizes();
+    const int total = sizes.value(0) + sizes.value(1);
+
+    if (on) {
+        const int width = treeWidth > 0 ? treeWidth : dirView->sizeHint().width();
+        splitter_2->setSizes({width, qMax(0, total - width)});
+        updateDirViewFocus();
+        return;
+    }
+
+    treeWidth = sizes.value(0);
+
+    if (dirView->hasFocus()) {
+        switchPane(); // the focus must not stay in a closed pane
+    }
+
+    splitter_2->setSizes({0, total});
+    updateDirViewFocus();
+}
+
+
 void HTTraQt::switchPane()
 {
     QWidget *focused = focusWidget();
@@ -712,6 +735,14 @@ void HTTraQt::createActions()
     menuWindow->insertActions(hideAct, {minimizeAct, zoomAct});
     menuWindow->insertSeparator(hideAct);
 #endif
+
+    treeAct = new QAction(this);
+    treeAct->setCheckable(true);
+    menuWindow->insertAction(hideAct, treeAct); // after the macOS Minimize and Zoom, which come first there
+    menuWindow->insertSeparator(hideAct);
+    connect(menuWindow, &QMenu::aboutToShow, this, [this] { treeAct->setChecked(splitter_2->sizes().value(0) > 0); });
+    connect(treeAct, &QAction::triggered, this, &HTTraQt::showTree);
+    connect(splitter_2, &QSplitter::splitterMoved, this, &HTTraQt::updateDirViewFocus);
 
     restAct = new QAction(translate(_OPEN), this);
     connect(restAct, &QAction::triggered, this, &HTTraQt::restoreWindow);
@@ -1488,6 +1519,12 @@ void HTTraQt::setDirViewRoot(const QString &dir)
 
 void HTTraQt::updateDirViewFocus()
 {
+    // The page cannot be closed, so a laid-out splitter gives it a width.
+    if (splitter_2->sizes().value(0) == 0 && splitter_2->sizes().value(1) > 0) {
+        dirView->setFocusPolicy(Qt::NoFocus); // Tab and F6 skip a closed tree
+        return;
+    }
+
     dirView->setFocusPolicy(dModel.rowCount(dirView->rootIndex()) > 0 ? dirViewFocus : Qt::ClickFocus);
 }
 

@@ -388,13 +388,15 @@ int main(int argc, char **argv)
     expect(!popup, "a right-click on the window opens no menu");
 
 #ifdef Q_OS_MACOS
-    expect(entries(app->menuWindow).mid(0, 4) == QList<QAction *>() << app->minimizeAct << app->zoomAct << nullptr << app->hideAct,
+    expect(entries(app->menuWindow).mid(0, 6) == QList<QAction *>() << app->minimizeAct << app->zoomAct << nullptr << app->treeAct << nullptr << app->hideAct,
            "the Window menu starts with Minimize and Zoom");
     expect(app->minimizeAct->shortcut() == QKeySequence(Qt::CTRL | Qt::Key_M) && app->modifyOptAct->shortcut().isEmpty(),
            "Cmd+M minimizes, and Modify options leaves it free");
 #else
     expect(app->minimizeAct->associatedObjects().isEmpty() && app->zoomAct->associatedObjects().isEmpty(),
            "Minimize and Zoom stay out of the menus outside macOS");
+    expect(entries(app->menuWindow).mid(0, 3) == QList<QAction *>() << app->treeAct << nullptr << app->hideAct,
+           "the Window menu starts with Show project tree");
 #endif
     QTemporaryDir qm;
     QTranslator minimizeQm, zoomQm;

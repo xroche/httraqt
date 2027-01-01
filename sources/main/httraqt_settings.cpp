@@ -23,6 +23,7 @@
 #include <QFileInfo>
 #include <QPoint>
 #include <QSettings>
+#include <QTimer>
 #include <memory>
 #include "includes/httraqt.h"
 #include "includes/NewProjTab.h"
@@ -245,6 +246,7 @@ void HTTraQt::readGUISettings()
     // A collapsed page would stay hidden on every start.
     splitter_2->setCollapsible(1, false);
     splitter_2->restoreState(s.value("treeSplitter").toByteArray());
+    QTimer::singleShot(0, this, &HTTraQt::updateDirViewFocus); // once the splitter is laid out, a saved closed tree takes no focus
     currentLang = s.value("LANGUAGE").toString();
     endNoticeAct->setChecked(s.value("EndNotice", false).toBool()); // off by default, because WinHTTrack binds no sound
     for (int i = 0; i < 8; i++) {
