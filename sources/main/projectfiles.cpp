@@ -594,6 +594,11 @@ static bool dispose(HANDLE h)
     return SetFileInformationByHandle(h, FileDispositionInfo, &plain, sizeof(plain)) != 0;
 }
 
+static quint64 fileId(const BY_HANDLE_FILE_INFORMATION &info)
+{
+    return (static_cast<quint64>(info.nFileIndexHigh) << 32) | info.nFileIndexLow;
+}
+
 static bool removeAt(HANDLE dir, const ListedEntry &entry, MountId rootMount, const QString &path, QString *failed, int depth);
 
 static bool removeChildren(HANDLE dir, MountId rootMount, const QString &dirPath, QString *failed, int depth)
@@ -631,10 +636,16 @@ static bool removeAt(HANDLE dir, const ListedEntry &entry, MountId rootMount, co
     const DWORD attributes = ok ? info.dwFileAttributes : 0;
 
     if (ok && (attributes & FILE_ATTRIBUTE_DIRECTORY) && !(attributes & FILE_ATTRIBUTE_REPARSE_POINT)) {
-        const quint64 id = (static_cast<quint64>(info.nFileIndexHigh) << 32) | info.nFileIndexLow;
-        const HANDLE list = entry.id != 0 && entry.id != id ? INVALID_HANDLE_VALUE
-                            : ReOpenFile(h, FILE_LIST_DIRECTORY | FILE_TRAVERSE | SYNCHRONIZE,
-                                         FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, FILE_FLAG_BACKUP_SEMANTICS);
+        const quint64 id = fileId(info);
+        HANDLE list = entry.id != 0 && entry.id != id ? INVALID_HANDLE_VALUE : openAt(dir, entry.name, FILE_LIST_DIRECTORY | FILE_TRAVERSE);
+        BY_HANDLE_FILE_INFORMATION listed;
+
+        // The second open must reach the same folder, not what replaced it.
+        if (list != INVALID_HANDLE_VALUE && (!GetFileInformationByHandle(list, &listed) || fileId(listed) != id
+                                             || (listed.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT))) {
+            CloseHandle(list);
+            list = INVALID_HANDLE_VALUE;
+        }
 
         if (list == INVALID_HANDLE_VALUE || depth >= maxRemoveDepth || !enterFolder(list, &rootMount, path, depth)) {
             if (list != INVALID_HANDLE_VALUE) {
