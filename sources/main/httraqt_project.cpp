@@ -197,10 +197,11 @@ struct WaitCursor {
 
 void HTTraQt::deleteProject()
 {
-    const QString title = QString(translate(_DELPROJ)).remove('&');
+    const QString title = cTranslator::withoutEllipsis(QString(translate(_DELPROJ)).remove('&'));
     QFileDialog dialog(this, title, currentWorkDir, projectFilter());
     dialog.setFileMode(QFileDialog::ExistingFiles);
-    dialog.setLabelText(QFileDialog::Accept, cTranslator::withoutEllipsis(title));
+    dialog.setSupportedSchemes({QStringLiteral("file")});
+    dialog.setLabelText(QFileDialog::Accept, title);
 
     if (dialog.exec() != QDialog::Accepted) {
         return;
@@ -303,7 +304,7 @@ void HTTraQt::deleteProjectPath(const QString &path)
         const bool allowed = deleteStillAllowed(*project, takes);
         if (allowed) {
             WaitCursor wait;
-            taken = removeProject(*project, &failed);
+            taken = projectRemover(*project, &failed);
         }
 
         if (!taken) {
@@ -363,35 +364,36 @@ void HTTraQt::deleteProjectPaths(const QStringList &paths)
     QList<Asked> noTrash;
     QStringList noTrashShown;
     QStringList bases;
-    std::optional<WaitCursor> wait(std::in_place);
 
-    for (const Asked &a : asked) {
-        if (!deleteStillAllowed(a.project, a.takes)) {
-            failed << a.shown;
-            continue;
-        }
+    {
+        WaitCursor wait;
 
-        forgetProjectLogin(a.project.dir());
+        for (const Asked &a : asked) {
+            if (!deleteStillAllowed(a.project, a.takes)) {
+                failed << a.shown;
+                continue;
+            }
 
-        if (trashProject(a.project)) {
-            projectDeleted(a.wasOpen);
-            bases << a.project.baseDir;
-        } else {
-            noTrash << a;
-            noTrashShown << a.shown;
+            forgetProjectLogin(a.project.dir());
+
+            if (trashProject(a.project)) {
+                projectDeleted(a.wasOpen);
+                bases << a.project.baseDir;
+            } else {
+                noTrash << a;
+                noTrashShown << a.shown;
+            }
         }
     }
 
-    wait.reset();
-
     if (!noTrash.isEmpty()
         && MessageBox::confirmWords(this, QStringLiteral(PROGRAM_NAME), translate(_DELETE_FOREVER_MANY), noTrashShown.join('\n'), translate(_DELETE))) {
-        wait.emplace();
+        WaitCursor wait;
 
         for (const Asked &a : noTrash) {
             QString failedPath;
 
-            if (deleteStillAllowed(a.project, a.takes) && removeProject(a.project, &failedPath)) {
+            if (deleteStillAllowed(a.project, a.takes) && projectRemover(a.project, &failedPath)) {
                 projectDeleted(a.wasOpen);
                 bases << a.project.baseDir;
             } else {
@@ -400,7 +402,6 @@ void HTTraQt::deleteProjectPaths(const QStringList &paths)
         }
     }
 
-    wait.reset();
     rebuildTopIndexes(bases);
 
     if (!failed.isEmpty()) {

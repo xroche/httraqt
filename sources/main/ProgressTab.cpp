@@ -115,7 +115,7 @@ class TransferDelegate : public QStyledItemDelegate
         {
             QStyledItemDelegate::initStyleOption(option, index);
 
-            // Isolated, so a URL keeps its left-to-right order in a right-to-left layout.
+            // Isolated with its own direction, so a URL reads left to right in a right-to-left layout.
             if (index.column() == FILENAME_COLUMN && !option->text.isEmpty()) {
                 option->text = QChar(0x2068) + option->text + QChar(0x2069);
             }

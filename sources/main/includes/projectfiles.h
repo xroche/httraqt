@@ -111,6 +111,9 @@ extern bool (*trashMover)(const QString &path);
 /// Returns false and sets @p failed to the first path that could not be removed.
 bool removeProject(const ProjectRef &project, QString *failed);
 
+/// Calls removeProject(). Tests replace it to watch the delete.
+extern bool (*projectRemover)(const ProjectRef &project, QString *failed);
+
 #ifndef Q_OS_WIN
 /// MountId names the mounted file system of an entry: the Linux mount id, else st_dev.
 using MountId = quint64;

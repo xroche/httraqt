@@ -624,7 +624,6 @@ void checkWindow()
         fail("the welcome page has no 280x70 banner drawn from its file at each pixel ratio");
     }
 
-    // The name, category, base path and URL list file fields grow with the window.
     for (QWidget *field : {app->widgets[NewProject]->findChild<QWidget *>("comboProjName"), app->widgets[NewProject]->findChild<QWidget *>("comboProjCat"),
                            app->widgets[NewProject]->findChild<QWidget *>("editBasePath"), app->widgets[Options]->findChild<QWidget *>("label1286")
                           }) {
