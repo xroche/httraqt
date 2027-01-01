@@ -11,6 +11,9 @@
 #include <QUrl>
 #include "droppedurls.h"
 
+#include <QElapsedTimer>
+#include <QFileInfo>
+
 #ifndef Q_OS_WIN
 #include <sys/stat.h>
 #endif
@@ -69,6 +72,79 @@ static bool drop(QObject *target, QMimeData *mime)
     e.setAccepted(false);
     QCoreApplication::sendEvent(target, &e);
     return e.isAccepted();
+}
+
+// Does the drop filter refuse @p mime before it reads a file? Windows would send the NTLM hash to the host.
+static void refused(QMimeData *mime, const QString &what)
+{
+    QObject target;
+    Widget widget;
+    target.installEventFilter(&widget);
+    QStringList got;
+    UrlDropFilter box(&target, UrlDropFilter::BlockOtherDrags, [&got](const QStringList & u) {
+        got = u;
+    });
+    target.installEventFilter(&box);
+    QObject field;
+    Widget lineEdit;
+    field.installEventFilter(&lineEdit);
+    NetworkDropBlocker blocker(&field);
+    field.installEventFilter(&blocker);
+    QElapsedTimer t;
+    t.start();
+    expect(droppedUrls(mime), {}, qPrintable(what));
+
+    if (enter(&target, mime) || drop(&target, mime) || !got.isEmpty() || widget.seen != 0
+            || enter(&field, mime) || drop(&field, mime) || lineEdit.seen != 0) {
+        std::printf("FAIL: a drag is not refused: %s\n", qPrintable(what));
+        failures++;
+    }
+
+    // A try on a host that never answers lasts seconds.
+    if (t.elapsed() > 3000) {
+        std::printf("FAIL: %s took %lld ms, so a share was tried\n", qPrintable(what), static_cast<long long>(t.elapsed()));
+        failures++;
+    }
+}
+
+// Windows opens these names over SMB. The loopback admin share shows a read, and 192.0.2.1 never answers.
+static void networkDrops(const QString &dir)
+{
+    QStringList urls = {"file://192.0.2.1/s/x.url", "file:///%3F%3F/UNC/192.0.2.1/s/x.url"};
+#ifdef Q_OS_WIN
+    const QString host = "localhost/" + dir.left(1) + "$" + dir.mid(2); // C:/x is \\localhost\C$\x
+    const QString back = QString(host).replace('/', '\\');
+
+    if (!create(dir + "/live.url", "URL=www.leak.example\r\n")) {
+        return;
+    }
+
+    urls << "file://" + host + "/live.url" << "file:////" + host + "/live.url" << "file:///%5C%5C" + back + "%5Clive.url"
+         << "file:///%5C/" + host + "/live.url" << "file:///%3F%3F/UNC/" + host + "/live.url";
+#else
+    Q_UNUSED(dir);
+#endif
+
+    for (const QString &s : urls) {
+        const QUrl u(s);
+
+        if (s.contains("localhost") && !QFileInfo::exists(u.toLocalFile())) {
+            std::printf("FAIL: Windows does not read %s, so its check proves nothing\n", qPrintable(u.toLocalFile()));
+            failures++;
+        }
+
+        QMimeData m;
+        m.setUrls({u});
+        refused(&m, "a shortcut on a share, " + s);
+    }
+
+    for (const char *s : {"\\\\192.0.2.1\\s", "//192.0.2.1/s", "\\?\?\\UNC\\192.0.2.1\\s", "\\/192.0.2.1\\s",
+                          "/\\192.0.2.1/s", "\\\\192.0.2.1/s/a.url", "file://192.0.2.1/s/x"
+                         }) {
+        QMimeData m;
+        m.setText(s);
+        refused(&m, QString("a share in text, ") + s);
+    }
 }
 
 int main(int argc, char **argv)
@@ -161,6 +237,7 @@ int main(int argc, char **argv)
 
     expect(droppedUrls(&pipe), {}, "a FIFO is not read"); // opening one would wait for a writer
 #endif
+    networkDrops(dir.path());
     QMimeData useless;
     useless.setUrls({QUrl::fromLocalFile(empty)});
 
