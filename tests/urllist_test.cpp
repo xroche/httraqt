@@ -11,7 +11,9 @@
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QBoxLayout>
+#include <QDialog>
 #include <QLabel>
+#include <QPlainTextEdit>
 #include <QLineEdit>
 #include <QMessageBox>
 #include <QNetworkCookie>
@@ -62,6 +64,9 @@ int main(int argc, char **argv)
         } else if (QMessageBox *m = qobject_cast<QMessageBox *>(w)) {
             boxes << m->text();
             m->accept();
+        } else if (QPlainTextEdit *words = w != nullptr ? w->findChild<QPlainTextEdit *>("wordList") : nullptr) {
+            boxes << w->findChild<QLabel *>("wordsAbove")->text() + "\n" + words->toPlainText();
+            static_cast<QDialog *>(w)->accept();
         }
     });
     answer.start(50);
@@ -107,7 +112,9 @@ int main(int argc, char **argv)
            "typing in the box hides the message");
     tab->textEdit->setPlainText("[::1\n");
     app->activatePage(3);
-    expect(app->currentTab == 2 && boxes.size() == 1 && message->isHidden(), "a wrong address keeps its own dialog");
+    expect(app->currentTab == 2 && boxes == QStringList{QString(tab->translate(_ADDRESS_REFUSED)).replace("\n%1", "\n[::1")} && message->isHidden(),
+           "a wrong address keeps its own dialog, which names it");
+    expect(tab->textEdit->textCursor().selectedText() == "[::1", "the wrong address is selected");
     boxes.clear();
     tab->textEdit->clear();
     app->activatePage(3);

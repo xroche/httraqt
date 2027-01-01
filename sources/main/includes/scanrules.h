@@ -20,6 +20,11 @@ bool isEngineBlank(QChar c);
 /// Splits @p text into words as the engine splits scan rules, on blanks.
 QStringList engineWords(const QString &text);
 
+/// Returns the first address of the Web Addresses box @p box that HTTrack cannot copy, or a null string.
+/// An address is refused when its scheme is not http, https, ftp or file, or when it has no host or a bad port.
+/// Words starting with '+' or '-' are rules, not addresses.
+QString refusedAddress(const QString &box);
+
 /// Does @p box hold every rule of @p preset? An empty preset is never held.
 bool rulesHoldPreset(const QString &box, const QString &preset);
 

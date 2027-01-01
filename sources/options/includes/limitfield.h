@@ -9,6 +9,7 @@
 
 class QComboBox;
 class QLineEdit;
+class QWidget;
 struct httrackp;
 
 namespace Ui
@@ -47,6 +48,10 @@ struct ComboRange {
 
 // Connects each box so acceptComboValue() runs when its typing ends, by Return or a focus change.
 void checkWhenTyped(std::initializer_list<ComboRange> ranges);
+
+// Returns the first box of @p page given to checkWhenTyped() whose text is not a number in its range, or nullptr.
+// Sets @p min and @p max to that box's range.
+QComboBox *outOfRange(const QWidget &page, double &min, double &max);
 
 // Gives the text of an engine default: a whole number in full, else up to 3 significant digits.
 QString defaultCueText(double value);

@@ -27,6 +27,7 @@
 #include <QAction>
 #include <QCheckBox>
 #include <QComboBox>
+#include <QLocale>
 #include <QDialogButtonBox>
 #include <QDialog>
 #include <QGroupBox>
@@ -825,16 +826,31 @@ bool OptionsDialog::numberRefused()
         bad = pFlow->unreadableField();
     }
 
-    if (bad == nullptr) {
-        return false;
+    if (bad != nullptr) {
+        showRefused(page, bad, translate(_NUMBER_REFUSED));
+        return true;
     }
 
-    showRefused(page, bad, _NUMBER_REFUSED);
-    return true;
+    for (QWidget *p : {static_cast<QWidget *>(pFlow), static_cast<QWidget *>(pLimits)}) {
+        double min;
+        double max;
+
+        if (QComboBox *box = outOfRange(*p, min, max)) {
+            QLocale shown;
+            shown.setNumberOptions(QLocale::OmitGroupSeparator); // as the field takes it
+            const auto number = [&shown](double v) {
+                return shown.toString(v, 'g', 10);
+            };
+            showRefused(p, box, translate(_NUMBER_RANGE).arg(number(min), number(max)));
+            return true;
+        }
+    }
+
+    return false;
 }
 
 
-void OptionsDialog::showRefused(QWidget *page, QWidget *field, int message)
+void OptionsDialog::showRefused(QWidget *page, QWidget *field, const QString &message)
 {
     const int index = std::find(pages.begin(), pages.end(), page) - pages.begin();
     pageList->setCurrentRow(index);
@@ -847,10 +863,12 @@ void OptionsDialog::showRefused(QWidget *page, QWidget *field, int message)
 
     if (QLineEdit *edit = qobject_cast<QLineEdit *>(field)) {
         edit->selectAll();
+    } else if (QComboBox *box = qobject_cast<QComboBox *>(field)) {
+        box->lineEdit()->selectAll();
     }
 
     QApplication::beep();
-    MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), translate(message), QMessageBox::Warning);
+    MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), message, QMessageBox::Warning);
 }
 
 
@@ -862,7 +880,7 @@ bool OptionsDialog::aliasesRefused()
         return false;
     }
 
-    showRefused(pSpider, box, _HOST_ALIAS_LONG);
+    showRefused(pSpider, box, translate(_HOST_ALIAS_LONG));
     return true;
 }
 

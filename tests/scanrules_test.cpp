@@ -36,6 +36,28 @@ int main()
     // first, before any engine call
     expectWords("www.example.com#httrack-bundle=example.com", {}, "a login for the site's own domain, before any mirror");
 
+    // The Web Addresses box refuses what the engine cannot copy, and names it.
+    const struct {
+        const char *box;
+        const char *refused;
+    } addresses[] = {
+        {"www.example.com HTTPS://a/ ftp://b/ file:///tmp/x localhost:8080 [::1]:80/ bob:pw@host:1/ //c/", nullptr},
+        {"a/ -O x +*.gif", nullptr},
+        {"a/\nmailto:x", "mailto:x"},
+        {"a/ gopher://b/", "gopher://b/"},
+        {"http:///x", "http:///x"},
+        {"https://", "https://"},
+        {"http://u@/", "http://u@/"},
+        {"host:port/", "host:port/"},
+        {"[::1", "[::1"},
+        {"a/ http:// b/", "http://"},
+    };
+
+    for (const auto &a : addresses) {
+        const QString got = refusedAddress(a.box);
+        expect(a.refused == nullptr ? got.isNull() : got == a.refused, a.box);
+    }
+
     // The split must be the engine's own.
     for (const char *text : {"a b", "  +*.gif\t-*.png\r\n+x\v\f-y ", "", " \n ", "a,b c=d", "\"q r\""}) {
         QStringList engine;

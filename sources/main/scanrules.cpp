@@ -44,6 +44,37 @@ QStringList engineWords(const QString &text)
 }
 
 
+// Can the engine copy @p word? It puts "http://" before an address with no "scheme://".
+static bool copiableAddress(const QString &word)
+{
+    static const QRegularExpression scheme("^([A-Za-z]+)://");
+    static const QRegularExpression hostPort("^(\\[[^\\]]*\\]|[^:\\[\\]]+)(:[0-9]*)?$");
+    const QRegularExpressionMatch m = scheme.match(word);
+    const QString name = m.captured(1).toLower();
+
+    if (m.hasMatch() && name != "http" && name != "https" && name != "ftp" && name != "file") {
+        return false;
+    }
+
+    // The host and port, after any "user:password@". The engine reads "//host" as "http://host".
+    const int from = m.hasMatch() ? m.capturedLength() : word.startsWith("//") ? 2 : 0;
+    const QString authority = word.mid(from).section(QRegularExpression("[/?#]"), 0, 0).section('@', -1);
+    return name == "file" || hostPort.match(authority).hasMatch();
+}
+
+
+QString refusedAddress(const QString &box)
+{
+    for (const QString &word : engineWords(box)) {
+        if (!word.startsWith('+') && !word.startsWith('-') && !copiableAddress(word)) {
+            return word;
+        }
+    }
+
+    return QString();
+}
+
+
 bool rulesHoldPreset(const QString &box, const QString &preset)
 {
     const QStringList rules = engineWords(preset);

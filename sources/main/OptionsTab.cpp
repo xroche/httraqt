@@ -41,6 +41,7 @@
 #include "includes/loginbundle.h"
 #include "includes/projectfiles.h"
 #include "includes/resourcedirs.h"
+#include "includes/scanrules.h"
 #include "includes/droppedurls.h"
 #include "includes/heading.h"
 #include "includes/urllogin.h"
@@ -383,6 +384,19 @@ bool OptionsTab::testIt()
     if (kept.size() != urls.size()) {
         listOfUrls = kept.join("\n") + "\n";
         textEdit->setPlainText(listOfUrls);
+    }
+
+    const QString refused = refusedAddress(listOfUrls);
+
+    if (!refused.isNull()) {
+        // The address is selected, so the user can fix it or delete it.
+        QTextCursor c(textEdit->document());
+        c.setPosition(listOfUrls.indexOf(refused));
+        c.setPosition(c.position() + refused.size(), QTextCursor::KeepAnchor);
+        textEdit->setTextCursor(c);
+        textEdit->setFocus();
+        MessageBox::execWords(this, QStringLiteral(PROGRAM_NAME), translate(_ADDRESS_REFUSED), refused);
+        return false;
     }
 
     for (QStringList::Iterator i = urls.begin(); i != urls.end(); i++) {

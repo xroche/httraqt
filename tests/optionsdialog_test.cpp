@@ -1494,6 +1494,57 @@ static void sizeAndPauseFields(HTTraQt *app)
 }
 
 
+// Does OK, or "Save as default", refuse a number out of its range, name the range and save nothing?
+static void rangeRefused(HTTraQt *app)
+{
+    QStringList boxes;
+    QTimer closer;
+    QObject::connect(&closer, &QTimer::timeout, &closer, [&boxes] {
+        if (QMessageBox *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
+            boxes << box->text();
+            box->button(QMessageBox::Yes)->click();
+        }
+    });
+    closer.start(20);
+    app->initOptions();
+    const QVariant timeout = cOptions::prOptions["TimeOut"];
+    OptionsDialog d(app);
+    d.show();
+    QComboBox *box = d.findChild<QComboBox *>("labelTimeout");
+    const QString range = cTranslator::translate(_NUMBER_RANGE).arg("0", "1200");
+
+    for (const char *typed : {"2000", "-1"}) {
+        box->setEditText(typed); // a profile can hold it, past the validator
+        d.findChild<QPushButton *>("buttonOk")->click();
+        expect(boxes == QStringList{range} && d.isVisible() && (d.focusWidget() == box || d.focusWidget() == box->lineEdit()) && box->isVisible(), QString("OK refuses %1 and names the range").arg(typed), boxes.join(" | "));
+        expect(cOptions::prOptions["TimeOut"] == timeout, QString("OK saves no option for %1").arg(typed), cOptions::prOptions["TimeOut"].toString());
+        boxes.clear();
+    }
+
+    QSettings saved = userSettings();
+    const QStringList keys = saved.allKeys();
+    QMap<QString, QVariant> before;
+
+    for (const QString &k : keys) {
+        before[k] = saved.value(k);
+    }
+
+    d.findChild<QPushButton *>("pushDefault")->click();
+    saved.sync();
+    QMap<QString, QVariant> after;
+
+    for (const QString &k : saved.allKeys()) {
+        after[k] = saved.value(k);
+    }
+
+    expect(boxes == QStringList{range} && after == before, "Save as default refuses it and saves nothing", boxes.join(" | "));
+    boxes.clear();
+    box->setEditText("1200");
+    d.findChild<QPushButton *>("buttonOk")->click();
+    expect(boxes.isEmpty() && !d.isVisible() && cOptions::prOptions["TimeOut"].toInt() == 1200, "OK takes 1200", boxes.join(" | "));
+}
+
+
 // Does "Save as default" change the defaults only, so Cancel still leaves the project as it was?
 static void saveDefaultKeepsProject(HTTraQt *app)
 {
@@ -2801,6 +2852,7 @@ int main(int argc, char *argv[])
     typedLimits(app);
     typedNumbers(app);
     sizeAndPauseFields(app);
+    rangeRefused(app);
     connectionsField(app);
     unparsedNumber(app);
     mimePresets(app);
