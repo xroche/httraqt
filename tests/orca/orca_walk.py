@@ -330,6 +330,18 @@ def start(cmd, log):
     return subprocess.Popen(cmd, stdout=out, stderr=subprocess.STDOUT)
 
 
+def activate():
+    """Activate the visible HTTraQt window and say whether that worked."""
+    cmd = ["xdotool", "search", "--onlyvisible", "--name", "HTTraQt"]
+    try:
+        r = subprocess.run(
+            cmd + ["windowactivate", "--sync"], stderr=subprocess.DEVNULL, timeout=10
+        )
+    except subprocess.TimeoutExpired:
+        return False
+    return r.returncode == 0
+
+
 def wait_for(what, ready, limit):
     end = time.monotonic() + limit
     while time.monotonic() < end:
@@ -375,19 +387,8 @@ def run(args):
             30,
         )
         procs.append(start([args.app], report("httraqt.log")))
-        subprocess.run(
-            [
-                "xdotool",
-                "search",
-                "--sync",
-                "--name",
-                "HTTraQt",
-                "windowactivate",
-                "--sync",
-            ],
-            check=True,
-            timeout=60,
-        )
+        # Activation can fail right after the window maps.
+        wait_for("the HTTraQt window to be active", activate, 60)
         with open(report("speech.txt"), "w") as out:
             walk = Walk(orca, out)
             walk.quick = args.quick
