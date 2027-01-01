@@ -329,6 +329,7 @@ ENABLE_TESTING()
 
 # Test NAME runs COMMAND, or else <EXE>_test (EXE defaults to NAME), which the first test using it builds.
 # APP links the whole app and FORMS adds the uic headers. HOME gives each run of the test its own home, deleted after it.
+# WRAP is a command that runs <EXE>_test.
 FUNCTION(HTTRAQT_ADD_TEST NAME)
     CMAKE_PARSE_ARGUMENTS(ARG "APP;FORMS" "EXE;HOME" "ARGS;COMMAND;LIBS;ENV;PROPERTIES;WRAP" ${ARGN})
     IF(NOT ARG_EXE)
@@ -557,15 +558,15 @@ TARGET_LINK_LIBRARIES(urlbox_plaintext_test Qt6::Test)
 IF(WIN32)
     TARGET_LINK_LIBRARIES(winsock_test ws2_32) # the test checks Winsock is not started before the mirror
 ENDIF()
-# A TSan build runs them through tsan_check.py, which fails a race between two accesses in our code.
+# A TSan build fails these tests on a race with our code on both sides.
 IF(CMAKE_CXX_FLAGS MATCHES "-fsanitize=thread")
     FIND_PACKAGE(Python3 REQUIRED COMPONENTS Interpreter)
     SET(TSAN_WRAP ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/tsan_check.py --)
+    HTTRAQT_ADD_TEST(enginerace APP HOME enginerace WRAP ${TSAN_WRAP} ENV QT_QPA_PLATFORM=offscreen ${TEST_C_LOCALE}
+        PROPERTIES TIMEOUT 300 LABELS tsan)
+    HTTRAQT_ADD_TEST(enginerace_ended EXE enginerace ARGS ended HOME enginerace_ended WRAP ${TSAN_WRAP}
+        ENV QT_QPA_PLATFORM=offscreen ${TEST_C_LOCALE} PROPERTIES TIMEOUT 120 LABELS tsan)
 ENDIF()
-HTTRAQT_ADD_TEST(enginerace APP HOME enginerace WRAP ${TSAN_WRAP} ENV QT_QPA_PLATFORM=offscreen ${TEST_C_LOCALE}
-    PROPERTIES TIMEOUT 300 LABELS tsan)
-HTTRAQT_ADD_TEST(enginerace_ended EXE enginerace ARGS ended HOME enginerace_ended WRAP ${TSAN_WRAP}
-    ENV QT_QPA_PLATFORM=offscreen ${TEST_C_LOCALE} PROPERTIES TIMEOUT 120 LABELS tsan)
 HTTRAQT_ADD_TEST(langfallback_empty EXE langfallback ARGS empty HOME langfallback_empty
     ENV QT_QPA_PLATFORM=offscreen PROPERTIES TIMEOUT 120)
 # Scale 2, so the test sees whether the @2x banner loads.

@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2027 Xavier Roche
 
-// Races between the engine thread and the GUI, for ThreadSanitizer (tsan_check.py). By default a mirror waits for its
-// start hour, then crawls, while the language menu switches the language at every tick. "ended" ends a session
-// from another thread while the progress page refreshes.
+// Under ThreadSanitizer, reaches the countdown and catalog races by default, and the end flag race with "ended".
 
 #include <atomic>
 #include <thread>
@@ -43,7 +41,7 @@ QByteArray serve(const QByteArray &path)
 void setup(Page page)
 {
     if (page == Confirm) {
-        const QTime start = QTime::currentTime().addSecs(3);
+        const QTime start = QTime::currentTime().addSecs(5);
         ConfirmTab *confirm = static_cast<ConfirmTab *>(app->widgets[Confirm]);
         confirm->labelHH->setText(QString::number(start.hour()));
         confirm->labelMM->setText(QString::number(start.minute()));
@@ -80,7 +78,7 @@ void tick(const QString &url, const QString &base)
 
     {
         QMutexLocker lock(&app->engine.mutex);
-        countdownSeen |= app->engine.info.stat_nsocket == -1;
+        countdownSeen |= app->engine.info.stat_nsocket == -1; // -1 while waiting for the start hour
     }
 
     if (app->currentTab == Final) {
@@ -120,8 +118,7 @@ int finish(const QString &base)
     return failed;
 }
 
-// The engine's end hook runs between two refreshes of the progress page. Relaxed atomics order the three steps
-// without a happens-before edge, so TSan sees any unguarded access to the end flag on both sides.
+// Relaxed atomics add no happens-before edge, so TSan still reports an unguarded end flag.
 int endedRace(int argc, char **argv)
 {
     QStandardPaths::setTestModeEnabled(true);
@@ -131,19 +128,20 @@ int endedRace(int argc, char **argv)
     app->engine.newOpt();
     t_hts_callbackarg carg{};
     carg.userdef = &app->engine;
-    std::atomic<int> turn{0};
+    enum Turn { Start, GuiRefreshed, EngineEnded };
+    std::atomic<int> turn{Start};
     std::thread engine([&carg, &turn] {
-        while (turn.load(std::memory_order_relaxed) != 1) {
+        while (turn.load(std::memory_order_relaxed) != GuiRefreshed) {
             std::this_thread::yield();
         }
 
         wrapper_end(&carg, nullptr);
-        turn.store(2, std::memory_order_relaxed);
+        turn.store(EngineEnded, std::memory_order_relaxed);
     });
     progress->update();
-    turn.store(1, std::memory_order_relaxed);
+    turn.store(GuiRefreshed, std::memory_order_relaxed);
 
-    while (turn.load(std::memory_order_relaxed) != 2) {
+    while (turn.load(std::memory_order_relaxed) != EngineEnded) {
         std::this_thread::yield();
     }
 

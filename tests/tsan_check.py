@@ -3,8 +3,8 @@
 
 """Run a test under ThreadSanitizer, and fail on a race between two accesses of ours.
 
-A report with our code on one side only is left alone, because the other side runs in
-uninstrumented Qt, and TSan cannot see what orders the two.
+A race with our code on one side only is ignored. Its other side is in uninstrumented
+Qt, which hides the ordering from TSan.
 """
 
 import os
@@ -15,17 +15,22 @@ import sys
 import tempfile
 
 OURS = re.compile(r"#\d+ .*?[ /](?:sources|tests)/\S+:\d+")
-ACCESS = re.compile(r"^  (?:Previous |Atomic )*(?:[Rr]ead|[Ww]rite) of size", re.M)
+FRAME = re.compile(r"^\s+#\d+ ", re.M)
+ACCESS = re.compile(
+    r"^  (?:[Pp]revious )?(?:[Aa]tomic )?(?:[Rr]ead|[Ww]rite) of size", re.M
+)
 
 
 def racing_reports(text):
-    """Yield each report whose two access stacks both hold a frame of ours."""
+    """Yield each report whose two access stacks are ours, or ours and unrestorable."""
     for report in text.split("WARNING: ThreadSanitizer:")[1:]:
         report = report.split("SUMMARY: ThreadSanitizer")[0]
         starts = [m.start() for m in ACCESS.finditer(report)]
-        stacks = [report[a:].split("\n\n")[0] for a in starts]
+        stacks = [report[a:].split("\n\n")[0] for a in starts][:2]
 
-        if len(stacks) >= 2 and all(OURS.search(s) for s in stacks[:2]):
+        if len(stacks) == 2 and all(
+            OURS.search(s) or not FRAME.search(s) for s in stacks
+        ):
             yield report
 
 
@@ -34,33 +39,29 @@ def main():
     command = sys.argv[start:]
     logs = tempfile.mkdtemp(prefix="tsan-check-")
     env = dict(os.environ)
-    env["TSAN_OPTIONS"] = (
-        env.get("TSAN_OPTIONS", "") + f" log_path={logs}/tsan"
-    ).strip()
-    # httraqt uses no thread pool, whose Qt handover TSan cannot see.
+    # The test's exit status must not depend on whether Qt's own reports came first.
+    options = env.get("TSAN_OPTIONS", "") + f" exitcode=0 log_path={logs}/tsan"
+    env["TSAN_OPTIONS"] = options.strip()
+    # Turn off QtGui's thread pool, because TSan cannot see how it orders accesses.
     env["QT_NO_GUI_THREADPOOL"] = "1"
     status = subprocess.run(command, env=env).returncode
-    seen = 0
-    bad = []
+    total = 0
+    racing = []
 
     for name in sorted(os.listdir(logs)):
         with open(os.path.join(logs, name), errors="replace") as f:
             text = f.read()
 
-        seen += text.count("WARNING: ThreadSanitizer:")
-        bad.extend(racing_reports(text))
+        total += text.count("WARNING: ThreadSanitizer:")
+        racing.extend(racing_reports(text))
 
     shutil.rmtree(logs)
 
-    for report in bad:
+    for report in racing:
         print("WARNING: ThreadSanitizer:" + report)
 
-    print(f"tsan_check: {seen} reports, {len(bad)} with our code on both sides")
-
-    if status != 0:
-        return status
-
-    return 1 if bad else 0
+    print(f"tsan_check: {total} reports, {len(racing)} with our code on both sides")
+    return 1 if racing else status
 
 
 if __name__ == "__main__":
