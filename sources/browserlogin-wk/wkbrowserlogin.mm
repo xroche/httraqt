@@ -1052,10 +1052,10 @@ void showDialog(hts_browser_login_id sid, WKWebView *v, WKFrameInfo *frame, JsKi
                                        : [NSString stringWithFormat:@"%@://%@", o.protocol, o.host];
     }
 
-    [a addButtonWithTitle:buttonText(s, HTS_BL_TEXT_OK, @"OK")];
+    // AppKit gives a translated title neither Return nor Escape.
+    [a addButtonWithTitle:buttonText(s, HTS_BL_TEXT_OK, @"OK")].keyEquivalent = @"\r";
 
     if (kind != JsKind::Alert) {
-        // AppKit binds Escape by itself only to a "Cancel" title.
         [a addButtonWithTitle:buttonText(s, HTS_BL_TEXT_CANCEL, @"Cancel")].keyEquivalent = @"\033";
     }
 
