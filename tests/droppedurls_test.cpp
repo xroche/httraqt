@@ -74,8 +74,8 @@ static bool drop(QObject *target, QMimeData *mime)
     return e.isAccepted();
 }
 
-// Does the drop filter refuse @p mime before it reads a file? Windows would send the NTLM hash to the host.
-static void refused(QMimeData *mime, const QString &what)
+// Fails unless both filters refuse @p mime, because a read sends Windows' NTLM hash.
+static void expectRefused(QMimeData *mime, const QString &what)
 {
     QObject target;
     Widget widget;
@@ -116,7 +116,7 @@ static void networkDrops(const QString &dir)
     const QString back = QString(host).replace('/', '\\');
 
     if (!create(dir + "/live.url", "URL=www.leak.example\r\n")) {
-        return;
+        failures++;
     }
 
     urls << "file://" + host + "/live.url" << "file:////" + host + "/live.url" << "file:///%5C%5C" + back + "%5Clive.url"
@@ -128,7 +128,6 @@ static void networkDrops(const QString &dir)
     for (const QString &s : urls) {
         const QUrl u(s);
 
-        // Qt does not read /\\host, so only the refusal is checked there.
         if (s.contains("%5C") && s.contains("localhost") && !QFileInfo::exists(u.toLocalFile())) {
             std::printf("SKIP: Qt does not read %s, so only its refusal is checked\n", qPrintable(u.toLocalFile()));
         } else if (s.contains("localhost") && !QFileInfo::exists(u.toLocalFile())) {
@@ -138,7 +137,7 @@ static void networkDrops(const QString &dir)
 
         QMimeData m;
         m.setUrls({u});
-        refused(&m, "a shortcut on a share, " + s);
+        expectRefused(&m, "a shortcut on a share, " + s);
     }
 
     for (const char *s : {"\\\\192.0.2.1\\s", "//192.0.2.1/s", "\\?\?\\UNC\\192.0.2.1\\s", "\\/192.0.2.1\\s",
@@ -146,7 +145,7 @@ static void networkDrops(const QString &dir)
                          }) {
         QMimeData m;
         m.setText(s);
-        refused(&m, QString("a share in text, ") + s);
+        expectRefused(&m, QString("a share in text, ") + s);
     }
 }
 
