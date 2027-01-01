@@ -1635,6 +1635,19 @@ bool sheetShown()
     return false;
 }
 
+/// Presses key CHARS (virtual key CODE) on dialog D's sheet, as the keyboard would.
+void pressKey(HtsBlJsDialog *d, NSString *chars, unsigned short code)
+{
+    NSWindow *w = d.alert.window;
+    NSEvent *e = [NSEvent keyEventWithType:NSEventTypeKeyDown location:NSZeroPoint modifierFlags:0 timestamp:0
+                              windowNumber:w.windowNumber context:nil characters:chars charactersIgnoringModifiers:chars
+                                 isARepeat:NO keyCode:code];
+
+    if (![w performKeyEquivalent:e]) {
+        [w sendEvent:e];
+    }
+}
+
 /// Each dialog is a sheet on the login window, and the page gets the answer clicked.
 void testJsDialogs()
 {
@@ -1674,12 +1687,9 @@ void testJsDialogs()
     expect(d != nil && [d.alert.informativeText isEqualToString:@"http://wk.test"], "the dialog names the page's site");
     expect(d != nil && d.alert.buttons.count == 2 && [d.alert.buttons[1].keyEquivalent isEqualToString:@"\033"],
            "confirm() has a second button that Escape presses");
-    NSString *seen = d.alert.buttons.count == 2 ? [NSString stringWithFormat:@"%@ %@ %@", d.alert.buttons[0].title,
-                     d.alert.buttons[1].title, [d.alert.buttons[0].keyEquivalent isEqualToString:@"\r"] ? @"Return" : @"-"]
-                     : @"";
-    expect([seen isEqualToString:@"Oui Non Return"],
-           ("the buttons take the host's OK and Cancel texts, and Return presses OK, got " + std::string(seen.UTF8String)).c_str());
-    [d.alert.buttons[0] performClick:nil];
+    expect(d != nil && d.alert.buttons.count == 2 && [d.alert.buttons[0].title isEqualToString:@"Oui"]
+           && [d.alert.buttons[1].title isEqualToString:@"Non"], "the buttons take the host's OK and Cancel texts");
+    pressKey(d, @"\r", 36); // Return, so the page must get true
     d = waitDialog(sid);
     expect(d != nil && d.input != nil && [d.input.stringValue isEqualToString:@"x"], "prompt() shows its default text");
     expect(d != nil && d.alert.window.initialFirstResponder == d.input, "the prompt's field gets the focus");
@@ -1689,7 +1699,7 @@ void testJsDialogs()
     [d.alert.buttons[1] performClick:nil];
     d = waitDialog(sid);
     expect(d != nil && [d.alert.messageText isEqualToString:@"c2"], "the second confirm() shows");
-    [d.alert.buttons[1] performClick:nil];
+    pressKey(d, @"\033", 53); // Escape, so the page must get false
     d = waitDialog(sid);
     expect(d != nil && d.alert.buttons.count == 1, "alert() has one button");
     [d.alert.buttons[0] performClick:nil];
