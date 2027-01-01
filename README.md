@@ -31,6 +31,26 @@ To build a Debian package, use the `debian/` folder. [PACKAGING.md](PACKAGING.md
 
 HTTraQt uses the help pages and the language catalogs that httrack installs. On Debian and Ubuntu, the help pages are in the `httrack-doc` package and the catalogs are in `webhttrack-common`. The next httrack package moves the catalogs to `httrack-lang`. The build finds them through `libhttrack.pc`. To use other folders, pass `-DHTTRAQT_HTMLDIR=<dir>` or `-DHTTRAQT_LANGDIR=<dir>` to CMake. Without the help pages, Help opens the pages on www.httrack.com. Without the catalogs, HTTraQt is in English only.
 
+## Accessibility
+
+HTTraQt works from the keyboard alone:
+
+- Tab and Shift+Tab move through each page and dialog.
+- Menus, buttons, check boxes and labelled fields have Alt letters, in every language.
+- F6 and Shift+F6 move between the project tree and the wizard page.
+- F1 opens the help page for the current step or dialog.
+
+Screen readers read a name for every control, except a few gaps that the CI check lists. HTTraQt built with Qt 6.8 or later also has screen readers announce a pause, an error or the end of a mirror. HTTraQt uses the system's theme and font size.
+
+CI checks these points on each change:
+
+- Tab reaches every control, and every control has a name.
+- Every button, check box and labelled field has its own Alt letter.
+- Text and focus rings have enough contrast in light and dark themes, and no control is squeezed below 24 pixels.
+- The Orca screen reader walks the wizard on Linux.
+
+Nobody has tried NVDA, Narrator or VoiceOver yet. [ACCESSIBILITY.md](ACCESSIBILITY.md) gives the rules that every change follows. Please report accessibility problems as issues.
+
 ## Reporting bugs
 
 Open an issue in this repository. A bug in the crawl itself, rather than in the GUI, belongs to [HTTrack](https://github.com/xroche/httrack/issues).
