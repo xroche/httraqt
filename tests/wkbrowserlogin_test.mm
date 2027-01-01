@@ -90,6 +90,7 @@ struct Run {
     std::string finalUrl;
     bool wantPages = false; // a test sets it before openRun, so on_page fills pages
     std::vector<std::string> pages;
+    std::vector<const char *> texts; // a test sets it before openRun, indexed by HTS_BL_TEXT_*
 };
 
 const hts_browser_login_api *api()
@@ -142,6 +143,8 @@ int32_t openRun(Run *r, int32_t mode, const char *profile, void *parent = nullpt
     q.on_info = onInfo;
     q.on_finished = onEnded;
     q.on_page = r->wantPages ? onPage : nullptr;
+    q.texts = r->texts.empty() ? nullptr : r->texts.data();
+    q.text_count = r->texts.size();
     int32_t res = HTS_BL_RESULT_NONE;
     r->sid = api()->open(&q, &res);
 
@@ -1632,6 +1635,19 @@ bool sheetShown()
     return false;
 }
 
+/// Presses key CHARS (virtual key CODE) on dialog D's sheet, as the keyboard would.
+void pressKey(HtsBlJsDialog *d, NSString *chars, unsigned short code)
+{
+    NSWindow *w = d.alert.window;
+    NSEvent *e = [NSEvent keyEventWithType:NSEventTypeKeyDown location:NSZeroPoint modifierFlags:0 timestamp:0
+                              windowNumber:w.windowNumber context:nil characters:chars charactersIgnoringModifiers:chars
+                                 isARepeat:NO keyCode:code];
+
+    if (![w performKeyEquivalent:e]) {
+        [w sendEvent:e];
+    }
+}
+
 /// Each dialog is a sheet on the login window, and the page gets the answer clicked.
 void testJsDialogs()
 {
@@ -1641,6 +1657,9 @@ void testJsDialogs()
            "AppKit's Common table has the OK and Cancel titles");
     Run run;
     Run *r = &run;
+    r->texts.assign(HTS_BL_TEXT_CANCEL + 1, nullptr);
+    r->texts[HTS_BL_TEXT_OK] = "Oui";
+    r->texts[HTS_BL_TEXT_CANCEL] = "Non";
     expect(openRun(r, HTS_BL_PROFILE_MEMORY, "wkjsdialogs") == HTS_BL_RESULT_OK, "open() for the dialog check");
     const hts_browser_login_id sid = r->sid;
     Session *s = findSession(sid);
@@ -1668,7 +1687,9 @@ void testJsDialogs()
     expect(d != nil && [d.alert.informativeText isEqualToString:@"http://wk.test"], "the dialog names the page's site");
     expect(d != nil && d.alert.buttons.count == 2 && [d.alert.buttons[1].keyEquivalent isEqualToString:@"\033"],
            "confirm() has a second button that Escape presses");
-    [d.alert.buttons[0] performClick:nil];
+    expect(d != nil && d.alert.buttons.count == 2 && [d.alert.buttons[0].title isEqualToString:@"Oui"]
+           && [d.alert.buttons[1].title isEqualToString:@"Non"], "the buttons take the host's OK and Cancel texts");
+    pressKey(d, @"\r", 36); // Return, so the page must get true
     d = waitDialog(sid);
     expect(d != nil && d.input != nil && [d.input.stringValue isEqualToString:@"x"], "prompt() shows its default text");
     expect(d != nil && d.alert.window.initialFirstResponder == d.input, "the prompt's field gets the focus");
@@ -1678,7 +1699,7 @@ void testJsDialogs()
     [d.alert.buttons[1] performClick:nil];
     d = waitDialog(sid);
     expect(d != nil && [d.alert.messageText isEqualToString:@"c2"], "the second confirm() shows");
-    [d.alert.buttons[1] performClick:nil];
+    pressKey(d, @"\033", 53); // Escape, so the page must get false
     d = waitDialog(sid);
     expect(d != nil && d.alert.buttons.count == 1, "alert() has one button");
     [d.alert.buttons[0] performClick:nil];
@@ -1848,6 +1869,13 @@ void testJsDialogEnds(DialogIn where, DialogEnd how)
 
     HtsBlJsDialog *d = waitDialog(sid);
     expect(d != nil, "control: the page's dialog shows");
+    const bool chooser = where == DialogIn::Chooser || where == DialogIn::PopupChooser;
+    NSBundle *appKit = [NSBundle bundleForClass:[NSAlert class]];
+    expect(chooser
+           || (d.alert.buttons.count == 2
+               && [d.alert.buttons[0].title isEqualToString:[appKit localizedStringForKey:@"OK" value:@"" table:@"Common"]]
+               && [d.alert.buttons[1].title isEqualToString:[appKit localizedStringForKey:@"Cancel" value:@"" table:@"Common"]]),
+           "with no host text, the buttons take AppKit's OK and Cancel");
 
     if (where == DialogIn::Queued && d != nil) {
         // The second dialog waits for the first sheet to leave, and the login ends meanwhile.

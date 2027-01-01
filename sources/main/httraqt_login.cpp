@@ -181,7 +181,8 @@ hts_browser_login_id HTTraQt::openLoginWindow(const QUrl &start,
     r.url = start;
     r.project = currentProjectDir();
     r.texts = QStringList({translate(_LOGIN_BROWSER), translate(_LOGIN_GO), translate(_LOGIN_DONE), translate(_LOGIN_CLEAR),
-                           translate(_HELP), translate(_LOGIN_TLS_ERROR), translate(_LOGIN_BROWSER_DIED)
+                           translate(_HELP), translate(_LOGIN_TLS_ERROR), translate(_LOGIN_BROWSER_DIED), QString(),
+                           translate(_OK), translate(_CANCEL)
                           });
     const QUrl help = helpUrl(helpDirs, helpLoginPage);
     r.onHelp = [this, help]() {

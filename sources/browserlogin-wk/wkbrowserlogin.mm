@@ -999,10 +999,11 @@ void endDialogs(Session *s, WKWebView *v)
 
 enum class JsKind { Alert, Confirm, Prompt };
 
-/// AppKit's own translation of the standard button title KEY.
-NSString *appKitText(NSString *key)
+/// Returns S's text INDEX, or else AppKit's own translation of the standard button title KEY.
+NSString *buttonText(Session *s, size_t index, NSString *key)
 {
-    return [[NSBundle bundleForClass:[NSAlert class]] localizedStringForKey:key value:key table:@"Common"];
+    return s->texts[index].length > 0 ? s->texts[index]
+           : [[NSBundle bundleForClass:[NSAlert class]] localizedStringForKey:key value:key table:@"Common"];
 }
 
 /// Returns V's window, or nil if it is hidden or S is not open or nullptr.
@@ -1051,11 +1052,11 @@ void showDialog(hts_browser_login_id sid, WKWebView *v, WKFrameInfo *frame, JsKi
                                        : [NSString stringWithFormat:@"%@://%@", o.protocol, o.host];
     }
 
-    [a addButtonWithTitle:appKitText(@"OK")];
+    [a addButtonWithTitle:buttonText(s, HTS_BL_TEXT_OK, @"OK")];
 
     if (kind != JsKind::Alert) {
         // AppKit binds Escape by itself only to a "Cancel" title.
-        [a addButtonWithTitle:appKitText(@"Cancel")].keyEquivalent = @"\033";
+        [a addButtonWithTitle:buttonText(s, HTS_BL_TEXT_CANCEL, @"Cancel")].keyEquivalent = @"\033";
     }
 
     HtsBlJsDialog *d = [HtsBlJsDialog new];
@@ -1076,6 +1077,8 @@ void showDialog(hts_browser_login_id sid, WKWebView *v, WKFrameInfo *frame, JsKi
     d.alert = a;
     d.handler = answer;
     [a beginSheetModalForWindow:win completionHandler:trackDialog(sid, s, d, NSAlertFirstButtonReturn)];
+    // AppKit clears a Return set before the sheet shows, and binds it to no translated title.
+    a.buttons.firstObject.keyEquivalent = @"\r";
 }
 
 /// Shows the file chooser of V as a sheet on its window. ANSWER gets nil at once if dialogWindow() is nil.
@@ -2256,7 +2259,7 @@ bool swapStore(Profile *p, hts_browser_login_id sid)
 
 const char *const englishTexts[] = {
     "Log in", "Go", "Done", "Clear login", "Help", "Certificate error:", "The page crashed. Done still keeps the login.",
-    ""
+    "", "", "" // OK and Cancel fall back to AppKit's titles
 };
 
 /// Is no profile saved below FOLDER in use? Adds their stores to STORES and keys to KEYS, and drops their idle cached
