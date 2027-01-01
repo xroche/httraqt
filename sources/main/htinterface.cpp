@@ -88,7 +88,7 @@ const char* wrapper_query3(t_hts_callbackarg *, httrackp *, const char* question
     ans = "";
 
     QMetaObject::invokeMethod(mainWidget, [&q, &scopes]() {
-        if (mainWidget->soft_term_requested) {
+        if (mainWidget->engine.stopRequested) {
             return; // a stopped mirror asks nobody, and ignores the link
         }
 
@@ -108,20 +108,20 @@ void wrapper_pause(t_hts_callbackarg *, httrackp *, const char* lockfile)
     const QString lock = QString::fromUtf8(lockfile);
 
     QMetaObject::invokeMethod(mainWidget, []() {
-        if (!mainWidget->soft_term_requested && !mainWidget->pauseOptAct->isChecked()) {
+        if (!mainWidget->engine.stopRequested && !mainWidget->pauseOptAct->isChecked()) {
             mainWidget->pauseOptAct->trigger();
         }
     }, Qt::BlockingQueuedConnection);
 
     bool held = true;
     waitEnginePause(lock, [&held]() {
-        return held = mainWidget->pauseHeld.load();
+        return held = mainWidget->engine.pauseHeld.load();
     });
 
     // Only a hand-deleted lock unticks Pause, because an untick or Add URL clears held.
     if (held) {
         QMetaObject::invokeMethod(mainWidget, []() {
-            if (!mainWidget->soft_term_requested && mainWidget->pauseOptAct->isChecked()) {
+            if (!mainWidget->engine.stopRequested && mainWidget->pauseOptAct->isChecked()) {
                 mainWidget->pauseOptAct->trigger();
             }
         });
@@ -131,7 +131,7 @@ void wrapper_pause(t_hts_callbackarg *, httrackp *, const char* lockfile)
 
 int  wrapper_end(t_hts_callbackarg *, httrackp *)
 {
-    mainWidget->termine = true;
+    mainWidget->engine.ended = true;
 
     return 1;
 }
@@ -142,24 +142,24 @@ int wrapper_loop(t_hts_callbackarg *, httrackp *, lien_back *, int back_max, int
 {
     // The wait for a scheduled start passes no statistics, and the seconds left in stat_time.
     if (stats == nullptr && back_max > 0) {
-        QMutexLocker lock(&mainWidget->mutex);
-        mainWidget->SInfo.stat_nsocket = -1;
-        mainWidget->SInfo.stat_time = qMax(stat_time, 0); // the last call, when the wait ends, passes -1
+        QMutexLocker lock(&mainWidget->engine.mutex);
+        mainWidget->engine.info.stat_nsocket = -1;
+        mainWidget->engine.info.stat_time = qMax(stat_time, 0); // the last call, when the wait ends, passes -1
 
-        if (mainWidget->SInfo.ft <= 0) {
-            mainWidget->SInfo.ft = stat_time; // the whole wait, which the countdown bar spans
+        if (mainWidget->engine.info.ft <= 0) {
+            mainWidget->engine.info.ft = stat_time; // the whole wait, which the countdown bar spans
         }
 
-        mainWidget->SInfo.refresh = 1;
+        mainWidget->engine.info.refresh = 1;
     }
 
-    return mainWidget->termine_requested ? 0 : 1;
+    return mainWidget->engine.abortRequested ? 0 : 1;
 }
 
 
 void pollEngine()
 {
-    httrackp *opt = mainWidget->global_opt;
+    httrackp *opt = mainWidget->engine.opt();
     hts_mirror_stats ms;
 
     if (opt == nullptr || HTS_GET_STATS_COPY(opt, &ms) != 1) {
@@ -167,7 +167,7 @@ void pollEngine()
     }
 
     const hts_stat_struct &st = ms.stat;
-    t_InpInfo &info = mainWidget->SInfo;
+    t_InpInfo &info = mainWidget->engine.info;
     int stat_time = st.stat_timestart > 0 ? static_cast<int>(time(nullptr) - st.stat_timestart) : 0;
 
     info.stat_written = st.stat_files;
@@ -194,7 +194,7 @@ void pollEngine()
         n = qMin(HTS_GET_TRANSFERS(opt, rows.data(), rows.size()), static_cast<int>(rows.size()));
     }
 
-    mainWidget->clearStatsBuffer();
+    mainWidget->engine.clearRows();
     int index = 0;
 
     for (const hts_transfer *t : transferDisplayOrder(rows.data(), n)) {
@@ -208,7 +208,7 @@ void pollEngine()
             break;
         }
 
-        t_StatsBuffer &row = mainWidget->StatsBuffer[index++];
+        t_StatsBuffer &row = mainWidget->engine.rows[index++];
         row.strStatus = status;
         row.slot = t->slot;
         row.id = t->id;
@@ -247,18 +247,18 @@ hts_challenge_action wrapper_challenge(t_hts_callbackarg *carg, httrackp *opt,
 void httraq_main()
 {
     {
-        CHAIN_FUNCTION(mainWidget->global_opt, init, wrapper_init, nullptr);
-        CHAIN_FUNCTION(mainWidget->global_opt, end,  wrapper_end, nullptr);
-        CHAIN_FUNCTION(mainWidget->global_opt, query2, wrapper_query2, nullptr);
-        CHAIN_FUNCTION(mainWidget->global_opt, query3, wrapper_query3, nullptr);
-        CHAIN_FUNCTION(mainWidget->global_opt, pause, wrapper_pause, nullptr);
-        CHAIN_FUNCTION(mainWidget->global_opt, loop,  wrapper_loop, nullptr);
+        CHAIN_FUNCTION(mainWidget->engine.opt(), init, wrapper_init, nullptr);
+        CHAIN_FUNCTION(mainWidget->engine.opt(), end,  wrapper_end, nullptr);
+        CHAIN_FUNCTION(mainWidget->engine.opt(), query2, wrapper_query2, nullptr);
+        CHAIN_FUNCTION(mainWidget->engine.opt(), query3, wrapper_query3, nullptr);
+        CHAIN_FUNCTION(mainWidget->engine.opt(), pause, wrapper_pause, nullptr);
+        CHAIN_FUNCTION(mainWidget->engine.opt(), loop,  wrapper_loop, nullptr);
 
         if (mainWidget->reloginOn) {
-            CHAIN_FUNCTION(mainWidget->global_opt, challenge, wrapper_challenge, nullptr);
+            CHAIN_FUNCTION(mainWidget->engine.opt(), challenge, wrapper_challenge, nullptr);
         }
 
-        QByteArrayList words = commandArgv("httraqt", mainWidget->engineArgs);
+        QByteArrayList words = commandArgv("httraqt", mainWidget->engine.args);
         std::vector<char *> argv;
 
         for (QByteArray &w : words) {
@@ -266,12 +266,12 @@ void httraq_main()
         }
 
         argv.push_back(nullptr);
-        hts_main2(int(words.size()), argv.data(), mainWidget->global_opt);
+        hts_main2(int(words.size()), argv.data(), mainWidget->engine.opt());
 
         // threadFinished() frees the opt, so the engine's FTP workers must be gone first.
-        while (!hts_wait_stopped(mainWidget->global_opt, 1000)) {
+        while (!hts_wait_stopped(mainWidget->engine.opt(), 1000)) {
         }
     }
-    mainWidget->termine = true;
+    mainWidget->engine.ended = true;
 }
 

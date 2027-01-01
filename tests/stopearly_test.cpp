@@ -43,7 +43,7 @@ void setup(Page page)
     *once = QObject::connect(app->buttonsWidget->nextButton, &QAbstractButton::clicked, app->buttonsWidget->nextButton, [once] {
         QObject::disconnect(*once);
         delete once;
-        stopped = app->mth != nullptr;
+        stopped = app->engine.running();
         staleStatus = !app->progressTab()->inforun->text().isEmpty();
         app->onStopAll();
     });

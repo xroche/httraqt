@@ -51,7 +51,7 @@ hts_challenge_action wrapper_challenge(t_hts_callbackarg *carg, httrackp *opt, c
 #endif
 
 /// Copies the running mirror's statistics and transfers into the progress page.
-/// Call it on the GUI thread with mainWidget->mutex held.
+/// Call it on the GUI thread with mainWidget->engine.mutex held.
 void pollEngine();
 
 typedef struct {

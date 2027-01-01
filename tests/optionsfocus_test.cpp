@@ -306,7 +306,7 @@ static void enterOnButton(HTTraQt *app)
 // During a mirror, does a page with no live field focus the page list, and do clicks and page keys still reach later fields?
 static void mirrorFocus(HTTraQt *app)
 {
-    app->global_opt = hts_create_opt(); // as during a mirror
+    app->engine.setOpt(hts_create_opt()); // as during a mirror
     {
         app->initOptions();
         OptionsDialog d(app);
@@ -321,8 +321,7 @@ static void mirrorFocus(HTTraQt *app)
         clickPage(d, 7);
         expect(focusName() == "pageList", "a greyed MIME page leaves the focus on the page list", focusName());
     }
-    hts_free_opt(app->global_opt);
-    app->global_opt = NULL;
+    app->engine.freeOpt();
 }
 
 // Does the help line show the focused control's tooltip?

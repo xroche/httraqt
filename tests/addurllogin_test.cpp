@@ -628,7 +628,7 @@ int main(int argc, char **argv)
            "a bundle, a cookies.txt and a list file are made for a mirror");
     const QByteArray mirrorBundle = fileText(bundle.fileName());
     const QByteArray mirrorJar = jarText();
-    app->global_opt = hts_create_opt();
+    app->engine.setOpt(hts_create_opt());
     LoginProbe::openQueue(app);
     yeses = 0;
     questions.clear();
@@ -668,7 +668,7 @@ int main(int argc, char **argv)
            && savedUrl() == openSuffixed && questions.isEmpty(), "the end of the mirror changes nothing after Clear login");
 
     // Done after Clear login rewrites the bundle, as any login does.
-    app->global_opt = hts_create_opt();
+    app->engine.setOpt(hts_create_opt());
     app->bundleDir = project;
     expect(clickButton(app, openLogin(app, QUrl("about:blank")), _LOGIN_CLEAR), "Clear login before a new login");
     LoginBundle relogin;

@@ -88,7 +88,7 @@ void setup(Page page)
         app->SetProfile("MaxWait", 1000); // -G1000
         app->SetProfile("Sockets", 1); // one page per pause
         app->pauseOptAct->setChecked(true); // left from a previous mirror
-        app->pauseHeld = true;
+        app->engine.pauseHeld = true;
     }
 }
 
@@ -256,7 +256,7 @@ void tick(const QString &url, const QString &base)
 
     case HoldParse:
         if (paused) {
-            CHAIN_FUNCTION(app->global_opt, linkdetected, holdParse, NULL); // safe while the engine waits in its pause
+            CHAIN_FUNCTION(app->engine.opt(), linkdetected, holdParse, NULL); // safe while the engine waits in its pause
             bigNext = true;
             app->pauseOptAct->trigger();
             next();
@@ -274,20 +274,20 @@ void tick(const QString &url, const QString &base)
             cancel();
             app->pauseOptAct->trigger(); // held again, so the second Stop must release it
 
-            if (app->global_opt == NULL || app->termine) {
+            if (app->engine.opt() == NULL || app->engine.ended) {
                 fail("the mirror ended before the second Stop");
             }
 
             cancel();
             cancelling = false;
-            httrackp *opt = app->global_opt;
+            httrackp *opt = app->engine.opt();
 
-            if (app->pauseHeld || hts_setpause(opt, -1) != 0) {
+            if (app->engine.pauseHeld || hts_setpause(opt, -1) != 0) {
                 fail("the second Stop left the engine paused");
             }
 
             // hts_is_exiting() is 1 only while the resume data is kept.
-            if (!app->termine_requested || opt->state.stop != cutStop || hts_is_exiting(opt) != 1) {
+            if (!app->engine.abortRequested || opt->state.stop != cutStop || hts_is_exiting(opt) != 1) {
                 fail("the second Stop did not abort the mirror");
             }
 
@@ -320,7 +320,7 @@ void tick(const QString &url, const QString &base)
             requestsAtPause = requests.size();
             app->activatePage(4); // starts the mirror again, as the Progress page does
 
-            if (app->termine_requested) {
+            if (app->engine.abortRequested) {
                 fail("a new mirror kept the abort of the last one");
             }
 

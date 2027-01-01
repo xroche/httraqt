@@ -156,7 +156,7 @@ void FinalTab::updateLogButton()
 
 bool FinalTab::hadErrors() const
 {
-    return endState && mainWindow->SInfo.stat_errors > 0;
+    return endState && mainWindow->engine.info.stat_errors > 0;
 }
 
 

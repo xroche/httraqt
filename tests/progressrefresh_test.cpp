@@ -17,7 +17,7 @@
 #include "progresstext.h"
 
 // The engine thread sets it while the GUI thread reads it.
-static_assert(std::is_same_v<decltype(HTTraQt::termine), std::atomic<bool>>, "termine must be atomic");
+static_assert(std::is_same_v<decltype(HTTraQt::engine.ended), std::atomic<bool>>, "engine.ended must be atomic");
 
 namespace
 {
@@ -39,23 +39,23 @@ int main(int argc, char **argv)
     HTTraQt app(0, Qt::Window);
     ProgressTab *progress = static_cast<ProgressTab *>(app.widgets[4]);
 
-    app.global_opt = hts_create_opt();
-    app.termine = false;
-    app.initSInfo();
-    app.SInfo.refresh = 1;
-    app.SInfo.stat_time = 3723;
-    app.SInfo.stat_bytes = 512 * 1024;
-    app.SInfo.irate = 3 * 1024 * 1024;
-    app.SInfo.rate = 2 * 1024 * 1024;
+    app.engine.setOpt(hts_create_opt());
+    app.engine.ended = false;
+    app.engine.resetInfo();
+    app.engine.info.refresh = 1;
+    app.engine.info.stat_time = 3723;
+    app.engine.info.stat_bytes = 512 * 1024;
+    app.engine.info.irate = 3 * 1024 * 1024;
+    app.engine.info.rate = 2 * 1024 * 1024;
     progress->inProcessRefresh();
 
     expect(progress->i1->text(), "1h,02min03s", "elapsed time");
     expect(progress->i4->text(), "3,00MiB/s (2,00MiB/s)", "current rate, then average");
     expect(progress->i0->text(), "512,00KiB", "bytes saved under 1 MiB");
 
-    app.SInfo.stat_time = 59;
-    app.SInfo.irate = 1023;
-    app.SInfo.rate = 12583;
+    app.engine.info.stat_time = 59;
+    app.engine.info.irate = 1023;
+    app.engine.info.rate = 12583;
     progress->inProcessRefresh();
 
     expect(progress->i1->text(), "59s", "elapsed time under a minute");
@@ -73,12 +73,12 @@ int main(int argc, char **argv)
         {1000000, "976,56KiB"},
         {1024 * 1024, "1,00MiB"},
     };
-    app.SInfo.lien_n = 3;
-    app.SInfo.lien_tot = 11;
+    app.engine.info.lien_n = 3;
+    app.engine.info.lien_tot = 11;
 
     for (const auto &size : sizes) {
-        app.StatsBuffer[0].sizeTotal = size.bytes;
-        app.SInfo.stat_bytes = size.bytes;
+        app.engine.rows[0].sizeTotal = size.bytes;
+        app.engine.info.stat_bytes = size.bytes;
         progress->inProcessRefresh();
 
         expect(progress->progressSheet->item(0, SIZE_COLUMN)->text(), size.text, "row size");
@@ -90,13 +90,13 @@ int main(int argc, char **argv)
     }
 
     // Row 0's bar shows the engine's parse percent, as WinHTTrack does.
-    app.global_opt->state._hts_in_html_parsing = 1;
-    app.global_opt->state._hts_in_html_done = 42;
+    app.engine.opt()->state._hts_in_html_parsing = 1;
+    app.engine.opt()->state._hts_in_html_done = 42;
     progress->inProcessRefresh();
     const QTableWidgetItem *bar = progress->progressSheet->item(0, PROGRESS_COLUMN);
     expect(bar->data(BarValueRole).toString() + "/" + bar->data(BarMaximumRole).toString(), "42/100", "parse bar");
     expect(progress->progressSheet->item(0, DESCR_COLUMN)->text(), "scanning", "parse row text");
-    app.global_opt->state._hts_in_html_parsing = 0;
+    app.engine.opt()->state._hts_in_html_parsing = 0;
 
     const auto cell = [progress](int row, int column) {
         return progress->progressSheet->item(row, column);
@@ -115,11 +115,11 @@ int main(int argc, char **argv)
     };
 
     // The name has its own column, so it shows on every style, and a %, & or tag in it stays literal.
-    app.StatsBuffer[1].strStatus = "a&b";
-    app.StatsBuffer[1].name = "example.com/a&b%p<b>x</b>.html";
-    app.StatsBuffer[1].file = "example.com/dir/a&b%p.html";
-    app.StatsBuffer[1].size = 512;
-    app.StatsBuffer[1].sizeTotal = 2048;
+    app.engine.rows[1].strStatus = "a&b";
+    app.engine.rows[1].name = "example.com/a&b%p<b>x</b>.html";
+    app.engine.rows[1].file = "example.com/dir/a&b%p.html";
+    app.engine.rows[1].size = 512;
+    app.engine.rows[1].sizeTotal = 2048;
     progress->inProcessRefresh();
     expect(text(1, DESCR_COLUMN), "a&b", "row operation");
     expect(text(1, FILENAME_COLUMN), "example.com/a&b%p<b>x</b>.html", "row name");
@@ -131,16 +131,16 @@ int main(int argc, char **argv)
     expect(text(1, SIZE_COLUMN), "2,00KiB", "size of a known length");
 
     // An unknown length is a busy bar with no size, until the row is reused.
-    app.StatsBuffer[1].sizeTotal = -1;
+    app.engine.rows[1].sizeTotal = -1;
     progress->inProcessRefresh();
     expect(range(1), "0..0", "bar of an unknown length");
     expect(text(1, SIZE_COLUMN), "", "size of an unknown length");
-    app.StatsBuffer[1].sizeTotal = 0;
+    app.engine.rows[1].sizeTotal = 0;
     progress->inProcessRefresh();
     expect(range(1), "0..1000", "bar of a row not yet receiving, after a busy one");
-    app.StatsBuffer[1].sizeTotal = -1;
+    app.engine.rows[1].sizeTotal = -1;
     progress->inProcessRefresh();
-    app.StatsBuffer[1].sizeTotal = 2048;
+    app.engine.rows[1].sizeTotal = 2048;
     progress->inProcessRefresh();
     expect(range(1), "0..1000", "bar of a known length, after a busy one");
 
@@ -155,42 +155,42 @@ int main(int argc, char **argv)
     qDeleteAll(progress->findChildren<QDialog *>());
 
     // A pause greys the bars but not the names, and a Stop during the pause does not.
-    hts_setpause(app.global_opt, 1);
+    hts_setpause(app.engine.opt(), 1);
     progress->inProcessRefresh();
     expect(state(1, PROGRESS_COLUMN), "disabled", "bar while paused");
     expect(state(1, FILENAME_COLUMN), "enabled", "name while paused");
-    app.soft_term_requested = 1;
+    app.engine.stopRequested = 1;
     progress->inProcessRefresh();
     expect(state(1, PROGRESS_COLUMN), "enabled", "bar after Stop during a pause");
-    app.soft_term_requested = 0;
-    hts_setpause(app.global_opt, 0);
+    app.engine.stopRequested = 0;
+    hts_setpause(app.engine.opt(), 0);
     progress->inProcessRefresh();
     expect(state(1, PROGRESS_COLUMN), "enabled", "bar after the pause");
-    app.clearStatsBuffer();
+    app.engine.clearRows();
 
     // No open connection, or a wait for the start hour, counts as 0.
-    app.SInfo.stat_nsocket = 0;
+    app.engine.info.stat_nsocket = 0;
     progress->inProcessRefresh();
     expect(progress->i3->text(), "0", "no connection");
-    app.SInfo.stat_nsocket = -1;
+    app.engine.info.stat_nsocket = -1;
     progress->inProcessRefresh();
     expect(progress->i3->text(), "0", "connections during the start-hour wait");
-    app.SInfo.stat_nsocket = 3;
+    app.engine.info.stat_nsocket = 3;
     progress->inProcessRefresh();
     expect(progress->i3->text(), "3", "open connections");
 
-    app.SInfo.lien_n = 2;
-    app.SInfo.lien_tot = 6;
-    app.SInfo.stat_back = 3;
+    app.engine.info.lien_n = 2;
+    app.engine.info.lien_tot = 6;
+    app.engine.info.stat_back = 3;
     progress->inProcessRefresh();
     expect(progress->i2->text(), "2/5 (+3)", "links scanned, with the files waiting");
     expect(progress->i2->toolTip(), "The number in brackets counts the files already downloaded and waiting to be processed.", "links scanned tooltip");
-    app.SInfo.stat_back = 0;
+    app.engine.info.stat_back = 0;
 
     // A pause shows its text at every refresh, blinks for 5 s, then stays bold.
     const auto weight = [progress] { return QString(progress->inforun->font().bold() ? "bold" : "normal"); };
     const Emphasis *emphasis = static_cast<const Emphasis *>(progress->findChild<QObject *>("pauseEmphasis"));
-    hts_setpause(app.global_opt, 1);
+    hts_setpause(app.engine.opt(), 1);
     app.show();
     progress->show();
     QElapsedTimer paused;
@@ -205,27 +205,26 @@ int main(int argc, char **argv)
 
     expect(QString(emphasis->isBlinking() ? "blinking" : "still"), "still", "paused status line after 6 s of refreshes");
     expect(weight(), "bold", "paused status line after the blink");
-    hts_setpause(app.global_opt, 0);
+    hts_setpause(app.engine.opt(), 0);
     progress->inProcessRefresh();
     expect(weight(), "normal", "status line after the pause");
 
-    hts_setpause(app.global_opt, 1);
+    hts_setpause(app.engine.opt(), 1);
     progress->inProcessRefresh();
     expect(QString(progress->isVisible() ? "shown" : "hidden"), "shown", "progress page before the hide");
     progress->hide(); // a mirror can end paused before the next refresh
     expect(weight(), "normal", "status line once the page is hidden");
-    hts_setpause(app.global_opt, 0);
+    hts_setpause(app.engine.opt(), 0);
 
     // Stop lets the current transfers finish, and the status line says so.
-    app.soft_term_requested = 1;
+    app.engine.stopRequested = 1;
 
     for (int i = 0; i < 20; i++) {
         progress->inProcessRefresh();
         expect(progress->inforun->text(), "Stopping, finishing the current transfers...", "status line after Stop");
     }
 
-    hts_free_opt(app.global_opt);
-    app.global_opt = NULL;
+    app.engine.freeOpt();
 
     if (failures == 0) {
         std::printf("progressrefresh: all checks passed\n");
