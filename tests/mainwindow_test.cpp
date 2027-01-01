@@ -238,6 +238,7 @@ void checkProjectErrors()
     app->dirView->setFocus(Qt::OtherFocusReason);
     page->testIt();
     expectFocus(projectBox("comboProjName"), "a missing name did not focus it");
+    expectBox(app->translate(_TYPENEWPROJ), "a missing name did not say so");
 }
 
 /// Leaving the name box keeps a typed name that differs from a project only by case.
@@ -298,7 +299,7 @@ void checkEmptyName()
 
         if (app->buttonsWidget->nextButton->isEnabled() || info->text() != app->translate(_TYPENEWPROJ)
                 || noAlt(label->text()) != app->translate(_PROJNAME)
-                || projectBox("comboProjName")->accessibleDescription() != app->translate(_TYPENEWPROJ)) {
+                || projectBox("comboProjName")->accessibleDescription() != app->translate(_TYPENEWPROJ).simplified()) {
             fail("Next is not greyed, or the info box and the name field do not ask for a name");
         }
     }

@@ -1505,7 +1505,7 @@ static void saveDefaultKeepsProject(HTTraQt *app)
 
         if (QMessageBox *box = qobject_cast<QMessageBox *>(w)) {
             const bool saving = box->text() == cTranslator::translate(_SAVEDEFAULT);
-            asked += saving;
+            asked += saving && box->defaultButton() == box->button(QMessageBox::No);
             box->button(saving ? saveAnswer : QMessageBox::No)->click();
         } else if (w != nullptr && w->objectName() == "BuildStringDialog") {
             w->findChild<QLineEdit *>("lineEdit")->setText("%h/default");
@@ -1518,9 +1518,11 @@ static void saveDefaultKeepsProject(HTTraQt *app)
     OptionsDialog d(app);
     d.findChild<QCheckBox *>("label1022")->setChecked(true);
     d.findChild<QPushButton *>("label1209")->click(); // the build string is saved by the page's own code, not the widget table
-    const QVariant nearBefore = userSettings().value("Near");
+    userSettings().remove("Near");
+    userSettings().remove("BuildString");
     d.findChild<QPushButton *>("pushDefault")->click();
-    expect(asked == 1 && userSettings().value("Near") == nearBefore, "Save as default asks first, and No saves nothing");
+    expect(asked == 1 && !userSettings().contains("Near") && !userSettings().contains("BuildString"),
+           "Save as default asks first with No as default, and No saves nothing");
     saveAnswer = QMessageBox::Yes;
     d.findChild<QPushButton *>("pushDefault")->click();
     const auto projectKept = [] {

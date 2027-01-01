@@ -84,6 +84,7 @@ void NewProjTab::translateTab()
     editBasePath->setToolTip(translate(_BASEPATH_TIP));
     label1228->setToolTip(translate(_SELECT_PATH_TIP));
     label1228->setAccessibleName(translate(_SELECT_PATH_TIP)); // the button only shows "..."
+    updateNext();
 }
 
 
@@ -357,7 +358,7 @@ void NewProjTab::updateNext()
     }
 
     // Next is disabled, so the name field says why.
-    comboProjName->setAccessibleDescription(named ? QString() : translate(_TYPENEWPROJ));
+    comboProjName->setAccessibleDescription(named ? QString() : translate(_TYPENEWPROJ).simplified());
     QPushButton *next = mainWindow->buttonsWidget->nextButton;
 
     // Qt would pass the focus on to Cancel, where the next Enter cancels the wizard.
