@@ -45,8 +45,8 @@ int main(int argc, char **argv)
         return bar->data(BarMaximumRole).toInt();
     };
 
-    httrackp *opt = hts_create_opt();
-    app.engine.setOpt(opt);
+    app.engine.newOpt();
+    httrackp *opt = app.engine.opt();
     app.engine.ended = false;
     app.engine.resetInfo();
 

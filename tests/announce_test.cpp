@@ -74,7 +74,7 @@ int main(int argc, char **argv)
     const QString receiving = app.translate(_RECFILES);
     const QString stopping = app.translate(_STOPPING);
 
-    app.engine.setOpt(hts_create_opt());
+    app.engine.newOpt();
     app.engine.ended = false;
     app.engine.resetInfo();
     app.engine.info.refresh = 1;
@@ -192,7 +192,7 @@ int main(int argc, char **argv)
     QList<MirrorEnd> ends;
 
     for (int run = 0; run < 2; run++) {
-        app.engine.setOpt(hts_create_opt());
+        app.engine.newOpt();
 
         if (run == 1) {
             (void) hts_main2(6, const_cast<char **>(refused), app.engine.opt());

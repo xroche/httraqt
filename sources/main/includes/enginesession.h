@@ -16,7 +16,7 @@
 
 #define NStatsBuffer     14
 
-/// One row of the progress page's transfer table.
+/// Holds one row of the progress page's transfer table.
 struct t_StatsBuffer {
     QString name;
     QString file;
@@ -42,10 +42,11 @@ class EngineSession
             return options.get();
         }
 
-        /// Takes ownership of o and frees the options it held. Call it on the GUI thread only.
-        void setOpt(httrackp *o)
+        /// Replaces the options with fresh ones. Call it on the GUI thread while no mirror runs.
+        void newOpt()
         {
-            options.reset(o);
+            Q_ASSERT(!running());
+            options.reset(hts_create_opt());
         }
 
         /// Frees the options. Call it on the GUI thread, once hts_wait_stopped() has returned.
@@ -74,22 +75,26 @@ class EngineSession
             }
         }
 
-        /// The engine thread, which runs httraq_main().
+        /// Runs httraq_main(). It is null between mirrors.
         std::unique_ptr<QThread> thread;
-        /// The engine's arguments, without argv[0]. launch() sets them before the engine thread starts.
+        /// The engine's arguments, without argv[0]. They are set before the engine thread starts.
         QStringList args;
+
+        // The GUI thread clears these flags before each mirror.
         /// Has the engine ended? The engine thread sets it and the GUI thread reads it.
         std::atomic<bool> ended{false};
-        /// Was Stop pressed? The GUI thread sets it, and launch() clears it before the engine thread starts.
+        /// Was Stop pressed? The GUI thread sets it.
         std::atomic<bool> stopRequested{false};
         /// Was Stop pressed a second time? The engine thread reads it, and then ends the mirror at once.
         std::atomic<bool> abortRequested{false};
-        /// Is File > Pause transfer ticked? The crawl thread reads it while the engine is paused.
+        /// Is File > Pause transfer ticked? The engine thread reads it while the engine is paused.
         std::atomic<bool> pauseHeld{false};
 
-        /// Guards info and rows.
+        /// This mutex guards info and rows.
         QMutex mutex;
+        /// Holds the mirror's statistics.
         t_InpInfo info{};
+        /// Holds the progress page's transfer rows.
         t_StatsBuffer rows[NStatsBuffer];
 
     private:

@@ -652,7 +652,7 @@ int main(int argc, char *argv[])
         showPage(app, 4);
         expect(sheet->columnWidth(SIZE_COLUMN) > smallSize, "progress size column follows the font",
                QString("%1 <= %2").arg(sheet->columnWidth(SIZE_COLUMN)).arg(smallSize));
-        app->engine.setOpt(hts_create_opt());
+        app->engine.newOpt();
         app->engine.ended = false;
         app->engine.resetInfo();
         app->engine.info.refresh = 1;

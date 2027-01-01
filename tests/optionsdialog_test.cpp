@@ -848,8 +848,8 @@ static void mirrorEndsUnderWarning(HTTraQt *app)
     app->initOptions();
     cOptions::prOptions["Sockets"] = 99; // above the cap, so the second box reports it
     cOptions::prOptions["WildCardFilters"] = QString("+*.gif " + QString(32000, 'a')); // unreadable but untouched, so no error
+    app->engine.newOpt();
     app->engine.thread.reset(new QThread); // never started, so the window thinks a mirror runs
-    app->engine.setOpt(hts_create_opt());
     app->engine.opt()->state._hts_in_mirror = 1;
 
     QStringList boxes;
@@ -973,7 +973,7 @@ static void livePages(HTTraQt *app)
                wrong.join(" "));
     }
 
-    app->engine.setOpt(hts_create_opt()); // as during a mirror
+    app->engine.newOpt(); // as during a mirror
     {
         OptionsDialog d(app);
         const QStringList wrong = wrongInputs(d, pages, false, liveNames);
@@ -1870,7 +1870,7 @@ static void lockedLine(HTTraQt *app)
         }
     }
 
-    app->engine.setOpt(hts_create_opt()); // as during a mirror
+    app->engine.newOpt(); // as during a mirror
     {
         OptionsDialog d(app);
         d.show();
@@ -2664,7 +2664,7 @@ int main(int argc, char *argv[])
     }
 
     {
-        app->engine.setOpt(hts_create_opt()); // as during a mirror
+        app->engine.newOpt(); // as during a mirror
         OptionsDialog d(app);
         expect(d.findChild<QLabel *>("labelExt")->text() == cTranslator::translate(_LIVE_RULES), "the rules tip says they apply now");
     }
@@ -2774,7 +2774,7 @@ int main(int argc, char *argv[])
         d.findChild<QTextEdit *>("scanList")->setPlainText("+*.png\n\"+*.jpg\"");
         app->engine.freeOpt(); // the mirror ended
         list->setCurrentRow(2);
-        app->engine.setOpt(hts_create_opt());
+        app->engine.newOpt();
         expect(list->currentRow() == 2, "once the mirror ends, the page can be left", QString::number(list->currentRow()));
     }
     app->engine.freeOpt();

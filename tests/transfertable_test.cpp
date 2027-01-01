@@ -123,7 +123,7 @@ int main(int argc, char **argv)
     progress->show();
     QCoreApplication::processEvents();
 
-    app.engine.setOpt(hts_create_opt());
+    app.engine.newOpt();
     app.engine.ended = false;
     app.engine.resetInfo();
     app.engine.info.refresh = 1;

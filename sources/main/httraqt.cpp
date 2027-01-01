@@ -182,7 +182,7 @@ void HTTraQt::launch()
 
     // Only the GUI thread creates and frees the options, so its timers never see freed ones.
     hts_init();
-    engine.setOpt(hts_create_opt());
+    engine.newOpt();
 
     ProgressTab *progress = progressTab();
     progress->moveLogPages(finalTab()->logTabs, progress->tabWidget);

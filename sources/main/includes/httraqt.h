@@ -136,7 +136,6 @@ class QTextEdit;
 class LogDialog;
 
 
-
 struct ProjectRef;
 
 class MessageBox: public cTranslator
@@ -510,7 +509,6 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         QSystemTrayIcon* trayIcon = nullptr;
         /// Scrolls the wizard page when the screen is too small for it.
         QScrollArea *pagesScroll = nullptr;
-
 
 
         QVector<LangCatalog> catalogs;

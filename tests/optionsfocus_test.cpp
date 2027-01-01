@@ -306,7 +306,7 @@ static void enterOnButton(HTTraQt *app)
 // During a mirror, does a page with no live field focus the page list, and do clicks and page keys still reach later fields?
 static void mirrorFocus(HTTraQt *app)
 {
-    app->engine.setOpt(hts_create_opt()); // as during a mirror
+    app->engine.newOpt(); // as during a mirror
     {
         app->initOptions();
         OptionsDialog d(app);

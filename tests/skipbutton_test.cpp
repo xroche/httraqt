@@ -65,8 +65,8 @@ int main(int argc, char **argv)
            "the skip column fits the translated button");
     switchLanguage(&app, "English");
 
-    httrackp *opt = hts_create_opt();
-    app.engine.setOpt(opt);
+    app.engine.newOpt();
+    httrackp *opt = app.engine.opt();
     app.engine.ended = false;
     app.engine.info.refresh = 1;
 

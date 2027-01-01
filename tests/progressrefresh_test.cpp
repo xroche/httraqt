@@ -39,7 +39,7 @@ int main(int argc, char **argv)
     HTTraQt app(0, Qt::Window);
     ProgressTab *progress = static_cast<ProgressTab *>(app.widgets[4]);
 
-    app.engine.setOpt(hts_create_opt());
+    app.engine.newOpt();
     app.engine.ended = false;
     app.engine.resetInfo();
     app.engine.info.refresh = 1;
