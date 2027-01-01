@@ -2,9 +2,10 @@
 // Copyright (C) 2026 Xavier Roche
 
 // A Stop pressed as the mirror starts stops it before it follows any link.
-// A launch also clears the status line a previous Stop left.
+// A launch also clears the status line a previous Stop left, and other windows see the mirror until it ends.
 
 #include "ProgressTab.h"
+#include "mirrorlock.h"
 #include "wizardtest.h"
 
 using namespace wizard;
@@ -17,6 +18,8 @@ int requests = 0;
 int linksFollowed = 0;
 bool stopped = false;
 bool staleStatus = false;
+bool markedAtStart = false;
+QString projectDir;
 
 // Each page links to the next one, so only a Stop ends the mirror.
 QByteArray serve(const QByteArray &path)
@@ -45,6 +48,8 @@ void setup(Page page)
         delete once;
         stopped = app->mth != nullptr;
         staleStatus = !app->progressTab()->inforun->text().isEmpty();
+        projectDir = app->currentProjectDir();
+        markedAtStart = mirrorRunsIn(projectDir);
         app->onStopAll();
     });
 }
@@ -69,6 +74,11 @@ int finish(const QString &)
 
     if (staleStatus) {
         std::printf("FAIL: the last run's status line survives a launch\n");
+        return 1;
+    }
+
+    if (!markedAtStart || mirrorRunsIn(projectDir)) {
+        std::printf("FAIL: other windows see the mirror: at start %d, after the end %d\n", markedAtStart, mirrorRunsIn(projectDir));
         return 1;
     }
 

@@ -192,7 +192,8 @@ void HTTraQt::deleteProject()
 
 bool HTTraQt::projectInUse(const ProjectRef &project) const
 {
-    return currentTab >= 2 && folderHolds(project.dir(), currentProjectDir());
+    // Another HTTraQt window can mirror it too.
+    return (currentTab >= 2 && folderHolds(project.dir(), currentProjectDir())) || mirrorRunsIn(project.dir());
 }
 
 

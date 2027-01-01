@@ -18,11 +18,13 @@
 #include <QLineEdit>
 #include <QMessageBox>
 #include <QPlainTextEdit>
+#include <QProcess>
 #include <QStandardPaths>
 #include <QTimer>
 #include "buttonPanel.h"
 #include "check.h"
 #include "httraqt.h"
+#include "mirrorlock.h"
 #include "projectfiles.h"
 
 namespace
@@ -102,6 +104,17 @@ bool startsBox(int i, int id)
 
 int main(int argc, char **argv)
 {
+    // The other HTTraQt window of the test: it marks a mirror and waits to be killed.
+    if (argc == 3 && QByteArray(argv[1]) == "--hold") {
+        QCoreApplication core(argc, argv);
+        MirrorLock lock;
+        lock.hold(QString::fromLocal8Bit(argv[2]));
+        std::printf("held\n");
+        std::fflush(stdout);
+        std::getchar();
+        return 0;
+    }
+
     // The test writes projects and a trash, so it runs only in the folder run_home.cmake made.
     const QString testDir = QFileInfo(qEnvironmentVariable("HTTRAQT_TEST_DIR")).canonicalFilePath();
 
@@ -289,6 +302,23 @@ int main(int argc, char **argv)
     app->currentTab = startTab;
     expect(QDir(e.dir() + "/hts-cache").exists() && QDir(outer.dir() + "/hts-cache").exists(), "the running projects stay");
 #endif
+
+    // A mirror in another process is refused until that process ends, even by a crash.
+    const ProjectRef other{base, "other"};
+    expect(makeProject(other), "a project another window mirrors");
+    QProcess holder;
+    holder.start(QCoreApplication::applicationFilePath(), {"--hold", other.dir()});
+    expect(holder.waitForReadyRead(10000) && holder.readAll().startsWith("held"), "the other window marks its mirror");
+    answers = {press(_OK)};
+    seen.clear();
+    app->deleteProjectPath(other.whtt());
+    expect(seen.size() == 1 && startsBox(0, _DELETE_OPEN) && QDir(other.dir()).exists(), "Delete refuses a project another window mirrors");
+    holder.kill();
+    holder.waitForFinished();
+    answers = {press(_TRASH)};
+    seen.clear();
+    app->deleteProjectPath(other.whtt());
+    expect(seen.size() == 1 && !QFileInfo::exists(other.dir()), "Delete takes it once the other window crashed");
 
     // Before page 2 the open project is deleted and closed, so Next on the project page cannot make it again.
     QComboBox *name = app->findChild<QComboBox *>("comboProjName");

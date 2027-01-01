@@ -202,6 +202,7 @@ void HTTraQt::launch()
     connect(mth, &QThread::finished, this, &HTTraQt::threadFinished);
 
     keepAwakeStart();
+    mirrorLock.hold(currentProjectDir());
     mth->start();
     statusBar()->clearMessage(); // the idle text now names the mirror
 }
@@ -467,6 +468,7 @@ void HTTraQt::threadFinished()
     const QString message = readMirrorError(global_opt);
     const QString reason = readMirrorReason(global_opt);
     keepAwakeStop();
+    mirrorLock.release();
     abortRelogin();
 
     // Cancel the options dialog like WinHTTrack does, because its OK can no longer reach the mirror.
