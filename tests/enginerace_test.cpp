@@ -5,7 +5,7 @@
 // start hour, then crawls, while the language menu switches the language at every tick. "ended" ends a session
 // from another thread while the progress page refreshes.
 
-#include <chrono>
+#include <atomic>
 #include <thread>
 #include <QActionGroup>
 #include <QDirIterator>
@@ -120,7 +120,8 @@ int finish(const QString &base)
     return failed;
 }
 
-// The engine's end hook runs while the progress page reads the end flag, with nothing ordering the two.
+// The engine's end hook runs between two refreshes of the progress page. Relaxed atomics order the three steps
+// without a happens-before edge, so TSan sees any unguarded access to the end flag on both sides.
 int endedRace(int argc, char **argv)
 {
     QStandardPaths::setTestModeEnabled(true);
@@ -130,17 +131,23 @@ int endedRace(int argc, char **argv)
     app->engine.newOpt();
     t_hts_callbackarg carg{};
     carg.userdef = &app->engine;
-    std::thread engine([&carg] {
-        std::this_thread::sleep_for(std::chrono::milliseconds(50));
-        wrapper_end(&carg, nullptr);
-    });
-    QElapsedTimer refreshing;
-    refreshing.start();
+    std::atomic<int> turn{0};
+    std::thread engine([&carg, &turn] {
+        while (turn.load(std::memory_order_relaxed) != 1) {
+            std::this_thread::yield();
+        }
 
-    while (refreshing.elapsed() < 200) {
-        progress->update();
+        wrapper_end(&carg, nullptr);
+        turn.store(2, std::memory_order_relaxed);
+    });
+    progress->update();
+    turn.store(1, std::memory_order_relaxed);
+
+    while (turn.load(std::memory_order_relaxed) != 2) {
+        std::this_thread::yield();
     }
 
+    progress->update();
     engine.join();
     const bool ended = app->engine.ended;
     app->engine.freeOpt();
