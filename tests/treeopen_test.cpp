@@ -115,8 +115,11 @@ void run()
     app->urlOpener = fakeOpener;
 #ifdef Q_OS_WIN
     // QFile::link makes a shortcut here, and opening one runs its target.
-    if (open(dir, "target.exe", QMessageBox::No) != "asked kept"
-            || open(dir, "shortcut.lnk", QMessageBox::No, "target.exe") != "asked kept") {
+    if (open(dir, "target.exe", QMessageBox::No) != "asked kept") {
+        fail("a program opens with no question");
+    }
+
+    if (open(dir, "shortcut.lnk", QMessageBox::No, "target.exe") != "asked kept") {
         fail("a shortcut to a program opens with no question");
     }
 #endif
@@ -135,7 +138,7 @@ void run()
         {"tool.ps1", QMessageBox::No, "asked kept"},
         {"site.url", QMessageBox::No, "asked kept"},
 #ifdef Q_OS_WIN
-        {"app.lnk", QMessageBox::Yes, "kept"}, // Windows reads it as a shortcut to nothing, so it is no file
+        {"app.lnk", QMessageBox::Yes, "kept"}, // only checks that an empty shortcut is ignored
 #else
         {"app.lnk", QMessageBox::No, "asked kept"},
 #endif
