@@ -372,7 +372,7 @@ void HTTraQt::translateActions()
     translateActions(checkAct, _CHECK_UPDATES);
     translateActions(stepByStepAct, _STEPBYSTEP);
     translateActions(contentAct, _CONTENTS);
-    translateActions(reportBugAct, _REPORT_BUG); // TODO: a short "Report a bug" key, once httrack's catalog has one
+    translateActions(reportBugAct, _REPORT_BUG); // TODO: the "Report a bug" key, https://github.com/xroche/httrack/pull/3139
     translateActions(aboutAct, _ABOUTPROG);
     translateActions(aboutQtAct, _ABOUTQT);
 

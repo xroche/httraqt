@@ -35,6 +35,7 @@
 
 static int failures = 0;
 static QStringList boxes;
+static QList<QWidget *> boxParents;
 static QList<QUrl> opened;
 static bool browserWorks = true;
 
@@ -126,6 +127,7 @@ int main(int argc, char **argv)
     QObject::connect(&answer, &QTimer::timeout, &answer, [] {
         if (QMessageBox *m = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
             boxes << m->text();
+            boxParents << m->parentWidget();
             m->accept();
         }
     });
@@ -340,6 +342,12 @@ int main(int argc, char **argv)
     emit about->label_3->linkActivated(about->label_3->text());
     expect(opened == QList<QUrl> {bugReportUrl()} && about->label_3->text().contains(">" + cTranslator::translate(_REPORT_BUG) + "</a>"),
            qPrintable("the About bug line opens the prefilled bug form: " + about->label_3->text()));
+    expect(about->label_3->text().contains("href=\"https://github.com/xroche/httraqt/issues/new\""), "the About bug link points to the bug form");
+    browserWorks = false;
+    boxParents.clear();
+    emit about->label_3->linkActivated(about->label_3->text());
+    browserWorks = true;
+    expect(boxParents == QList<QWidget *> {about}, "the no-browser warning opens over About, not behind it");
     delete about;
 
     // WinHTTrack's texts, from catalog keys.

@@ -279,7 +279,7 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         /// Opens a URL in the browser and returns false when none opened. Tests replace it.
         bool (*urlOpener)(const QUrl &url) = QDesktopServices::openUrl;
         /// Opens @p url in the browser, or says that no browser opened.
-        void openInBrowser(const QUrl &url);
+        void openInBrowser(const QUrl &url, QWidget *parent = nullptr);
         /// Opens help page @p url in the browser, or says over @p parent (default: this window) that the help was not found.
         void openHelp(const QUrl &url, QWidget *parent = nullptr);
         /// Makes F1 in @p dialog open help page @p url, as WinHTTrack's dialogs do.

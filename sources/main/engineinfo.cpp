@@ -50,23 +50,24 @@ QUrl bugReportUrl(const QString &crash)
     url += queryItem("os", QSysInfo::prettyProductName() + ", " + QSysInfo::currentCpuArchitecture());
     url += queryItem("qt", QString::fromLatin1(qVersion()));
 
-    QByteArray crashItem = queryItem("crash", QString());
+    const QByteArray crashKey = "&crash=";
+    QByteArray cut;
 
     for (qsizetype i = 0; i < crash.size();) {
         // Never split a surrogate pair.
         const qsizetype n = crash.at(i).isHighSurrogate() && i + 1 < crash.size() ? 2 : 1;
         const QByteArray encoded = QUrl::toPercentEncoding(crash.mid(i, n));
 
-        if (encoded.size() > maxLength - url.size() - crashItem.size()) {
+        if (encoded.size() > maxLength - url.size() - crashKey.size() - cut.size()) {
             break;
         }
 
-        crashItem += encoded;
+        cut += encoded;
         i += n;
     }
 
-    if (!crash.isEmpty() && !crashItem.endsWith('=')) {
-        url += crashItem;
+    if (!cut.isEmpty()) {
+        url += crashKey + cut;
     }
 
     return QUrl::fromEncoded(url, QUrl::StrictMode);

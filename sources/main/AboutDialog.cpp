@@ -47,7 +47,7 @@ AboutDialog::AboutDialog(QWidget *parent, Qt::WindowFlags fl)
     connect(pushButton, &QPushButton::clicked, this, &AboutDialog::reject);
     // The href has no query, so the click builds the prefilled URL.
     connect(label_3, &QLabel::linkActivated, this, [this] {
-        mainWindow->openInBrowser(bugReportUrl());
+        mainWindow->openInBrowser(bugReportUrl(), this);
     });
     this->mainWindow->linkBanner(bannerButton);
 

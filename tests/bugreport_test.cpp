@@ -28,7 +28,7 @@ static QSet<QString> formIds(const QString &path)
     return ids;
 }
 
-// Returns the query keys of @p url, with the template.
+// Returns the query keys of @p url, including "template".
 static QSet<QString> keys(const QUrl &url)
 {
     QSet<QString> k;
@@ -86,7 +86,8 @@ int main(int argc, char **argv)
         const QString crash = cutQuery.queryItemValue("crash", QUrl::FullyDecoded);
         const qsizetype length = cut.toString(QUrl::FullyEncoded).size();
         expect(length < 2000, qPrintable(QString("a huge crash keeps the URL under 2000: %1").arg(length)));
-        expect(length > 1985, "the cut keeps as much crash text as fits");
+        const qsizetype step = QUrl::toPercentEncoding(huge.left(huge.at(0).isHighSurrogate() ? 2 : 1)).size();
+        expect(length > 1999 - step, qPrintable(QString("the cut keeps all the crash text that fits: %1").arg(length)));
         expect(!crash.isEmpty() && huge.startsWith(crash) && !crash.contains(QChar::ReplacementCharacter), "the crash text is a clean prefix");
         expect(cutQuery.queryItemValue("httraqt", QUrl::FullyDecoded) == HTTQTVERSION && cutQuery.hasQueryItem("httrack")
                && cutQuery.hasQueryItem("os") && cutQuery.hasQueryItem("qt"), "a huge crash keeps the version fields");
