@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Xavier Roche
 
-// The URL page's action combo: Update on a cached project, the Continue check, its description, and what keeps or restores it.
+// This test checks the URL page's action combo: Update on a cached project, the Continue check, its description, and what keeps or restores it.
+// It also checks that screen readers read the page titles as headings.
 
 #include <cstdio>
 #include <cstdlib>
 #include <QAbstractButton>
+#include <QAccessible>
 #include <QApplication>
 #include <QComboBox>
 #include <QDir>
@@ -41,9 +43,21 @@ QComboBox *combo()
     return app->widgets[Options]->findChild<QComboBox *>("comboAction");
 }
 
+QLabel *modeTitle()
+{
+    return app->widgets[Options]->findChild<QLabel *>("modeTitle");
+}
+
 QString description()
 {
-    return app->widgets[Options]->findChild<QLabel *>("label03_2")->text();
+    const QString body = app->widgets[Options]->findChild<QLabel *>("label03_2")->text();
+    return modeTitle()->isHidden() ? body : modeTitle()->text() + "\n\n" + body;
+}
+
+QAccessible::Role role(QWidget *w)
+{
+    QAccessibleInterface *face = QAccessible::queryAccessibleInterface(w);
+    return face == nullptr ? QAccessible::NoRole : face->role();
 }
 
 void makeProject(const QString &base, const QString &name, bool cache)
@@ -137,6 +151,31 @@ int main(int argc, char **argv)
                 std::printf("action %d shows \"%s\"\n", action, qPrintable(description()));
                 fail("an action shows the help text of another one");
             }
+
+            const QString title = modeTitle()->text();
+
+            if (modeTitle()->isHidden() || !title.startsWith("- ") || !title.endsWith(" -")) {
+                std::printf("action %d has the title \"%s\"\n", action, qPrintable(title));
+                fail("the action's title is missing or lost its dashes");
+            }
+
+            if (QAccessible::queryAccessibleInterface(modeTitle())->text(QAccessible::Name) != title.mid(2).chopped(2)) {
+                fail("the heading's spoken name is not its title without the dashes");
+            }
+        }
+
+        if (role(modeTitle()) != QAccessible::Heading) {
+            fail("the action's title is not read as a heading");
+        }
+
+        if (role(app->widgets[Options]->findChild<QLabel *>("label03_2")) != QAccessible::StaticText) {
+            fail("the action's description is read as a heading");
+        }
+
+        QLabel *welcome = app->widgets[Start]->findChild<QLabel *>("welcomeTitle");
+
+        if (role(welcome) != QAccessible::Heading || welcome->text() != app->translate(_WELCOME).section("\n\n", 0, 0)) {
+            fail("the welcome page's title is not read as a heading");
         }
 
         for (int action : {Questions, GetFiles, Sites, TestLinks}) {
