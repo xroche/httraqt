@@ -1511,15 +1511,14 @@ static void rangeRefused(HTTraQt *app)
     OptionsDialog d(app);
     d.show();
     QComboBox *box = d.findChild<QComboBox *>("labelTimeout");
+    QLocale::setDefault(QLocale(QLocale::English)); // "1,200" would have a group separator
     const QString range = cTranslator::translate(_NUMBER_RANGE).arg("0", "1200");
 
-    for (const char *typed : {"2000", "-1"}) {
-        box->setEditText(typed); // a profile can hold it, past the validator
-        d.findChild<QPushButton *>("buttonOk")->click();
-        expect(boxes == QStringList{range} && d.isVisible() && (d.focusWidget() == box || d.focusWidget() == box->lineEdit()) && box->isVisible(), QString("OK refuses %1 and names the range").arg(typed), boxes.join(" | "));
-        expect(cOptions::prOptions["TimeOut"] == timeout, QString("OK saves no option for %1").arg(typed), cOptions::prOptions["TimeOut"].toString());
-        boxes.clear();
-    }
+    typeIn(box, "2000");
+    d.findChild<QPushButton *>("buttonOk")->click();
+    expect(boxes == QStringList{range} && d.isVisible() && (d.focusWidget() == box || d.focusWidget() == box->lineEdit()) && box->lineEdit()->selectedText() == "2000", "OK refuses 2000, selects it and names the range", boxes.join(" | "));
+    expect(cOptions::prOptions["TimeOut"] == timeout, "OK saves no option for 2000", cOptions::prOptions["TimeOut"].toString());
+    boxes.clear();
 
     QSettings saved = userSettings();
     const QStringList keys = saved.allKeys();
@@ -1539,9 +1538,23 @@ static void rangeRefused(HTTraQt *app)
 
     expect(boxes == QStringList{range} && after == before, "Save as default refuses it and saves nothing", boxes.join(" | "));
     boxes.clear();
-    box->setEditText("1200");
+    typeIn(box, "1200");
+    QComboBox *links = d.findChild<QComboBox *>("comboMaxLinks"); // on the Limits page, with a 10-digit maximum
+    typeIn(links, "2147483648");
+    d.findChild<QPushButton *>("buttonOk")->click();
+    expect(boxes == QStringList{cTranslator::translate(_NUMBER_RANGE).arg("0", "2147483647")} && links->isVisible(), "OK refuses a Limits value past 2147483647", boxes.join(" | "));
+    boxes.clear();
+    typeIn(links, "");
     d.findChild<QPushButton *>("buttonOk")->click();
     expect(boxes.isEmpty() && !d.isVisible() && cOptions::prOptions["TimeOut"].toInt() == 1200, "OK takes 1200", boxes.join(" | "));
+
+    // The engine takes a loaded value past the range, so OK keeps it.
+    cOptions::prOptions["TimeOut"] = 3600;
+    OptionsDialog loaded(app);
+    loaded.show();
+    loaded.findChild<QPushButton *>("buttonOk")->click();
+    expect(boxes.isEmpty() && cOptions::prOptions["TimeOut"].toInt() == 3600, "OK keeps a loaded 3600", boxes.join(" | "));
+    QLocale::setDefault(QLocale::c());
 }
 
 

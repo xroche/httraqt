@@ -166,13 +166,15 @@ void acceptComboValue(QComboBox &box, double min, double max, NumberKind kind)
 static const char rangeMin[] = "_rangeMin";
 static const char rangeMax[] = "_rangeMax";
 static const char rangeDecimal[] = "_rangeDecimal";
+static const char rangeTyped[] = "_rangeTyped";
 
 QComboBox *outOfRange(const QWidget &page, double &min, double &max)
 {
     for (QComboBox *box : page.findChildren<QComboBox *>()) {
         const QString t = box->currentText();
 
-        if (box->property(rangeMax).isValid() && !t.isEmpty()) {
+        // A loaded value passes, as the engine may take it, and so does a box the user cannot change.
+        if (box->property(rangeTyped).toBool() && box->isEnabled() && !t.isEmpty()) {
             min = box->property(rangeMin).toDouble();
             max = box->property(rangeMax).toDouble();
 
@@ -192,6 +194,9 @@ void checkWhenTyped(std::initializer_list<ComboRange> ranges)
         r.box->setProperty(rangeMin, r.min);
         r.box->setProperty(rangeMax, r.max);
         r.box->setProperty(rangeDecimal, r.kind == NumberKind::Decimal);
+        QObject::connect(r.box->lineEdit(), &QLineEdit::textEdited, r.box, [r] {
+            r.box->setProperty(rangeTyped, true);
+        });
         QObject::connect(r.box->lineEdit(), &QLineEdit::editingFinished, r.box, [r] {
             acceptComboValue(*r.box, r.min, r.max, r.kind);
         });

@@ -386,12 +386,13 @@ bool OptionsTab::testIt()
         textEdit->setPlainText(listOfUrls);
     }
 
-    const QString refused = refusedAddress(listOfUrls);
+    int at = 0;
+    const QString refused = refusedAddress(listOfUrls, &at);
 
     if (!refused.isNull()) {
-        // The address is selected, so the user can fix it or delete it.
+        // Select it so the user can fix or delete it.
         QTextCursor c(textEdit->document());
-        c.setPosition(listOfUrls.indexOf(refused));
+        c.setPosition(at);
         c.setPosition(c.position() + refused.size(), QTextCursor::KeepAnchor);
         textEdit->setTextCursor(c);
         textEdit->setFocus();

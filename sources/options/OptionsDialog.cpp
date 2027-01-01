@@ -28,6 +28,7 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QLocale>
+#include <climits>
 #include <QDialogButtonBox>
 #include <QDialog>
 #include <QGroupBox>
@@ -837,11 +838,10 @@ bool OptionsDialog::numberRefused()
 
         if (QComboBox *box = outOfRange(*p, min, max)) {
             QLocale shown;
-            shown.setNumberOptions(QLocale::OmitGroupSeparator); // as the field takes it
-            const auto number = [&shown](double v) {
-                return shown.toString(v, 'g', 10);
-            };
-            showRefused(p, box, translate(_NUMBER_RANGE).arg(number(min), number(max)));
+            shown.setNumberOptions(QLocale::OmitGroupSeparator); // the field refuses group separators
+            // A range up to FLT_MAX would read as 3.4e+38.
+            showRefused(p, box, max > INT_MAX ? translate(_NUMBER_REFUSED)
+                        : translate(_NUMBER_RANGE).arg(shown.toString(min, 'g', 10), shown.toString(max, 'g', 10)));
             return true;
         }
     }

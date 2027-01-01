@@ -47,8 +47,8 @@ QStringList engineWords(const QString &text)
 // Can the engine copy @p word? It puts "http://" before an address with no "scheme://".
 static bool copiableAddress(const QString &word)
 {
-    static const QRegularExpression scheme("^([A-Za-z]+)://");
-    static const QRegularExpression hostPort("^(\\[[^\\]]*\\]|[^:\\[\\]]+)(:[0-9]*)?$");
+    static const QRegularExpression scheme("^([A-Za-z][A-Za-z0-9+.-]*)://");
+    static const QRegularExpression hostAndPort("^(\\[[^\\]]*\\]|[^:\\[\\]]+)(:([0-9]*))?$");
     const QRegularExpressionMatch m = scheme.match(word);
     const QString name = m.captured(1).toLower();
 
@@ -56,19 +56,47 @@ static bool copiableAddress(const QString &word)
         return false;
     }
 
-    // The host and port, after any "user:password@". The engine reads "//host" as "http://host".
-    const int from = m.hasMatch() ? m.capturedLength() : word.startsWith("//") ? 2 : 0;
-    const QString authority = word.mid(from).section(QRegularExpression("[/?#]"), 0, 0).section('@', -1);
-    return name == "file" || hostPort.match(authority).hasMatch();
+    if (name == "file") {
+        return true;
+    }
+
+    // As the engine reads it: "//host" is "http://host", and the login runs to the last '@' before the first '/'.
+    QString rest = word.mid(m.hasMatch() ? m.capturedLength() : word.startsWith("//") ? 2 : 0);
+    rest = rest.mid(rest.left(rest.indexOf('/')).lastIndexOf('@') + 1); // left(-1) is the whole string
+    const QRegularExpressionMatch host = hostAndPort.match(rest.section(QRegularExpression("[/?#\\\\]"), 0, 0));
+    return host.hasMatch() && host.captured(3).toInt() <= 65535;
 }
 
 
-QString refusedAddress(const QString &box)
+QString refusedAddress(const QString &box, int *at)
 {
-    for (const QString &word : engineWords(box)) {
-        if (!word.startsWith('+') && !word.startsWith('-') && !copiableAddress(word)) {
+    const int n = box.size();
+    bool optionValue = false;
+
+    for (int i = 0; i < n;) {
+        while (i < n && isEngineBlank(box[i])) {
+            i++;
+        }
+
+        const int start = i;
+
+        while (i < n && !isEngineBlank(box[i])) {
+            i++;
+        }
+
+        const QString word = box.mid(start, i - start);
+        const bool rule = word.startsWith('+') || word.startsWith('-');
+
+        if (!word.isEmpty() && !rule && !optionValue && !copiableAddress(word)) {
+            if (at != nullptr) {
+                *at = start;
+            }
+
             return word;
         }
+
+        // A filter holds '*', '/' or '.', so this is an option, and the next word may be its value.
+        optionValue = word.startsWith('-') && !word.contains(QRegularExpression("[*/.]"));
     }
 
     return QString();

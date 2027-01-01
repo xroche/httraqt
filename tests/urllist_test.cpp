@@ -110,11 +110,13 @@ int main(int argc, char **argv)
     tab->textEdit->insertPlainText("h");
     expect(message->isHidden() && tab->textEdit->accessibleDescription().isEmpty(),
            "typing in the box hides the message");
-    tab->textEdit->setPlainText("[::1\n");
+    tab->textEdit->setPlainText("https://a/\nhttps://\n");
     app->activatePage(3);
-    expect(app->currentTab == 2 && boxes == QStringList{QString(tab->translate(_ADDRESS_REFUSED)).replace("\n%1", "\n[::1")} && message->isHidden(),
+    expect(app->currentTab == 2 && boxes == QStringList{QString(tab->translate(_ADDRESS_REFUSED)).replace("\n%1", "\nhttps://")} && message->isHidden(),
            "a wrong address keeps its own dialog, which names it");
-    expect(tab->textEdit->textCursor().selectedText() == "[::1", "the wrong address is selected");
+    const QTextCursor picked = tab->textEdit->textCursor();
+    expect(picked.selectionStart() == 11 && picked.selectedText() == "https://" && tab->textEdit->window()->focusWidget() == tab->textEdit,
+           "the wrong address, not the same text in line 1, is selected and has the focus");
     boxes.clear();
     tab->textEdit->clear();
     app->activatePage(3);
