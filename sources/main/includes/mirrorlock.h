@@ -4,24 +4,26 @@
 #ifndef MIRRORLOCK_H
 #define MIRRORLOCK_H
 
-#include <memory>
-#include <QLockFile>
+#include <QFile>
 #include <QString>
 
 /// Tells every HTTraQt process of this user that a mirror runs in a folder.
-/// The mark goes with release(), the destructor, or the death of the process.
+/// release(), the destructor or the end of the process removes the mark. A failure only logs a warning.
 class MirrorLock
 {
     public:
+        ~MirrorLock();
         void hold(const QString &folder);
         void release();
 
     private:
-        std::unique_ptr<QLockFile> lock;
+        QFile lock;
+        QString lockName;
         QString pathFile;
 };
 
 /// Does a live HTTraQt process, this one included, mirror into @p folder or a folder inside it?
+/// It also deletes the marks of processes that ended.
 bool mirrorRunsIn(const QString &folder);
 
 #endif

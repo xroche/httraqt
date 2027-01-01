@@ -192,7 +192,7 @@ void HTTraQt::deleteProject()
 
 bool HTTraQt::projectInUse(const ProjectRef &project) const
 {
-    // Another HTTraQt window can mirror it too.
+    // This window's project counts from page 2 on, before its mirror is marked.
     return (currentTab >= 2 && folderHolds(project.dir(), currentProjectDir())) || mirrorRunsIn(project.dir());
 }
 

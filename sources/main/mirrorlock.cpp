@@ -2,47 +2,97 @@
 // Copyright (C) 2026 Xavier Roche
 
 #include <QDir>
-#include <QFile>
+#include <QFileInfo>
 #include <QSaveFile>
 #include <QStandardPaths>
 #include <QUuid>
+#ifndef Q_OS_WIN
+#include <fcntl.h>
+#include <cstdio>
+#include <sys/file.h>
+#include <unistd.h>
+#endif
 #include "mirrorlock.h"
 #include "projectfiles.h"
 
+// Each mirror is a pair: <uuid>.lock, held open while it runs, and <uuid>.path, the mirrored folder in UTF-8.
+// The system frees the hold when the process ends, so a process id is never needed.
 static QString lockDir()
 {
     return QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation) + "/mirrors";
 }
 
-// Without it, a lock older than 30 seconds counts as stale even while its process runs.
-static std::unique_ptr<QLockFile> makeLock(const QString &file)
+// Is the lock file held by a live process? If not, it is deleted.
+static bool lockHeld(const QString &file)
 {
-    auto lock = std::make_unique<QLockFile>(file);
-    lock->setStaleLockTime(0);
-    return lock;
+#ifdef Q_OS_WIN
+    // An open file cannot be deleted, because Qt opens files without FILE_SHARE_DELETE.
+    return QFile::exists(file) && !QFile::remove(file);
+#else
+    const int fd = ::open(QFile::encodeName(file).constData(), O_RDONLY | O_CLOEXEC);
+
+    if (fd < 0) {
+        return false;
+    }
+
+    const bool held = ::flock(fd, LOCK_EX | LOCK_NB) != 0;
+
+    if (!held) {
+        ::unlink(QFile::encodeName(file).constData());
+    }
+
+    ::close(fd);
+    return held;
+#endif
+}
+
+MirrorLock::~MirrorLock()
+{
+    release();
 }
 
 void MirrorLock::hold(const QString &folder)
 {
     release();
-    const QString base = lockDir() + "/" + QUuid::createUuid().toString(QUuid::WithoutBraces);
 
     if (!QDir().mkpath(lockDir())) {
+        qWarning("HTTraQt: cannot make %s, so other windows cannot see this mirror", qPrintable(lockDir()));
         return;
     }
 
-    // Lock first, so a reader that finds the path also finds the lock.
-    lock = makeLock(base + ".lock");
+    const QString base = lockDir() + "/" + QUuid::createUuid().toString(QUuid::WithoutBraces);
+#ifdef Q_OS_WIN
+    lock.setFileName(base + ".lock");
+    const bool held = lock.open(QIODevice::WriteOnly | QIODevice::NewOnly);
+#else
+    // Locked under a name no reader looks at, so a reader never sees it unlocked. QFile::rename would close it.
+    lock.setFileName(base + ".new");
+    const bool held = lock.open(QIODevice::WriteOnly | QIODevice::NewOnly) && ::flock(lock.handle(), LOCK_EX | LOCK_NB) == 0
+                && ::rename(QFile::encodeName(base + ".new").constData(), QFile::encodeName(base + ".lock").constData()) == 0;
+#endif
 
-    if (!lock->tryLock(0)) {
-        lock.reset();
+    if (!held) {
+        qWarning("HTTraQt: cannot lock %s, so other windows cannot see this mirror", qPrintable(base));
+        const bool made = lock.isOpen();
+        lock.close();
+
+        if (made) {
+            QFile::remove(lock.fileName());
+        }
+
         return;
     }
 
+    lockName = base + ".lock";
+
+    // Another window has another working folder, so a relative base path must not reach the file.
+    const QByteArray absolute = QFileInfo(folder).absoluteFilePath().toUtf8();
     QSaveFile path(base + ".path");
 
-    if (path.open(QIODevice::WriteOnly) && path.write(folder.toUtf8()) == folder.toUtf8().size() && path.commit()) {
+    if (path.open(QIODevice::WriteOnly) && path.write(absolute) == absolute.size() && path.commit()) {
         pathFile = base + ".path";
+    } else {
+        qWarning("HTTraQt: cannot write %s, so other windows cannot see this mirror", qPrintable(path.fileName()));
     }
 }
 
@@ -53,7 +103,13 @@ void MirrorLock::release()
         pathFile.clear();
     }
 
-    lock.reset();
+    // Windows deletes no open file.
+    lock.close();
+
+    if (!lockName.isEmpty()) {
+        QFile::remove(lockName);
+        lockName.clear();
+    }
 }
 
 bool mirrorRunsIn(const QString &folder)
@@ -61,20 +117,18 @@ bool mirrorRunsIn(const QString &folder)
     const QDir dir(lockDir());
 
     for (const QString &name : dir.entryList({"*.lock"}, QDir::Files)) {
-        const QString base = dir.filePath(name.chopped(5));
+        const QString base = dir.filePath(QFileInfo(name).completeBaseName());
         QFile path(base + ".path");
         const QString mirrored = path.open(QIODevice::ReadOnly) ? QString::fromUtf8(path.readAll()) : QString();
+        path.close();
 
         if (!mirrored.isEmpty() && !folderHolds(folder, mirrored)) {
             continue;
         }
 
-        // A lock we can take belongs to a process that ended, maybe by a crash, so both files go.
-        const std::unique_ptr<QLockFile> probe = makeLock(base + ".lock");
-
-        if (probe->tryLock(0)) {
+        if (!lockHeld(base + ".lock")) {
             QFile::remove(base + ".path");
-        } else if (!mirrored.isEmpty() && probe->error() == QLockFile::LockFailedError) {
+        } else if (!mirrored.isEmpty()) {
             return true;
         }
     }

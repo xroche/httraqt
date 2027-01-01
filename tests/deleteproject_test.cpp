@@ -304,21 +304,42 @@ int main(int argc, char **argv)
 #endif
 
     // A mirror in another process is refused until that process ends, even by a crash.
+    const auto holdIn = [&](QProcess & holder, const QString & relative) {
+        // It runs in another folder and names the project by a relative path, as a relative base path does.
+        holder.setWorkingDirectory(base);
+        holder.start(QCoreApplication::applicationFilePath(), {"--hold", relative});
+        return holder.waitForReadyRead(10000) && holder.readAll().startsWith("held");
+    };
+    const auto deleteAnswered = [&](const ProjectRef & p, int button) {
+        answers = {press(button)};
+        seen.clear();
+        app->deleteProjectPath(p.whtt());
+        return seen.size() == 1;
+    };
     const ProjectRef other{base, "other"};
-    expect(makeProject(other), "a project another window mirrors");
+    const ProjectRef free{base, "free"};
+    expect(makeProject(other) && makeProject(free), "a project another window mirrors, and one it does not");
     QProcess holder;
-    holder.start(QCoreApplication::applicationFilePath(), {"--hold", other.dir()});
-    expect(holder.waitForReadyRead(10000) && holder.readAll().startsWith("held"), "the other window marks its mirror");
-    answers = {press(_OK)};
-    seen.clear();
-    app->deleteProjectPath(other.whtt());
-    expect(seen.size() == 1 && startsBox(0, _DELETE_OPEN) && QDir(other.dir()).exists(), "Delete refuses a project another window mirrors");
+    expect(holdIn(holder, other.name + "/sub"), "the other window marks its mirror inside the project");
+    expect(deleteAnswered(other, _OK) && startsBox(0, _DELETE_OPEN) && QDir(other.dir()).exists(),
+           "Delete refuses a project that holds another window's mirror");
+    expect(deleteAnswered(free, _TRASH) && !QFileInfo::exists(free.dir()), "Delete takes a project no window mirrors");
     holder.kill();
     holder.waitForFinished();
-    answers = {press(_TRASH)};
-    seen.clear();
-    app->deleteProjectPath(other.whtt());
-    expect(seen.size() == 1 && !QFileInfo::exists(other.dir()), "Delete takes it once the other window crashed");
+    expect(deleteAnswered(other, _TRASH) && !QFileInfo::exists(other.dir()), "Delete takes it once the other window crashed");
+
+    // A mark whose folder is not written yet blocks nothing.
+    const ProjectRef unnamed{base, "unnamed"};
+    expect(makeProject(unnamed) && holdIn(holder, unnamed.name), "another window marks a mirror");
+    const QString marks = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation) + "/mirrors";
+
+    for (const QString &path : QDir(marks).entryList({"*.path"}, QDir::Files)) {
+        QFile::remove(marks + "/" + path);
+    }
+
+    expect(deleteAnswered(unnamed, _TRASH) && !QFileInfo::exists(unnamed.dir()), "Delete takes a project when the mark names no folder");
+    holder.kill();
+    holder.waitForFinished();
 
     // Before page 2 the open project is deleted and closed, so Next on the project page cannot make it again.
     QComboBox *name = app->findChild<QComboBox *>("comboProjName");
