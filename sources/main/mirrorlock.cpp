@@ -75,6 +75,11 @@ void MirrorLock::hold(const QString &folder)
     QSaveFile path(base + ".path");
     bool written = false;
 
+    // A run leaves nothing on disk, so release() removes the folders made here.
+    for (QString dir = lockDir(); !QFileInfo::exists(dir) && dir != QFileInfo(dir).path(); dir = QFileInfo(dir).path()) {
+        madeDirs << dir;
+    }
+
     // A second try, because another window's release() can remove the empty folder after mkpath.
     for (int attempt = 0; attempt < 2 && !written; attempt++) {
         written = QDir().mkpath(lockDir()) && path.open(QIODevice::WriteOnly) && path.write(absolute) == absolute.size()
@@ -83,6 +88,7 @@ void MirrorLock::hold(const QString &folder)
 
     if (!written) {
         qWarning("HTTraQt: cannot write %s, so other windows cannot see this mirror", qPrintable(path.fileName()));
+        release();
         return;
     }
 
@@ -130,8 +136,14 @@ void MirrorLock::release()
         lockName.clear();
     }
 
-    // Removes the folder only when it is empty, so a run leaves nothing on disk.
+    // rmdir() keeps a folder that is not empty.
     QDir().rmdir(lockDir());
+
+    for (const QString &dir : std::as_const(madeDirs)) {
+        QDir().rmdir(dir);
+    }
+
+    madeDirs.clear();
 }
 
 bool mirrorRunsIn(const QString &folder)

@@ -21,6 +21,7 @@ int linksFollowed = 0;
 bool stopped = false;
 bool staleStatus = false;
 bool markedAtStart = false;
+bool hadAppData = false;
 QString projectDir;
 
 // Each page links to the next one, so only a Stop ends the mirror.
@@ -41,6 +42,7 @@ void setup(Page page)
         return;
     }
 
+    hadAppData = QFileInfo::exists(QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation));
     app->progressTab()->inforun->setText("Stopping...");
 
     // Connected after the panel's own slot, so it runs right after launch() returns.
@@ -84,8 +86,10 @@ int finish(const QString &)
         return 1;
     }
 
-    if (QFileInfo::exists(QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation) + "/mirrors")) {
-        std::printf("FAIL: the mirror marks folder survives the end of the mirror\n");
+    const QString appData = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
+
+    if (QFileInfo::exists(appData + "/mirrors") || QFileInfo::exists(appData) != hadAppData) {
+        std::printf("FAIL: the mirror marks folders survive the end of the mirror\n");
         return 1;
     }
 

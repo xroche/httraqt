@@ -6,6 +6,7 @@
 
 #include <QFile>
 #include <QString>
+#include <QStringList>
 
 /// Tells every HTTraQt process of this user that a mirror runs in a folder.
 /// release(), the destructor or the end of the process removes the mark. A failure only logs a warning.
@@ -20,6 +21,7 @@ class MirrorLock
         QFile lock;
         QString lockName;
         QString pathFile;
+        QStringList madeDirs; // deepest first
 };
 
 /// Does a live HTTraQt process, this one included, mirror into @p folder or a folder inside it?
