@@ -197,7 +197,9 @@ void HTTraQt::launch()
     timerDirRefresh->start(10000); // ones per 10 seconds
 
 
-    engine.thread.reset(QThread::create(httraq_main));
+    engine.thread.reset(QThread::create([this, relogin = reloginOn]() {
+        httraq_main(engine, relogin);
+    }));
 
     connect(engine.thread.get(), &QThread::finished, this, &HTTraQt::threadFinished);
 
@@ -299,6 +301,7 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
     installFocusRing();
 
     mainWidget = this;
+    engine.window = this;
 
     currentAppDir = qApp->applicationDirPath();
 
@@ -464,7 +467,7 @@ void HTTraQt::threadFinished()
     // The last poll can be one tick old, and the end page needs the final error count.
     {
         QMutexLocker lock(&engine.mutex);
-        pollEngine();
+        pollEngine(engine);
     }
 
     if (engine.running()) {

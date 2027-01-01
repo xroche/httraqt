@@ -174,7 +174,8 @@ void tick(const QString &url, const QString &base)
             }
 
             secondCallback = QThread::create([held] {
-                wrapper_pause(nullptr, nullptr, held.toUtf8().constData());
+                t_hts_callbackarg carg{&app->engine, {nullptr, nullptr}};
+                wrapper_pause(&carg, nullptr, held.toUtf8().constData());
             });
             secondCallback->start();
             next();

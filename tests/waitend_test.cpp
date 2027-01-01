@@ -49,13 +49,14 @@ int main(int argc, char **argv)
     httrackp *opt = app.engine.opt();
     app.engine.ended = false;
     app.engine.resetInfo();
+    t_hts_callbackarg carg{&app.engine, {nullptr, nullptr}};
 
-    wrapper_loop(NULL, opt, NULL, 1, 0, 0, 0, 5, NULL);
+    wrapper_loop(&carg, opt, NULL, 1, 0, 0, 0, 5, NULL);
     progress->inProcessRefresh();
     expect(app.windowTitle() == waitingTitle(5), "five seconds left", app.windowTitle(), bar);
     expect(maximum() == 5 && value() == 0, "the bar starts empty", app.windowTitle(), bar);
 
-    wrapper_loop(NULL, opt, NULL, 1, 0, 0, 0, -1, NULL);
+    wrapper_loop(&carg, opt, NULL, 1, 0, 0, 0, -1, NULL);
     progress->inProcessRefresh();
     expect(app.windowTitle() == waitingTitle(0), "the wait ends at zero seconds", app.windowTitle(), bar);
     expect(maximum() == 5 && value() == 5, "the bar ends full", app.windowTitle(), bar);

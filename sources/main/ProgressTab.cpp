@@ -548,7 +548,7 @@ void ProgressTab::update()
 
     QMutexLocker lock(&mainWindow->engine.mutex);
 
-    pollEngine();
+    pollEngine(mainWindow->engine);
 
     if (!mainWindow->engine.ended) {
         if (mainWindow->engine.info.refresh) {

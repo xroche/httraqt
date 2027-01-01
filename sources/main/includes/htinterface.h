@@ -35,7 +35,9 @@ extern "C"
 
 
 
-void httraq_main();
+class EngineSession;
+
+void httraq_main(EngineSession &session, bool relogin);
 
 void wrapper_init(t_hts_callbackarg* carg);
 int wrapper_end(t_hts_callbackarg* carg, httrackp *opt);
@@ -52,7 +54,7 @@ hts_challenge_action wrapper_challenge(t_hts_callbackarg *carg, httrackp *opt, c
 
 /// Copies the running mirror's statistics and transfers into the progress page.
 /// Call it on the GUI thread with mainWidget->engine.mutex held.
-void pollEngine();
+void pollEngine(EngineSession &session);
 
 typedef struct {
     int refresh;

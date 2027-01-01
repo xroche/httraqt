@@ -33,6 +33,8 @@ struct t_StatsBuffer {
 
 /// Holds the engine state that the GUI thread shares with the engine thread.
 /// The main window keeps one, and each mirror resets it.
+class HTTraQt;
+
 class EngineSession
 {
     public:
@@ -75,6 +77,8 @@ class EngineSession
             }
         }
 
+        /// The window whose dialogs and Pause item the engine's questions use. It outlives every mirror.
+        HTTraQt *window = nullptr;
         /// Runs httraq_main(). It is null between mirrors.
         std::unique_ptr<QThread> thread;
         /// The engine's arguments, without argv[0]. They are set before the engine thread starts.
