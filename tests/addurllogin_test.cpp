@@ -785,25 +785,27 @@ int main(int argc, char **argv)
     wall.bundle_url = "https://a.example/";
     // No event loop may run before closeQueue(), or the queued re-login would open a dialog.
     LoginProbe::openQueue(app);
+    t_hts_callbackarg carg{};
+    carg.userdef = &app->engine;
     wall.target = "ftp://a.example/login";
-    expect(wrapper_challenge(NULL, NULL, &wall) == HTS_CHALLENGE_CONTINUE, "a login wall at an ftp address continues");
+    expect(wrapper_challenge(&carg, NULL, &wall) == HTS_CHALLENGE_CONTINUE, "a login wall at an ftp address continues");
     wall.target = "https://a.example/login";
     wall.bundle_url = "";
-    expect(wrapper_challenge(NULL, NULL, &wall) == HTS_CHALLENGE_CONTINUE,
+    expect(wrapper_challenge(&carg, NULL, &wall) == HTS_CHALLENGE_CONTINUE,
            "a login wall of a bundle with no start address continues");
     wall.bundle_url = "https://a.example/";
     wall.target = "https://a.example/login?next=1";
     wall.hits_login = HTS_FALSE;
-    expect(wrapper_challenge(NULL, NULL, &wall) == HTS_CHALLENGE_CONTINUE, "a redirect off the login page continues");
+    expect(wrapper_challenge(&carg, NULL, &wall) == HTS_CHALLENGE_CONTINUE, "a redirect off the login page continues");
     wall.hits_login = HTS_TRUE;
-    expect(wrapper_challenge(NULL, NULL, &wall) == HTS_CHALLENGE_PAUSE, "a login wall pauses the crawl");
+    expect(wrapper_challenge(&carg, NULL, &wall) == HTS_CHALLENGE_PAUSE, "a login wall pauses the crawl");
     const std::optional<ReloginRequest> taken = LoginProbe::takeRelogin(app);
     expect(taken && taken->bundle == "a.example" && taken->login == "https://a.example/login"
            && taken->open == QUrl("https://a.example/login?next=1") && taken->start == "https://a.example/",
            "the re-login gets the bundle, its login page, the page to open and the start address");
-    expect(wrapper_challenge(NULL, NULL, &wall) == HTS_CHALLENGE_PAUSE, "a second wall waits for the open re-login");
+    expect(wrapper_challenge(&carg, NULL, &wall) == HTS_CHALLENGE_PAUSE, "a second wall waits for the open re-login");
     LoginProbe::closeQueue(app);
-    expect(wrapper_challenge(NULL, NULL, &wall) == HTS_CHALLENGE_CONTINUE, "after a stop, a login wall continues");
+    expect(wrapper_challenge(&carg, NULL, &wall) == HTS_CHALLENGE_CONTINUE, "after a stop, a login wall continues");
 #endif
 
     if (failures == 0) {
