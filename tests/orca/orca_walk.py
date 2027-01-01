@@ -330,6 +330,45 @@ def start(cmd, log):
     return subprocess.Popen(cmd, stdout=out, stderr=subprocess.STDOUT)
 
 
+def activate(limit=60):
+    """Activate the visible HTTraQt window, retrying for LIMIT seconds.
+
+    On failure, raise with xdotool's last error and the visible windows.
+    """
+    cmd = ["xdotool", "search", "--onlyvisible", "--name", "HTTraQt"]
+    cmd += ["windowactivate", "--sync"]
+    end = time.monotonic() + limit
+    error = ""
+    while time.monotonic() < end:
+        try:
+            r = subprocess.run(cmd, capture_output=True, text=True, timeout=10)
+        except subprocess.TimeoutExpired:
+            error = "xdotool timed out"
+        else:
+            if r.returncode == 0:
+                return
+            error = r.stderr.strip()
+        time.sleep(0.2)
+    raise RuntimeError(
+        f"cannot activate the HTTraQt window: {error or 'no visible window'}\n"
+        f"Visible windows: {visible_windows()}"
+    )
+
+
+def visible_windows():
+    """Return the id and name of every visible window, for a failure message."""
+    search = ["xdotool", "search", "--onlyvisible", "--name", ""]
+    try:
+        ids = subprocess.run(search, capture_output=True, text=True, timeout=10)
+        names = subprocess.run(
+            search + ["getwindowname", "%@"], capture_output=True, text=True, timeout=10
+        )
+    except (subprocess.TimeoutExpired, OSError) as e:
+        return f"cannot list them: {e}"
+    pairs = zip(ids.stdout.split(), names.stdout.splitlines())
+    return ", ".join(f"{w} {n!r}" for w, n in pairs) or "none"
+
+
 def wait_for(what, ready, limit):
     end = time.monotonic() + limit
     while time.monotonic() < end:
@@ -375,19 +414,8 @@ def run(args):
             30,
         )
         procs.append(start([args.app], report("httraqt.log")))
-        subprocess.run(
-            [
-                "xdotool",
-                "search",
-                "--sync",
-                "--name",
-                "HTTraQt",
-                "windowactivate",
-                "--sync",
-            ],
-            check=True,
-            timeout=60,
-        )
+        # Activation can fail right after the window maps.
+        activate()
         with open(report("speech.txt"), "w") as out:
             walk = Walk(orca, out)
             walk.quick = args.quick
