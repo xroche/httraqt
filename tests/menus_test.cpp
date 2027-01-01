@@ -274,8 +274,7 @@ int main(int argc, char **argv)
            "the Help item that opens the update check says so");
     expect(entries(app->menuHelp) == QList<QAction *>() << app->checkAct << app->contentAct << app->stepByStepAct << app->reportBugAct
            << nullptr << app->aboutAct << app->aboutQtAct, "Report a bug sits after Step by step");
-    const QString reportBug = cTranslator::translate(_REPORT_BUG);
-    expect(noAlt(app->reportBugAct->text()) == reportBug && app->reportBugAct->text().contains('&') && app->reportBugAct->statusTip() == reportBug,
+    expect(noAlt(app->reportBugAct->text()) == "Report a bug" && app->reportBugAct->text().contains('&') && app->reportBugAct->statusTip() == "Report a bug",
            qPrintable("Report a bug has a catalog text, an Alt letter and a status tip: " + app->reportBugAct->text()));
     opened.clear();
     app->reportBugAct->trigger();
