@@ -213,6 +213,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         QAction *macPrefsAct = nullptr;
         /// Only the macOS Window menu shows Minimize and Zoom.
         QAction *minimizeAct = nullptr;
+        QAction *treeAct = nullptr;
+        int treeWidth = 0; ///< the project tree width before it was closed, or 0
         QAction *zoomAct = nullptr;
         void setLangGUI();
         void translateActions();
@@ -318,6 +320,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         void openTreeItem(const QModelIndex &index);
         /// Switches panes, as WinHTTrack's F6 does. An empty tree is skipped.
         void switchPane();
+        /// Opens or closes the project tree pane, so that no splitter drag is needed.
+        void showTree(bool on);
         void setLang(QAction* mnu);
         /// Asks during a mirror, or before dropping changed wizard input. A running mirror stops first.
         void quit();

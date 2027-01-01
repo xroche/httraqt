@@ -497,6 +497,7 @@ X(_SETTINGS_TOO_LONG, "The engine could not read the project settings. Check the
 X(_SET_OPT, "Set options..")
 X(_SET_OPT_TIP, "Click to define options")
 X(_SHARE_LINK, "Share the link to this program or to this project")
+X(_SHOW_TREE, "Show project tree")
 X(_SIMILAR_URLS_TIP, "Attempt to limit the number of links by skipping similar URLs (www.foo.com==foo.com, http=https ..)")
 X(_SINGLE_FILE, "Inline assets as data: URIs (self-contained pages)")
 X(_SINGLE_FILE_MAX, "Largest inlined asset (bytes):")

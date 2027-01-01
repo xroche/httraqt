@@ -363,6 +363,7 @@ void HTTraQt::translateActions()
     // httrack's catalogs have no Minimize or Zoom, so Qt's own catalogs translate them.
     minimizeAct->setText(QCoreApplication::translate("QMdiSubWindow", "Minimize"));
     zoomAct->setText(QCoreApplication::translate("QShortcut", "Zoom"));
+    translateActions(treeAct, _SHOW_TREE);
     translateActions(hideAct, _HIDE);
     translateActions(restAct, _OPEN);
     translateActions(trayExitAct, quitCommandId);

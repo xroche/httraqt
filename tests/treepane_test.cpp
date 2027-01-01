@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Xavier Roche
 
-// Checks the tree, the status bar path and F6.
+// Checks the tree, the status bar path, F6 and the Show project tree item.
 
 #include <cstdio>
 #include <cstdlib>
@@ -11,7 +11,9 @@
 #include <QDir>
 #include <QHeaderView>
 #include <QLineEdit>
+#include <QMenu>
 #include <QMessageBox>
+#include <QSplitter>
 #include <QStandardPaths>
 #include <QStatusBar>
 #include <QTest>
@@ -218,6 +220,43 @@ void run()
 
     if (tree->header()->textElideMode() != Qt::ElideMiddle) {
         fail("a long base path in the tree header is cut with no ellipsis");
+    }
+
+    // Window > Show project tree closes and reopens the pane without a drag.
+    QSplitter *split = app->splitter_2;
+    split->setSizes({split->sizes().value(0) - 40, split->sizes().value(1) + 40}); // not the tree's own width hint
+    const int width = split->sizes().value(0);
+    emit app->menuWindow->aboutToShow();
+
+    if (width <= 0 || !app->treeAct->isChecked()) {
+        fail("the menu does not check Show project tree while the tree is open");
+    }
+
+    tree->setFocus();
+    app->treeAct->trigger();
+
+    if (split->sizes().value(0) != 0 || app->focusWidget() == tree || app->focusWidget() == nullptr) {
+        fail("closing the tree leaves it open, or leaves the focus in it");
+    }
+
+    emit app->menuWindow->aboutToShow();
+
+    if (app->treeAct->isChecked()) {
+        fail("the menu checks Show project tree while the tree is closed");
+    }
+
+    app->treeAct->trigger();
+
+    if (split->sizes().value(0) != width) {
+        fail("reopening the tree does not give back its width");
+    }
+
+    split->setSizes({0, split->sizes().value(0) + split->sizes().value(1)}); // what dragging it shut does
+    emit app->menuWindow->aboutToShow();
+    app->treeAct->trigger();
+
+    if (split->sizes().value(0) <= 0) {
+        fail("the menu does not reopen a tree that was dragged shut");
     }
 
     std::printf("treepane: all checks passed\n");
