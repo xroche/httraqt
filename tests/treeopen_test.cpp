@@ -134,7 +134,11 @@ void run()
         {"run.cmd", QMessageBox::No, "asked kept"},
         {"tool.ps1", QMessageBox::No, "asked kept"},
         {"site.url", QMessageBox::No, "asked kept"},
+#ifdef Q_OS_WIN
+        {"app.lnk", QMessageBox::Yes, "kept"}, // Windows reads it as a shortcut to nothing, so it is no file
+#else
         {"app.lnk", QMessageBox::No, "asked kept"},
+#endif
         {"INSTALL.EXE", QMessageBox::No, "asked kept"},
         {"setup.exe", QMessageBox::No, "asked kept"},
         {"setup.exe", QMessageBox::Yes, "asked opened"},
