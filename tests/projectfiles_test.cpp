@@ -10,6 +10,7 @@
 #endif
 #include <QStandardPaths>
 #include <QTemporaryDir>
+#include <QThread>
 #include "projectfiles.h"
 #include "testperms.h"
 #include "check.h"
@@ -46,6 +47,21 @@ static bool refersTo(const std::optional<ProjectRef> &p, const QString &base, co
 static QString swapAt;
 static QString swapTo;
 static bool swapped = false;
+
+// A virus scanner may hold a new file open for a moment, which makes a folder rename fail on Windows.
+static bool moveFolder(const QString &from, const QString &to)
+{
+    for (int tries = 0; tries < 50; tries++) {
+        if (QDir().rename(from, to)) {
+            return true;
+        }
+
+        std::fprintf(stderr, "projectfiles: retrying the move of %s\n", qPrintable(from));
+        QThread::msleep(100);
+    }
+
+    return false;
+}
 
 #ifndef Q_OS_WIN
 static void swapForLink(const QString &path)
@@ -89,7 +105,7 @@ static void swapForJunction(const QString &path)
 static void swapAncestorJunction(const QString &path)
 {
     if (path == swapAt + "/x" && !swapped) {
-        swapped = QDir().rename(swapAt, swapAt + ".away") && junction(swapAt, swapTo);
+        swapped = moveFolder(swapAt, swapAt + ".away") && junction(swapAt, swapTo);
     }
 }
 #endif
@@ -98,7 +114,7 @@ static void swapAncestorJunction(const QString &path)
 static void swapForFolder(const QString &path)
 {
     if (path == swapAt && !swapped) {
-        swapped = QDir().rename(path, path + ".away") && QDir().rename(swapTo, path);
+        swapped = moveFolder(path, path + ".away") && moveFolder(swapTo, path);
     }
 }
 
