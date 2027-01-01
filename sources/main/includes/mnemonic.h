@@ -15,7 +15,8 @@ class QWidget;
 /// Each pair is a text and its preferred letter. The text gets its preferred letter when it holds it,
 /// else its first letter no earlier text took. A null letter means no preferred letter.
 /// A text left with no free letter takes one from an earlier text that can move to another of its own.
-/// Only letters with a case can be Alt letters, so Chinese and Japanese texts get none.
+/// Only letters with a case can be Alt letters, so a Chinese or Japanese text gets "(&X)" added before its
+/// trailing colon or ellipsis: X is its preferred letter when free, else the first free one from A to Z.
 /// A text that already holds an '&' letter, as some catalog texts do, stays as it is and reserves that letter.
 /// An '&' before no letter, as in "Save & exit", becomes "&&" so that it shows.
 QStringList withMnemonics(const QList<QPair<QString, QChar> > &items);
@@ -24,6 +25,7 @@ QStringList withMnemonics(const QList<QPair<QString, QChar> > &items);
 /// included, so no two share one. @p taken holds texts that already have their letter, such as the menu bar's.
 /// Call it again after the texts change: it never adds a second '&' to a text it lettered.
 /// A widget whose "noMnemonic" property is true gets no letter.
+/// A text with no cased letter prefers the first letter of its English catalog text.
 void giveMnemonics(const QList<QWidget *> &scopes, const QStringList &taken = QStringList());
 
 /// Gives back the texts giveMnemonics() lettered in @p scope, the scope included, and forgets them.

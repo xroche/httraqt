@@ -30,7 +30,9 @@ QSettings userSettings()
 
 QString defaultWorkDir()
 {
-#if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
+#if defined(Q_OS_MACOS)
+    return QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation) + "/My Web Sites";
+#elif defined(Q_OS_WIN)
     return QDir::homePath() + "/My Web Sites";
 #else
     return QDir::homePath() + "/websites";

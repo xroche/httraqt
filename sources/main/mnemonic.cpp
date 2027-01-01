@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Xavier Roche
 
 #include "includes/mnemonic.h"
+#include "includes/translator.h"
 
 #include <QAbstractButton>
 #include <QHash>
@@ -49,6 +50,34 @@ static QString literalAmpersands(const QString &text)
     }
 
     return out;
+}
+
+// Does @p text hold letters, but none that can be an Alt letter, as a Chinese or Japanese text?
+static bool uncased(const QString &text)
+{
+    bool letters = false;
+
+    for (const QChar c : text) {
+        if (isCased(c)) {
+            return false;
+        }
+
+        letters = letters || c.isLetter();
+    }
+
+    return letters;
+}
+
+// Returns @p text with "(&X)" before its trailing colon or ellipsis, as Chinese and Japanese Windows programs do.
+static QString withLetterSuffix(const QString &text, QChar letter)
+{
+    int end = text.size();
+
+    while (end > 0 && QString(":\uFF1A.\u2026 ").contains(text[end - 1])) {
+        end--;
+    }
+
+    return text.left(end) + "(&" + letter + ")" + text.mid(end);
 }
 
 enum { Nobody = -2, Catalog = -1 };
@@ -132,6 +161,28 @@ QStringList withMnemonics(const QList<QPair<QString, QChar> > &items)
         }
     }
 
+    // A text with no cased letter gets "(&X)": its preferred letter when free, else the first free one.
+    for (int i = 0; i < texts.size(); i++) {
+        if (!uncased(texts[i])) {
+            continue;
+        }
+
+        QString candidates = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+        const QChar want = items[i].second.toUpper();
+
+        if (candidates.contains(want)) {
+            candidates.prepend(want);
+        }
+
+        for (const QChar c : candidates) {
+            if (!owner.contains(c)) {
+                owner[c] = i;
+                texts[i] = withLetterSuffix(texts[i], c);
+                break;
+            }
+        }
+    }
+
     for (int i = 0; i < texts.size(); i++) {
         if (at[i] >= 0) {
             texts[i].insert(at[i], '&');
@@ -139,6 +190,26 @@ QStringList withMnemonics(const QList<QPair<QString, QChar> > &items)
     }
 
     return texts;
+}
+
+
+// Returns the Alt letter of the English catalog text shown as @p text, else its first letter, or a null letter.
+static QChar englishLetter(const QString &text)
+{
+    const QString english = cTranslator::englishOf(text);
+    const int given = givenMnemonic(english);
+
+    if (given >= 0 && english[given].unicode() < 128) {
+        return english[given].toUpper();
+    }
+
+    for (const QChar c : english) {
+        if (c.isLetter() && c.unicode() < 128) {
+            return c.toUpper();
+        }
+    }
+
+    return QChar();
 }
 
 
@@ -196,7 +267,8 @@ void giveMnemonics(const QList<QWidget *> &scopes, const QStringList &taken)
     for (QWidget *w : widgets) {
         const QString text = mnemonicText(w);
         // A text this function lettered goes back to its own, so a second call does not add a second '&'.
-        items << qMakePair(text == w->property(textSet).toString() ? w->property(textBefore).toString() : text, QChar());
+        const QString own = text == w->property(textSet).toString() ? w->property(textBefore).toString() : text;
+        items << qMakePair(own, uncased(own) ? englishLetter(own) : QChar());
     }
 
     const QStringList texts = withMnemonics(items);
