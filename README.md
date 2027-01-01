@@ -39,14 +39,15 @@ HTTraQt works from the keyboard alone:
 - Menus, buttons, check boxes and labelled fields have Alt letters, in every language.
 - F6 and Shift+F6 move between the project tree and the wizard page.
 - F1 opens the help page for the current step or dialog.
+- Esc closes a dialog, and during a mirror it asks whether to stop it.
 
-Screen readers read a name for every control, except a few gaps that the CI check lists. HTTraQt built with Qt 6.8 or later also has screen readers announce a pause, an error or the end of a mirror. HTTraQt uses the system's theme and font size.
+Screen readers read a name for every control. HTTraQt built with Qt 6.8 or later also has screen readers announce a pause, an error or the end of a mirror. HTTraQt uses the system's theme and font size. It only darkens faint placeholder text and focus rings.
 
 CI checks these points on each change:
 
 - Tab reaches every control, and every control has a name.
 - Every button, check box and labelled field has its own Alt letter.
-- Text and focus rings have enough contrast in light and dark themes, and no control is squeezed below 24 pixels.
+- Text and focus rings have enough contrast on the Fusion style in light and dark themes, and no control is squeezed below 24 pixels.
 - The Orca screen reader walks the wizard on Linux.
 
 Nobody has tried NVDA, Narrator or VoiceOver yet. [ACCESSIBILITY.md](ACCESSIBILITY.md) gives the rules that every change follows. Please report accessibility problems as issues.
