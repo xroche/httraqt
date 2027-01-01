@@ -67,19 +67,21 @@ void MirrorLock::hold(const QString &folder)
 {
     release();
 
-    if (!QDir().mkpath(lockDir())) {
-        qWarning("HTTraQt: cannot make %s, so other windows cannot see this mirror", qPrintable(lockDir()));
-        return;
-    }
-
     const QString base = lockDir() + "/" + QUuid::createUuid().toString(QUuid::WithoutBraces);
 
     // The folder is written before the lock appears, so a reader never skips a live mark that names none yet.
     // Another window has another working folder, so a relative base path must not reach the file.
     const QByteArray absolute = QFileInfo(folder).absoluteFilePath().toUtf8();
     QSaveFile path(base + ".path");
+    bool written = false;
 
-    if (!path.open(QIODevice::WriteOnly) || path.write(absolute) != absolute.size() || !path.commit()) {
+    // A second try, because another window's release() can remove the empty folder after mkpath.
+    for (int attempt = 0; attempt < 2 && !written; attempt++) {
+        written = QDir().mkpath(lockDir()) && path.open(QIODevice::WriteOnly) && path.write(absolute) == absolute.size()
+                  && path.commit();
+    }
+
+    if (!written) {
         qWarning("HTTraQt: cannot write %s, so other windows cannot see this mirror", qPrintable(path.fileName()));
         return;
     }
@@ -127,6 +129,9 @@ void MirrorLock::release()
         QFile::remove(lockName);
         lockName.clear();
     }
+
+    // Removes the folder only when it is empty, so a run leaves nothing on disk.
+    QDir().rmdir(lockDir());
 }
 
 bool mirrorRunsIn(const QString &folder)

@@ -4,6 +4,8 @@
 // A Stop pressed as the mirror starts stops it before it follows any link.
 // A launch also clears the status line a previous Stop left, and other windows see the mirror until it ends.
 
+#include <QFileInfo>
+#include <QStandardPaths>
 #include "ProgressTab.h"
 #include "mirrorlock.h"
 #include "wizardtest.h"
@@ -79,6 +81,11 @@ int finish(const QString &)
 
     if (!markedAtStart || mirrorRunsIn(projectDir)) {
         std::printf("FAIL: other windows see the mirror: at start %d, after the end %d\n", markedAtStart, mirrorRunsIn(projectDir));
+        return 1;
+    }
+
+    if (QFileInfo::exists(QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation) + "/mirrors")) {
+        std::printf("FAIL: the mirror marks folder survives the end of the mirror\n");
         return 1;
     }
 
