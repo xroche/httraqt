@@ -777,9 +777,8 @@ void HTTraQt::createActions()
 
     treeAct = new QAction(this);
     treeAct->setCheckable(true);
-    QAction *first = menuWindow->actions().value(0);
-    menuWindow->insertAction(first, treeAct);
-    menuWindow->insertSeparator(first);
+    menuWindow->insertAction(hideAct, treeAct); // after the macOS Minimize and Zoom, which come first there
+    menuWindow->insertSeparator(hideAct);
     connect(menuWindow, &QMenu::aboutToShow, this, [this] { treeAct->setChecked(splitter_2->sizes().value(0) > 0); });
     connect(treeAct, &QAction::triggered, this, &HTTraQt::showTree);
     connect(splitter_2, &QSplitter::splitterMoved, this, &HTTraQt::updateDirViewFocus);
