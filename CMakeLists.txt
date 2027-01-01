@@ -489,6 +489,7 @@ FOREACH(t
     dialogfocus
     dialogfree
     endoptions
+    enginerace
     endpage
     endtitle
     f1help
