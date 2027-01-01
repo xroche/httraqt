@@ -1698,6 +1698,13 @@ void testJsDialogs()
     pumpUntil(2000, ^{ return s->dialogs.firstObject != before; });
     std::printf("PROBE oui: return closed=%d\n", s->dialogs.firstObject != before);
     if (s->dialogs.firstObject == before) {
+        pumpUntil(3000, ^{ return (bool) before.alert.window.keyWindow; });
+        std::printf("PROBE oui: key after wait=%d sheet=%d\n", before.alert.window.keyWindow, before.alert.window.isSheet);
+        pressKey(before, @"\r", 36);
+        pumpUntil(2000, ^{ return s->dialogs.firstObject != before; });
+        std::printf("PROBE oui: second return, no binding, closed=%d\n", s->dialogs.firstObject != before);
+    }
+    if (s->dialogs.firstObject == before) {
         before.alert.buttons[0].keyEquivalent = @"\r";
         pressKey(before, @"\r", 36);
         pumpUntil(2000, ^{ return s->dialogs.firstObject != before; });
