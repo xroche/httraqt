@@ -37,6 +37,44 @@ extern char **environ;
 }
 @end
 
+/// A UI delegate that counts the file choosers WebKit asks for, then passes every call on.
+@interface WkPanelCounter : NSProxy
+@property(nonatomic, strong) id<WKUIDelegate> target;
+@property int panels;
+@end
+
+@implementation WkPanelCounter
+- (instancetype)initWithTarget:(id<WKUIDelegate>)target
+{
+    _target = target;
+    return self;
+}
+
+- (void)webView:(WKWebView *)v
+    runOpenPanelWithParameters:(WKOpenPanelParameters *)params
+              initiatedByFrame:(WKFrameInfo *)frame
+             completionHandler:(void (^)(NSArray<NSURL *> *))handler
+{
+    self.panels++;
+    [self.target webView:v runOpenPanelWithParameters:params initiatedByFrame:frame completionHandler:handler];
+}
+
+- (BOOL)respondsToSelector:(SEL)sel
+{
+    return [self.target respondsToSelector:sel];
+}
+
+- (NSMethodSignature *)methodSignatureForSelector:(SEL)sel
+{
+    return [(NSObject *) self.target methodSignatureForSelector:sel];
+}
+
+- (void)forwardInvocation:(NSInvocation *)inv
+{
+    [inv invokeWithTarget:self.target];
+}
+@end
+
 namespace
 {
 
@@ -1574,12 +1612,12 @@ void testPopupSignIn(PopupStart start)
     api()->forget("wkpopsign", HTS_BL_PROFILE_MEMORY, 0);
 }
 
-/// Waits for the one JavaScript dialog of session SID, and returns it, or nil.
+/// Waits for the one dialog of session SID, and returns it, or nil.
 HtsBlJsDialog *waitDialog(hts_browser_login_id sid)
 {
     pumpUntil(waitMs, ^{
         Session *s = findSession(sid);
-        return s != nullptr && s->dialogs.count == 1 && s->dialogs[0].alert.window.visible;
+        return s != nullptr && s->dialogs.count == 1 && s->dialogs[0].sheet.visible;
     });
     Session *s = findSession(sid);
     return s != nullptr && s->dialogs.count == 1 ? s->dialogs[0] : nil;
@@ -1662,7 +1700,111 @@ void testJsDialogs()
     closeRun(r, HTS_BL_CLOSE_DISCARD);
 }
 
-enum class DialogIn { Login, Popup, Queued };
+/// Runs SCRIPT in V's page until it returns true. Returns false on timeout.
+bool pollPage(WKWebView *v, NSString *script)
+{
+    __block bool yes = false;
+    __block bool asking = false;
+    return pumpUntil(waitMs, ^{
+        if (!yes && !asking) {
+            asking = true;
+            [v evaluateJavaScript:script completionHandler:^(id r, NSError *) {
+                yes = [r isEqual:@YES];
+                asking = false;
+            }];
+        }
+
+        return yes;
+    });
+}
+
+/// Clicks element ELEMENT of V's page once it loads.
+void clickWhenLoaded(WKWebView *v, NSString *element)
+{
+    // WebKit runs this script as a user gesture, which a file input needs.
+    NSString *script = [NSString stringWithFormat:@"var e = document.getElementById('%@'); if (e) { e.click(); } !!e", element];
+    expect(pollPage(v, script), ("control: the page has " + std::string(element.UTF8String) + " to click").c_str());
+}
+
+/// A file input's chooser takes the input's options, and the page gets the files picked, or none on Cancel.
+void testFileChooser()
+{
+    Run run;
+    Run *r = &run;
+    expect(openRun(r, HTS_BL_PROFILE_MEMORY, "wkfilechooser") == HTS_BL_RESULT_OK, "open() for the file chooser check");
+    const hts_browser_login_id sid = r->sid;
+    Session *s = findSession(sid);
+    NSURL *picked = [NSURL fileURLWithPath:[NSTemporaryDirectory() stringByAppendingPathComponent:@"wkpicked.txt"]];
+
+    if (s == nullptr || ![@"x" writeToURL:picked atomically:YES encoding:NSUTF8StringEncoding error:nil]) {
+        expect(false, "the file chooser session is open, with a file to pick");
+        return;
+    }
+
+    [s->view loadHTMLString:@"<!DOCTYPE html><input type=file id=one><input type=file id=many multiple>"
+                             "<input type=file id=dir webkitdirectory>"
+                    baseURL:[NSURL URLWithString:@"http://wk.test/files"]];
+
+    WkPanelCounter *counter = [[WkPanelCounter alloc] initWithTarget:s->view.UIDelegate];
+    s->view.UIDelegate = (id<WKUIDelegate>) counter;
+
+    for (NSString *input in @[@"one", @"many", @"dir"]) {
+        const bool dir = [input isEqualToString:@"dir"];
+        const int asked = counter.panels;
+        clickWhenLoaded(s->view, input);
+        HtsBlJsDialog *d = waitDialog(sid);
+        expect(counter.panels == asked + 1,
+               ("WebKit asks once for the chooser of " + std::string(input.UTF8String) + ", asked " +
+                std::to_string(counter.panels - asked)).c_str());
+        NSOpenPanel *panel = [d.sheet isKindOfClass:[NSOpenPanel class]] ? (NSOpenPanel *) d.sheet : nil;
+        expect(panel != nil && s->window.attachedSheet == panel,
+               ("the file chooser of " + std::string(input.UTF8String) + " is a sheet on the login window").c_str());
+        expect(panel != nil && (dir || panel.allowsMultipleSelection == [input isEqualToString:@"many"]),
+               "the chooser takes several files only for a multiple input");
+        expect(panel != nil && panel.canChooseDirectories == dir && panel.canChooseFiles == !dir,
+               "a folder input chooses folders only, and a file input files only");
+        const bool pick = [input isEqualToString:@"one"];
+        __block int calls = 0;
+        __block BOOL said = !pick;
+
+        if (d != nil) {
+            void (^handler)(BOOL, NSString *) = d.handler;
+            d.handler = ^(BOOL ok, NSString *text) {
+                calls++;
+                said = ok;
+                handler(ok, text);
+            };
+            // The system chooser runs in another process, so the test cannot pick there.
+            d.files = ^{
+                return @[picked];
+            };
+        }
+
+        [d.parent endSheet:d.sheet returnCode:pick ? NSModalResponseOK : NSModalResponseCancel];
+        pumpUntil(waitMs, ^{
+            return calls > 0 && s->dialogs.count == 0;
+        });
+        expect(calls == 1 && said == pick && s->dialogs.count == 0, "the chooser answers the page once");
+        // WebKit opens no new chooser until the page has the last one's files.
+        expect(!pick || pollPage(s->view, @"one.files.length == 1"), "the page gets the picked file");
+    }
+
+    __block NSString *got = nil;
+    [s->view evaluateJavaScript:@"[one.files.length, one.files.length ? one.files[0].name : '', many.files.length].join()"
+              completionHandler:^(id v, NSError *) {
+                  got = [v isKindOfClass:[NSString class]] ? v : @"?";
+              }];
+    pumpUntil(waitMs, ^{
+        return got != nil;
+    });
+    expect([got isEqualToString:@"1,wkpicked.txt,0"],
+           ("the page gets the picked file, and none on Cancel, got " + std::string(got.UTF8String ?: "nil")).c_str());
+    [NSFileManager.defaultManager removeItemAtURL:picked error:nil];
+    s->view.UIDelegate = counter.target;
+    closeRun(r, HTS_BL_CLOSE_DISCARD);
+}
+
+enum class DialogIn { Login, Popup, Queued, Chooser, PopupChooser };
 enum class DialogEnd { Discard, Harvest, ClosePopup };
 
 /// Ending a login or a popup during a dialog answers it no once, and takes its sheet away.
@@ -1673,10 +1815,11 @@ void testJsDialogEnds(DialogIn where, DialogEnd how)
     expect(openRun(r, HTS_BL_PROFILE_MEMORY, "wkjsdialogend") == HTS_BL_RESULT_OK, "open() for the dialog end check");
     const hts_browser_login_id sid = r->sid;
     Session *s = findSession(sid);
+    const bool popup = where == DialogIn::Popup || where == DialogIn::PopupChooser;
     int port = 0;
-    const int fd = where == DialogIn::Popup ? listenLoopback(&port) : -1;
+    const int fd = popup ? listenLoopback(&port) : -1;
 
-    if (s == nullptr || (where == DialogIn::Popup && fd < 0)) {
+    if (s == nullptr || (popup && fd < 0)) {
         expect(false, "the dialog end session is open");
 
         if (fd >= 0) {
@@ -1686,25 +1829,40 @@ void testJsDialogEnds(DialogIn where, DialogEnd how)
         return;
     }
 
-    NSString *page = where == DialogIn::Popup
+    NSString *page = popup
                      ? [NSString stringWithFormat:@"<!DOCTYPE html><script>window.open('http://127.0.0.1:%d/pop');</script>", port]
+                     : where == DialogIn::Chooser ? @"<!DOCTYPE html><input type=file id=f>"
                      : @"<!DOCTYPE html><script>confirm('q'); confirm('q2');</script>";
     [s->view loadHTMLString:page baseURL:[NSURL URLWithString:@"http://wk.test/end"]];
 
-    if (where == DialogIn::Popup) {
+    if (where == DialogIn::Chooser) {
+        clickWhenLoaded(s->view, @"f");
+    }
+
+    if (popup) {
         std::string head;
         const int c = acceptRequest(fd, &head);
-        answerAndClose(c, "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nConnection: close\r\n\r\n"
-                       "<script>confirm('q');</script>");
+        answerAndClose(c, where == DialogIn::Popup
+                       ? "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nConnection: close\r\n\r\n<script>confirm('q');</script>"
+                       : "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nConnection: close\r\n\r\n<input type=file id=f>");
         ::close(fd);
     }
 
+    if (where == DialogIn::PopupChooser) {
+        pumpUntil(waitMs, ^{
+            return s->popups.count == 1;
+        });
+        clickWhenLoaded(s->popups.firstObject.view, @"f");
+    }
+
     HtsBlJsDialog *d = waitDialog(sid);
-    expect(d != nil, "control: the page's confirm() shows");
+    expect(d != nil, "control: the page's dialog shows");
+    const bool chooser = where == DialogIn::Chooser || where == DialogIn::PopupChooser;
     NSBundle *appKit = [NSBundle bundleForClass:[NSAlert class]];
-    expect(d.alert.buttons.count == 2
-           && [d.alert.buttons[0].title isEqualToString:[appKit localizedStringForKey:@"OK" value:@"" table:@"Common"]]
-           && [d.alert.buttons[1].title isEqualToString:[appKit localizedStringForKey:@"Cancel" value:@"" table:@"Common"]],
+    expect(chooser
+           || (d.alert.buttons.count == 2
+               && [d.alert.buttons[0].title isEqualToString:[appKit localizedStringForKey:@"OK" value:@"" table:@"Common"]]
+               && [d.alert.buttons[1].title isEqualToString:[appKit localizedStringForKey:@"Cancel" value:@"" table:@"Common"]]),
            "with no host text, the buttons take AppKit's OK and Cancel");
 
     if (where == DialogIn::Queued && d != nil) {
@@ -1717,7 +1875,7 @@ void testJsDialogEnds(DialogIn where, DialogEnd how)
         d = s->dialogs.firstObject;
     }
 
-    NSWindow *on = where == DialogIn::Popup ? (s->popups.count == 1 ? s->popups[0].window : nil) : s->window;
+    NSWindow *on = popup ? (s->popups.count == 1 ? s->popups[0].window : nil) : s->window;
     expect(d != nil && on != nil && d.parent == on, "the dialog is a sheet on the window of its page");
     __block int calls = 0;
     __block BOOL said = YES;
@@ -1750,7 +1908,7 @@ void testJsDialogEnds(DialogIn where, DialogEnd how)
 
     expect(r->ends == 1, "the login ends once");
     expect(calls == 1 && !said, "the page gets one answer, no");
-    expect(d != nil && d.alert.window.sheetParent == nil, "the sheet leaves its window");
+    expect(d != nil && d.sheet.sheetParent == nil, "the sheet leaves its window");
     pumpUntil(500, ^{
         return false;
     });
@@ -2121,6 +2279,18 @@ int main(int argc, char **argv)
         }
         @autoreleasepool {
             testJsDialogEnds(DialogIn::Popup, DialogEnd::ClosePopup);
+        }
+        @autoreleasepool {
+            testFileChooser();
+        }
+        @autoreleasepool {
+            testJsDialogEnds(DialogIn::Chooser, DialogEnd::Discard);
+        }
+        @autoreleasepool {
+            testJsDialogEnds(DialogIn::Chooser, DialogEnd::Harvest);
+        }
+        @autoreleasepool {
+            testJsDialogEnds(DialogIn::PopupChooser, DialogEnd::ClosePopup);
         }
         @autoreleasepool {
             testPendingHistoryFinalUrl();

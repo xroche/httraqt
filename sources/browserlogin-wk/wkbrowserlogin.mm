@@ -52,13 +52,15 @@
 @property(nonatomic, strong) NSURL *provisional; // a redirect may leave this URL, so the popup keeps it
 @end
 
-/// A JavaScript dialog sheet answers its page exactly once.
+/// A JavaScript dialog or file chooser sheet answers its page exactly once.
 @interface HtsBlJsDialog : NSObject
 @property(nonatomic, weak) WKWebView *view;
 @property(nonatomic, weak) NSWindow *parent; // the window the sheet is on
-@property(nonatomic, strong) NSAlert *alert;
+@property(nonatomic, strong) NSWindow *sheet;
+@property(nonatomic, strong) NSAlert *alert; // JavaScript dialogs only
 @property(nonatomic, strong) NSTextField *input; // prompt() only
 @property(nonatomic, copy) void (^handler)(BOOL ok, NSString *text); // the page's completion handler
+@property(nonatomic, copy) NSArray<NSURL *> * (^files)(void); // the chooser's pick, which a test can replace
 - (void)answer:(BOOL)ok;
 @end
 
@@ -990,7 +992,7 @@ void endDialogs(Session *s, WKWebView *v)
         if (v == nil || d.view == v) {
             [s->dialogs removeObject:d];
             [d answer:NO];
-            [d.parent endSheet:d.alert.window returnCode:NSModalResponseAbort];
+            [d.parent endSheet:d.sheet returnCode:NSModalResponseAbort];
         }
     }
 }
@@ -1004,16 +1006,38 @@ NSString *buttonText(Session *s, size_t index, NSString *key)
            : [[NSBundle bundleForClass:[NSAlert class]] localizedStringForKey:key value:key table:@"Common"];
 }
 
-/// Shows a KIND dialog of V as a sheet on its window. ANSWER gets no at once if the session is not open or the window
-/// is hidden.
+/// Returns V's window, or nil if it is hidden or S is not open or nullptr.
+NSWindow *dialogWindow(Session *s, WKWebView *v)
+{
+    NSWindow *win = v.window;
+
+    // A popup that has not loaded a web page yet stays hidden, so its dialogs are refused.
+    return s == nullptr || s->state != State::Open || win == nil || !(win.visible || win.miniaturized) ? nil : win;
+}
+
+using SheetDone = void (^)(NSModalResponse);
+
+/// Adds D to S's dialogs. Returns the sheet's completion, which removes D and answers ok when the sheet returns ACCEPT.
+SheetDone trackDialog(hts_browser_login_id sid, Session *s, HtsBlJsDialog *d, NSModalResponse accept)
+{
+    [s->dialogs addObject:d];
+    return ^(NSModalResponse r) {
+        if (Session *t = findSession(sid)) {
+            [t->dialogs removeObject:d];
+        }
+
+        [d answer:r == accept];
+    };
+}
+
+/// Shows a KIND dialog of V as a sheet on its window. ANSWER gets no at once if dialogWindow() is nil.
 void showDialog(hts_browser_login_id sid, WKWebView *v, WKFrameInfo *frame, JsKind kind, NSString *message,
                 NSString *defaultText, void (^answer)(BOOL ok, NSString *text))
 {
     Session *s = findSession(sid);
-    NSWindow *win = v.window;
+    NSWindow *win = dialogWindow(s, v);
 
-    // A popup that has not loaded a web page yet stays hidden, so its dialogs are refused.
-    if (s == nullptr || s->state != State::Open || win == nil || !(win.visible || win.miniaturized)) {
+    if (win == nil) {
         answer(NO, nil);
         return;
     }
@@ -1049,17 +1073,41 @@ void showDialog(hts_browser_login_id sid, WKWebView *v, WKFrameInfo *frame, JsKi
 
     d.view = v;
     d.parent = win;
+    d.sheet = a.window;
     d.alert = a;
     d.handler = answer;
-    [s->dialogs addObject:d];
-    [a beginSheetModalForWindow:win
-              completionHandler:^(NSModalResponse r) {
-                  if (Session *t = findSession(sid)) {
-                      [t->dialogs removeObject:d];
-                  }
+    [a beginSheetModalForWindow:win completionHandler:trackDialog(sid, s, d, NSAlertFirstButtonReturn)];
+}
 
-                  [d answer:r == NSAlertFirstButtonReturn];
-              }];
+/// Shows the file chooser of V as a sheet on its window. ANSWER gets nil at once if dialogWindow() is nil.
+void showOpenPanel(hts_browser_login_id sid, WKWebView *v, WKOpenPanelParameters *params,
+                   void (^answer)(NSArray<NSURL *> *urls))
+{
+    Session *s = findSession(sid);
+    NSWindow *win = dialogWindow(s, v);
+
+    if (win == nil) {
+        answer(nil);
+        return;
+    }
+
+    NSOpenPanel *panel = [NSOpenPanel openPanel];
+    // A folder input picks folders only, as Qt's does. WebKit gives no public accepted types, so every file shows.
+    panel.allowsMultipleSelection = params.allowsMultipleSelection;
+    panel.canChooseDirectories = params.allowsDirectories;
+    panel.canChooseFiles = !params.allowsDirectories;
+    HtsBlJsDialog *d = [HtsBlJsDialog new];
+    d.view = v;
+    d.parent = win;
+    d.sheet = panel;
+    d.files = ^{
+        return panel.URLs;
+    };
+    __weak HtsBlJsDialog *weak = d;
+    d.handler = ^(BOOL ok, NSString *) {
+        answer(ok ? weak.files() : nil);
+    };
+    [panel beginSheetModalForWindow:win completionHandler:trackDialog(sid, s, d, NSModalResponseOK)];
 }
 
 /// Closes popup P and forgets it.
@@ -1870,6 +1918,15 @@ bool testPinned(SecTrustRef trust)
     });
 }
 
+- (void)webView:(WKWebView *)webView
+    runOpenPanelWithParameters:(WKOpenPanelParameters *)parameters
+              initiatedByFrame:(WKFrameInfo *)frame
+             completionHandler:(void (^)(NSArray<NSURL *> *URLs))handler
+{
+    (void) frame;
+    showOpenPanel(self.sid, webView, parameters, handler);
+}
+
 - (void)webViewWebContentProcessDidTerminate:(WKWebView *)webView
 {
     const hts_browser_login_id sid = self.sid;
@@ -2025,6 +2082,15 @@ bool testPinned(SecTrustRef trust)
     showDialog(self.sid, webView, frame, JsKind::Prompt, prompt, defaultText, ^(BOOL ok, NSString *text) {
         handler(ok ? text : nil);
     });
+}
+
+- (void)webView:(WKWebView *)webView
+    runOpenPanelWithParameters:(WKOpenPanelParameters *)parameters
+              initiatedByFrame:(WKFrameInfo *)frame
+             completionHandler:(void (^)(NSArray<NSURL *> *URLs))handler
+{
+    (void) frame;
+    showOpenPanel(self.sid, webView, parameters, handler);
 }
 
 @end

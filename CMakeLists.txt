@@ -695,6 +695,7 @@ IF(Python3_Interpreter_FOUND)
         $<TARGET_FILE:${CMAKE_PROJECT_NAME}> HOME smoke_mirror ENV QT_QPA_PLATFORM=offscreen
         PROPERTIES TIMEOUT 900)
     HTTRAQT_ADD_TEST(prune_locales COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/prune_locales_test.py)
+    HTTRAQT_ADD_TEST(whatsnew COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/whatsnew_test.py)
     FIND_PACKAGE(Git)
     IF(GIT_FOUND)
         HTTRAQT_ADD_TEST(gen_reuse_toml COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/gen_reuse_toml_test.py)
@@ -800,6 +801,7 @@ IF(UNIX AND NOT APPLE)
         RENAME io.github.xroche.httraqt.metainfo.xml
         PERMISSIONS OWNER_READ GROUP_READ WORLD_READ)
     INSTALL(FILES "${PROJECT_SOURCE_DIR}/man/httraqt.1" DESTINATION ${CMAKE_INSTALL_MANDIR}/man1)
+    INSTALL(FILES "${PROJECT_SOURCE_DIR}/NEWS.md" DESTINATION ${CMAKE_INSTALL_DOCDIR})
 ENDIF()
 
 

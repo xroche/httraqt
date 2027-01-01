@@ -228,6 +228,9 @@ void checkAbout()
                && about->label_3->focusPolicy() == Qt::NoFocus, "Tab reaches the About links, and skips the text without links");
         QScrollArea *scroll = d->findChild<QScrollArea *>();
         expect(scroll != nullptr && scroll->focusPolicy() == Qt::NoFocus, "Tab skips the About scroll area");
+        // LinkLabel selects a link only on a Tab focus-in, which an inactive dialog never gets.
+        d->activateWindow();
+        expect(QTest::qWaitFor([d] { return d->isActiveWindow(); }), "About is the active window");
         QStringList stops;
 
         for (Qt::Key key : {Qt::Key_Tab, Qt::Key_Tab, Qt::Key_Backtab, Qt::Key_Backtab, Qt::Key_Backtab}) {

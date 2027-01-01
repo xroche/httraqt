@@ -214,7 +214,7 @@ jobs:
           fi
           for f in bin/httraqt share/applications/httraqt.desktop share/icons/hicolor/64x64/apps/httraqt.png \
               share/icons/hicolor/symbolic/apps/httraqt-symbolic.svg \
-              share/metainfo/io.github.xroche.httraqt.metainfo.xml share/mime/packages/httraqt.xml share/man/man1/httraqt.1; do
+              share/metainfo/io.github.xroche.httraqt.metainfo.xml share/mime/packages/httraqt.xml share/man/man1/httraqt.1 share/doc/httraqt/NEWS.md; do
             test -f "$stage/opt/hq/$f" || { echo "::error::missing $f"; exit 1; }
           done
           desktop-file-validate "$stage/opt/hq/share/applications/httraqt.desktop"
@@ -515,6 +515,7 @@ jobs:
           dmg="$(echo "$RUNNER_TEMP"/rel/HTTraQt-*-macos-arm64.dmg)"
           mkdir -p "$RUNNER_TEMP/cli"
           hdiutil attach -nobrowse -readonly -mountpoint "$RUNNER_TEMP/rel-mnt" "$dmg"
+          test -s "$RUNNER_TEMP/rel-mnt/whatsnew.txt"
           ditto "$RUNNER_TEMP/rel-mnt/HTTraQt.app" "$RUNNER_TEMP/cli/HTTraQt.app"
           hdiutil detach "$RUNNER_TEMP/rel-mnt"
           cli="$RUNNER_TEMP/cli/HTTraQt.app/Contents/MacOS/httrack"
@@ -956,6 +957,7 @@ jobs:
           $p = Start-Process -FilePath $setup.FullName -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/CURRENTUSER", "/DIR=$env:RUNNER_TEMP\installed" -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "the installer exited with $($p.ExitCode)" }
           if (-not (Test-Path "$env:RUNNER_TEMP\installed\WhttBrowserLogin.dll")) { throw "the installer did not install WhttBrowserLogin.dll" }
+          if (-not (Get-Content -Raw "$env:RUNNER_TEMP\installed\whatsnew.txt").Contains("`r`n")) { throw "the installer did not install whatsnew.txt with CRLF lines" }
 
       - name: Start the installed app with the engine and Qt hidden
         shell: pwsh
@@ -1137,8 +1139,9 @@ jobs:
   # Debian ships a libhttrack too old for us, so the job packages httrack master first.
   deb:
     name: deb package (lintian)
-    runs-on: ubuntu-24.04
-    container: debian:sid
+    # The sid slot runs sid itself and has no container engine.
+    runs-on: ${{ vars.SELFHOSTED_SID_ON == '1' && github.actor == 'xroche' && github.triggering_actor == 'xroche' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == 'xroche/httraqt' && github.event.pull_request.user.login == 'xroche')) && 'selfhosted-httraqt-sid' || 'ubuntu-24.04' }}
+    container: ${{ !(vars.SELFHOSTED_SID_ON == '1' && github.actor == 'xroche' && github.triggering_actor == 'xroche' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == 'xroche/httraqt' && github.event.pull_request.user.login == 'xroche'))) && 'debian:sid' || '' }}
     timeout-minutes: 60
     # A container job runs sh by default.
     defaults:
@@ -1266,9 +1269,10 @@ jobs:
 
   rpm:
     name: rpm package (rpmlint)
-    runs-on: ubuntu-24.04
+    # The Fedora slot runs the image pinned below, so it needs no container.
+    runs-on: ${{ vars.SELFHOSTED_FEDORA_ON == '1' && github.actor == 'xroche' && github.triggering_actor == 'xroche' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == 'xroche/httraqt' && github.event.pull_request.user.login == 'xroche')) && 'selfhosted-httraqt-fedora' || 'ubuntu-24.04' }}
     # fedora:45
-    container: fedora@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c
+    container: ${{ !(vars.SELFHOSTED_FEDORA_ON == '1' && github.actor == 'xroche' && github.triggering_actor == 'xroche' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == 'xroche/httraqt' && github.event.pull_request.user.login == 'xroche'))) && 'fedora@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c' || '' }}
     timeout-minutes: 60
     defaults:
       run:
@@ -1322,6 +1326,7 @@ jobs:
           install -d -o builder "$RUNNER_TEMP/rpms"
           su builder -c 'git config --global --add safe.directory "$GITHUB_WORKSPACE" &&
             bash tools/mkrpm.sh "$RUNNER_TEMP/rpms"'
+          rpm -qlp "$RUNNER_TEMP"/rpms/httraqt-[0-9]*."$(uname -m)".rpm | grep -x /usr/share/doc/httraqt/NEWS.md
 
   clang-tidy:
     name: clang-tidy
