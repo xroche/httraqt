@@ -382,6 +382,11 @@ int main(int argc, char **argv)
             }
 
             several = files->fileMode() == QFileDialog::ExistingFiles;
+            // selectFile() leaves the name box alone while it has the focus.
+            if (QWidget *focused = files->focusWidget()) {
+                focused->clearFocus();
+            }
+
             files->selectFile("\"p1.whtt\" \"p2.whtt\"");
             QMetaObject::invokeMethod(files, "accept", Qt::QueuedConnection);
         } else {
