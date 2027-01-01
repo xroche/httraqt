@@ -357,19 +357,16 @@ def activate(limit=60):
 
 def visible_windows():
     """Return the id and name of every visible window, for a failure message."""
-    ids = subprocess.run(
-        ["xdotool", "search", "--onlyvisible", "--name", ""],
-        capture_output=True,
-        text=True,
-        timeout=10,
-    ).stdout.split()
-    names = []
-    for w in ids:
-        r = subprocess.run(
-            ["xdotool", "getwindowname", w], capture_output=True, text=True, timeout=10
+    search = ["xdotool", "search", "--onlyvisible", "--name", ""]
+    try:
+        ids = subprocess.run(search, capture_output=True, text=True, timeout=10)
+        names = subprocess.run(
+            search + ["getwindowname", "%@"], capture_output=True, text=True, timeout=10
         )
-        names.append(f"{w} {r.stdout.strip()!r}")
-    return ", ".join(names) or "none"
+    except (subprocess.TimeoutExpired, OSError) as e:
+        return f"cannot list them: {e}"
+    pairs = zip(ids.stdout.split(), names.stdout.splitlines())
+    return ", ".join(f"{w} {n!r}" for w, n in pairs) or "none"
 
 
 def wait_for(what, ready, limit):
