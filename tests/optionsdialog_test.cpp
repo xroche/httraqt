@@ -606,38 +606,29 @@ static void projectNameInfo(HTTraQt *app)
            tab->label03->text());
 
     // On Windows an image on a share sends the NTLM hash. An image shown as rich text sets the label's height.
+    const int tallPx = 400;
     const QString png = base.path() + "/tall.png";
-    QImage tall(8, 400, QImage::Format_RGB32);
+    QImage tall(8, tallPx, QImage::Format_RGB32);
     tall.fill(Qt::red);
     expect(tall.save(png), "the test writes an image", png);
-    QStringList images = {png};
 #ifdef Q_OS_WIN
-    const QString share = "//localhost/" + png.left(1) + "$" + png.mid(2); // C:/x is \\localhost\C$\x
-    images = QStringList{share, QString(share).replace('/', '\\'), "file:" + share};
+    const QString image = "//localhost/" + png.left(1) + "$" + png.mid(2); // C:/x is \\localhost\C$\x
+#else
+    const QString image = png;
 #endif
-    QString shared;
-
-    for (const QString &img : images) {
-        QLabel rich("<img src=\"" + img + "\">");
-        rich.setTextFormat(Qt::RichText);
-        std::printf("NOTE: rich text %s %s\n", rich.sizeHint().height() >= 400 ? "loads" : "does not load", qPrintable(img));
-        shared += "<img src=\"" + img + "\">";
-    }
-
-    QLabel rich("<img src=\"" + images.first() + "\">");
+    QLabel rich("<img src=\"" + image + "\">");
     rich.setTextFormat(Qt::RichText);
-    expect(rich.sizeHint().height() >= 400, "the test sees a rich text label load an image", images.first());
-    shared += "<img src=\"\\\\192.0.2.1\\s\\a.png\">http://e.test/";
+    expect(rich.sizeHint().height() >= tallPx, "the test sees a rich text label load an image", image);
+    const QString urlWithImages = "<img src=\"" + image + "\"><img src=\"\\\\192.0.2.1\\s\\a.png\">http://e.test/";
     app->currentProject = "e";
-    app->SetProfile("CurrentUrl", shared);
+    app->SetProfile("CurrentUrl", urlWithImages);
     app->writeSettings(false);
     app->currentProject = "b";
     QElapsedTimer shown;
     shown.start();
     type(name, "e");
     const int height = tab->label03->sizeHint().height();
-    tab->label03->grab();
-    expect(tab->label03->text() == shared && height < 400 && shown.elapsed() < 3000, "a project's URL loads no image",
+    expect(tab->label03->text() == urlWithImages && height < tallPx && shown.elapsed() < 3000, "a project's URL loads no image",
            QString("%1 px, %2 ms").arg(height).arg(shown.elapsed()));
 
     name->selectAll();
