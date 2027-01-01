@@ -807,6 +807,11 @@ void OptionsDialog::onSaveDefOptions()
         return;
     }
 
+    if (MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), translate(_SAVEDEFAULT), QMessageBox::Question, QMessageBox::No,
+                         translate(_SAVE_VERB)) != QMessageBox::Yes) {
+        return;
+    }
+
     // Only the defaults change here: the project takes the values on OK.
     const QMap<QString, QVariant> project = prOptions;
     getFromGUI();

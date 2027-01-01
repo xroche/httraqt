@@ -102,17 +102,24 @@ void HTTraQt::setLang(QAction* mnu)
     mnu = langGroup->checkedAction();
     currentLang = mnu->data().toString();
 
-    if (getLangTable() == false) {
-        qDebug() << "setLang" << false;
+    // As at startup, a catalog that fails to load leaves English. With no catalog at all, English is built in.
+    const bool failed = !getLangTable() && findCatalog(catalogs, currentLang) >= 0;
+
+    if (failed) {
+        currentLang = "English";
+
+        for (QAction *act : actLangSelect) {
+            if (act->data().toString() == currentLang) {
+                act->setChecked(true);
+            }
+        }
     }
 
-    disconnect(langGroup, &QActionGroup::triggered, this, &HTTraQt::setLang);
-
-    mnu->setChecked(true);
-
-    connect(langGroup, &QActionGroup::triggered, this, &HTTraQt::setLang);
-
     setLangGUI();
+
+    if (failed) {
+        MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), translate(_LANGFILE_FAILED), QMessageBox::Warning);
+    }
 }
 
 

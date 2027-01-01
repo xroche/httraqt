@@ -1494,12 +1494,16 @@ static void sizeAndPauseFields(HTTraQt *app)
 // Does "Save as default" change the defaults only, so Cancel still leaves the project as it was?
 static void saveDefaultKeepsProject(HTTraQt *app)
 {
-    QTimer answerer; // types the build string, then answers No to selecting it
-    QObject::connect(&answerer, &QTimer::timeout, &answerer, [] {
+    QTimer answerer; // types the build string, answers No to selecting it, and saveAnswer to saving the defaults
+    int asked = 0;
+    QMessageBox::StandardButton saveAnswer = QMessageBox::No;
+    QObject::connect(&answerer, &QTimer::timeout, &answerer, [&asked, &saveAnswer] {
         QWidget *w = QApplication::activeModalWidget();
 
         if (QMessageBox *box = qobject_cast<QMessageBox *>(w)) {
-            box->button(QMessageBox::No)->click();
+            const bool saving = box->text() == cTranslator::translate(_SAVEDEFAULT);
+            asked += saving && box->defaultButton() == box->button(QMessageBox::No);
+            box->button(saving ? saveAnswer : QMessageBox::No)->click();
         } else if (w != nullptr && w->objectName() == "BuildStringDialog") {
             w->findChild<QLineEdit *>("lineEdit")->setText("%h/default");
             w->findChild<QPushButton *>("okButton")->click();
@@ -1511,6 +1515,12 @@ static void saveDefaultKeepsProject(HTTraQt *app)
     OptionsDialog d(app);
     d.findChild<QCheckBox *>("label1022")->setChecked(true);
     d.findChild<QPushButton *>("label1209")->click(); // the build string is saved by the page's own code, not the widget table
+    userSettings().remove("Near");
+    userSettings().remove("BuildString");
+    d.findChild<QPushButton *>("pushDefault")->click();
+    expect(asked == 1 && !userSettings().contains("Near") && !userSettings().contains("BuildString"),
+           "Save as default asks first with No as default, and No saves nothing");
+    saveAnswer = QMessageBox::Yes;
     d.findChild<QPushButton *>("pushDefault")->click();
     const auto projectKept = [] {
         return cOptions::prOptions["Near"].toInt() == 0 && cOptions::prOptions["BuildString"] == "%h/project";

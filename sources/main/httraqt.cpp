@@ -422,7 +422,7 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
 
     // Without catalogs the built-in English is expected, so only a failed catalog load is an error.
     if (!langLoaded && !catalogs.isEmpty()) {
-        MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), translate(_LANGFILE_FAILED), QMessageBox::Critical);
+        MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), translate(_LANGFILE_FAILED), QMessageBox::Warning);
 
         currentLang = "English";
         selectedLang = "en";

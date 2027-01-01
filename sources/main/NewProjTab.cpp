@@ -84,6 +84,7 @@ void NewProjTab::translateTab()
     editBasePath->setToolTip(translate(_BASEPATH_TIP));
     label1228->setToolTip(translate(_SELECT_PATH_TIP));
     label1228->setAccessibleName(translate(_SELECT_PATH_TIP)); // the button only shows "..."
+    updateNext();
 }
 
 
@@ -97,14 +98,14 @@ bool NewProjTab::testIt()
     QString baseDir = editBasePath->text();
 
     if (baseDir.length() <= 0) {
-        MessageBox::exec(this, translate(_NODIR), translate(_BASEPATH_EMPTY), QMessageBox::Critical);
+        MessageBox::exec(this, translate(_NODIR), translate(_BASEPATH_EMPTY), QMessageBox::Warning);
         editBasePath->setFocus(Qt::OtherFocusReason);
         return (false);
     }
 
     if (!makeBaseFolder(baseDir)) {
         MessageBox::exec(this, translate(_CREATEERR), QString(translate(_MKDIR_FAILED)).arg(QDir::toNativeSeparators(baseDir)),
-                         QMessageBox::Critical);
+                         QMessageBox::Warning);
         editBasePath->setFocus(Qt::OtherFocusReason);
 
         return (false);
@@ -115,7 +116,7 @@ bool NewProjTab::testIt()
     const QString projName = usableProjectName(baseDir, comboProjName->currentText());
 
     if (projName.isEmpty()) {
-        MessageBox::exec(this, translate(_NOPROJ), translate(_TYPENEWPROJ), QMessageBox::Critical);
+        MessageBox::exec(this, translate(_NOPROJ), translate(_TYPENEWPROJ), QMessageBox::Warning);
         comboProjName->setFocus(Qt::OtherFocusReason);
 
         return (false);
@@ -130,7 +131,7 @@ bool NewProjTab::testIt()
     if (dr.exists() == false) {
         if (dr.mkpath(newPrDir) == false) {
             MessageBox::exec(this, translate(_CREATEERR), QString(translate(_MKDIR_FAILED)).arg(QDir::toNativeSeparators(newPrDir)),
-                             QMessageBox::Critical);
+                             QMessageBox::Warning);
             comboProjName->setFocus(Qt::OtherFocusReason);
 
             return false;
@@ -356,6 +357,8 @@ void NewProjTab::updateNext()
         setNameLabel(_PROJNAME);
     }
 
+    // Next is disabled, so the name field says why.
+    comboProjName->setAccessibleDescription(named ? QString() : translate(_TYPENEWPROJ).simplified());
     QPushButton *next = mainWindow->buttonsWidget->nextButton;
 
     // Qt would pass the focus on to Cancel, where the next Enter cancels the wizard.
