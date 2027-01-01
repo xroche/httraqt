@@ -16,7 +16,9 @@
 #include <QDialogButtonBox>
 #include <QDir>
 #include <QDropEvent>
+#include <QElapsedTimer>
 #include <QGroupBox>
+#include <QImage>
 #include <QKeyEvent>
 #include <QLineEdit>
 #include <QLocale>
@@ -602,6 +604,41 @@ static void projectNameInfo(HTTraQt *app)
     type(name, "c");
     expect(tab->label03->text() == markup && tab->label03->textFormat() == Qt::PlainText, "a project's URL is shown as plain text",
            tab->label03->text());
+
+    // On Windows an image on a share sends the NTLM hash. An image shown as rich text sets the label's height.
+    const QString png = base.path() + "/tall.png";
+    QImage tall(8, 400, QImage::Format_RGB32);
+    tall.fill(Qt::red);
+    expect(tall.save(png), "the test writes an image", png);
+    QStringList images = {png};
+#ifdef Q_OS_WIN
+    const QString share = "//localhost/" + png.left(1) + "$" + png.mid(2); // C:/x is \\localhost\C$\x
+    images = QStringList{share, QString(share).replace('/', '\\'), "file:" + share};
+#endif
+    QString shared;
+
+    for (const QString &img : images) {
+        QLabel rich("<img src=\"" + img + "\">");
+        rich.setTextFormat(Qt::RichText);
+        std::printf("NOTE: rich text %s %s\n", rich.sizeHint().height() >= 400 ? "loads" : "does not load", qPrintable(img));
+        shared += "<img src=\"" + img + "\">";
+    }
+
+    QLabel rich("<img src=\"" + images.first() + "\">");
+    rich.setTextFormat(Qt::RichText);
+    expect(rich.sizeHint().height() >= 400, "the test sees a rich text label load an image", images.first());
+    shared += "<img src=\"\\\\192.0.2.1\\s\\a.png\">http://e.test/";
+    app->currentProject = "e";
+    app->SetProfile("CurrentUrl", shared);
+    app->writeSettings(false);
+    app->currentProject = "b";
+    QElapsedTimer shown;
+    shown.start();
+    type(name, "e");
+    const int height = tab->label03->sizeHint().height();
+    tab->label03->grab();
+    expect(tab->label03->text() == shared && height < 400 && shown.elapsed() < 3000, "a project's URL loads no image",
+           QString("%1 px, %2 ms").arg(height).arg(shown.elapsed()));
 
     name->selectAll();
     QKeyEvent erase(QEvent::KeyPress, Qt::Key_Backspace, Qt::NoModifier);
