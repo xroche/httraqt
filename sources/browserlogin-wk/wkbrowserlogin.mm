@@ -1077,6 +1077,8 @@ void showDialog(hts_browser_login_id sid, WKWebView *v, WKFrameInfo *frame, JsKi
     d.alert = a;
     d.handler = answer;
     [a beginSheetModalForWindow:win completionHandler:trackDialog(sid, s, d, NSAlertFirstButtonReturn)];
+    // AppKit clears a Return set before the sheet shows, and binds it to no translated title.
+    a.buttons.firstObject.keyEquivalent = @"\r";
 }
 
 /// Shows the file chooser of V as a sheet on its window. ANSWER gets nil at once if dialogWindow() is nil.
