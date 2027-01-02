@@ -53,7 +53,37 @@ extern "C"
 #include <QByteArray>
 #include <QList>
 #include <QPair>
+#include <QVector>
 
+
+/// How a profile value is kept in prOptions and written to winprofile.ini.
+enum class OptionType {
+    Int,
+    LongLong,  // a 64-bit byte count
+    Megabytes, // a size limit, kept in MB as a double so byte counts round-trip
+    Rate,      // connections per second
+    Text,
+};
+
+/// One profile key: its type, the value a new project gets (-1 = engine default), and Flag bits.
+struct OptionSpec {
+    enum Flag {
+        NoFlags = 0,
+        ZeroIsUnset = 1, // HTTraQt 1.4 saved this limit unset as 0
+        ProjectOnly = 2, // the global defaults leave it out
+    };
+
+    QString key;
+    OptionType type;
+    QVariant def;
+    int flags;
+};
+
+/// Returns every profile key with its type, default and flags.
+const QVector<OptionSpec> &optionSpecs();
+
+/// Returns the spec of @p key, or nullptr for a key the profile does not have.
+const OptionSpec *optionSpec(const QString &key);
 
 class cOptions
 {

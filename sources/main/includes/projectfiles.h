@@ -9,6 +9,8 @@
 #include <QStringList>
 #include <QUrl>
 
+class QSettings;
+
 class QCommandLineParser;
 
 /// A project is the folder <baseDir>/<name>, with the file <baseDir>/<name>.whtt beside it.
@@ -52,17 +54,26 @@ bool isProjectDir(const ProjectRef &project);
 /// Is @p path itself a symbolic link or junction? A link in a parent folder does not count.
 bool isLinkFile(const QString &path);
 
-/// Writes @p data to @p path as a new file that only its owner can read on Unix. It replaces a regular file.
+/// Writes @p data to @p path as a new file that only its owner can read. It replaces a regular file.
+/// On Windows, the file gets an ACL with no inherited entry that lets in the user, SYSTEM and Administrators only.
 /// Returns false if @p path is a link or a folder, or if the write fails.
 bool writePrivateFile(const QString &path, const QByteArray &data = QByteArray());
 
-/// Removes the group and other rights of the regular file @p path on Unix. Returns false if it is a link or the change fails.
+/// Gives the regular file @p path the rights of writePrivateFile. Returns false if it is a link, or on Windows a hard link or an ACL
+/// that cannot change. A volume with no rights to change, such as FAT, counts as done.
 bool makePrivateFile(const QString &path);
 
+/// Makes the folder @p dir owner-only on Windows, for the files created in it too. A linked folder keeps its ACL.
+/// Returns false if @p dir is not a folder or its ACL cannot change. Unix leaves the mode alone.
+bool makePrivateFolder(const QString &dir);
+
 /// Gets @p path ready for QSettings, which keeps the mode of the file it rewrites.
-/// A missing file is created owner-only. An existing one loses its group and other rights, and a failure there only warns.
-/// Returns false if @p path is a link or not a regular file.
+/// A missing file is created owner-only, and an existing one goes through makePrivateFile. A folder named hts-cache goes through
+/// makePrivateFolder. Returns false if @p path is a link, not a regular file, or one of these fails.
 bool prepareSettingsFile(const QString &path);
+
+/// Saves @p s, whose file prepareSettingsFile readied, then passes the new file to makePrivateFile. Returns false if either fails.
+bool syncPrivateSettings(QSettings &s);
 
 /// Does the project folder @p dir hold a @p prefix cache: hts-cache/<prefix>.zip, or <prefix>.dat with <prefix>.ndx?
 bool hasMirrorCache(const QString &dir, const QString &prefix = "new");
@@ -111,17 +122,19 @@ extern bool (*trashMover)(const QString &path);
 /// Returns false and sets @p failed to the first path that could not be removed.
 bool removeProject(const ProjectRef &project, QString *failed);
 
-#ifndef Q_OS_WIN
-/// MountId names the mounted file system of an entry: the Linux mount id, else st_dev.
+/// Can the delete open @p name, as a folder listing gave it, as one entry of that folder?
+/// False for "", ".", ".." and any name with \, / or :, which a hostile file server may list.
+bool isPlainEntryName(const QString &name);
+
+/// MountId names the file system of an entry: the Linux mount id, the volume serial on Windows, else st_dev.
 using MountId = quint64;
 
-/// Tests set this seam. It gets each entry's path after its lstat and before its removal.
+/// Tests set this seam. It gets each entry's path after it is listed and before it is opened or removed.
 extern void (*removeStepHook)(const QString &path);
 
 /// Tests set this seam. It gets each opened folder's path and may change the @p mount read from it.
 /// Returning false acts as if the mount could not be read.
 extern bool (*mountIdHook)(const QString &path, MountId *mount);
-#endif
 
 /// Declares --help, --version and the optional project path on @p parser.
 void setupCommandLine(QCommandLineParser &parser);

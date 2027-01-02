@@ -3,6 +3,7 @@
 
 // A Stop pressed as the mirror starts stops it before it follows any link.
 // A launch also clears the status line a previous Stop left, and other windows see the mirror until it ends.
+// The options outlive the engine thread.
 
 #include <QFileInfo>
 #include <QStandardPaths>
@@ -23,6 +24,7 @@ bool staleStatus = false;
 bool markedAtStart = false;
 bool hadAppData = false;
 QString projectDir;
+bool optionsOutliveThread = false;
 
 // Each page links to the next one, so only a Stop ends the mirror.
 QByteArray serve(const QByteArray &path)
@@ -50,7 +52,12 @@ void setup(Page page)
     *once = QObject::connect(app->buttonsWidget->nextButton, &QAbstractButton::clicked, app->buttonsWidget->nextButton, [once] {
         QObject::disconnect(*once);
         delete once;
-        stopped = app->mth != nullptr;
+        stopped = app->engine.running();
+        // Runs on the engine thread as it ends. The sleep gives the GUI thread time to free the options too early.
+        QObject::connect(app->engine.thread.get(), &QThread::finished, app->engine.thread.get(), [] {
+            QThread::msleep(300);
+            optionsOutliveThread = app->engine.opt() != nullptr;
+        }, Qt::DirectConnection);
         staleStatus = !app->progressTab()->inforun->text().isEmpty();
         projectDir = app->currentProjectDir();
         markedAtStart = mirrorRunsIn(projectDir);
@@ -73,6 +80,11 @@ int finish(const QString &)
     // The engine can request the start page and robots.txt before Stop, so count only followed links.
     if (!stopped || linksFollowed > 0) {
         std::printf("FAIL: Stop pressed at the start: %d, %d links followed\n", stopped, linksFollowed);
+        return 1;
+    }
+
+    if (!optionsOutliveThread) {
+        std::printf("FAIL: the options were freed before the engine thread ended\n");
         return 1;
     }
 

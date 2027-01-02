@@ -120,10 +120,9 @@ extern "C"
 #endif
 
 
-#define NStatsBuffer     14
 #define MAX_LEN_INPROGRESS 40
 
-#include "htinterface.h"
+#include "enginesession.h"
 
 
 class buttonPanel;
@@ -136,21 +135,6 @@ class QEvent;
 class QMenu;
 class QTextEdit;
 class LogDialog;
-
-
-struct t_StatsBuffer {
-    QString name;
-    QString file;
-    QString strStatus;
-    int slot = -1;      // slot and id: cancel key for httrack master
-    unsigned int id = 0;
-    QString url_adr;
-    QString url_fil;
-    qint64 size = 0;
-    qint64 sizeTotal = 0; // -1: busy bar (receiving, length unknown); 0: nothing to show
-    int offset = 0;
-    QString details; // the text of the transfer details window
-};
 
 
 struct ProjectRef;
@@ -215,6 +199,10 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         /// Only the macOS Window menu shows Minimize and Zoom.
         QAction *minimizeAct = nullptr;
         QAction *zoomAct = nullptr;
+        /// Window > Show project tree, on every system.
+        QAction *treeAct = nullptr;
+        /// The menu reopens the tree at this width, and 0 means its size hint.
+        int treeWidth = 0;
         void setLangGUI();
         void translateActions();
         void translateActions(QAction* act, int id);
@@ -224,7 +212,6 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         void launch();
         void getMainOptionsFromGUI();
         void setMainOptionsToGUI();
-        void initSInfo();
 
         void readGUISettings();
         void readSettings(bool global);
@@ -234,7 +221,6 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         bool saveOptionsTo(const QString &fileName);
         void writeGUISettings();
 
-        void clearStatsBuffer();
         void getOptions();
         void onEndMirror();
         bool checkContinue(bool msg);
@@ -317,8 +303,10 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         /// As in WinHTTrack, a double-clicked .whtt opens as a project and any other file in its own program.
         /// A file that is not a web page, an image, a style sheet or a text asks first.
         void openTreeItem(const QModelIndex &index);
-        /// Switches panes, as WinHTTrack's F6 does. An empty tree is skipped.
+        /// Switches panes, as WinHTTrack's F6 does. An empty or closed tree is skipped.
         void switchPane();
+        /// Opens or closes the project tree pane, so that no splitter drag is needed.
+        void showTree(bool on);
         void setLang(QAction* mnu);
         /// Asks during a mirror, or before dropping changed wizard input. A running mirror stops first.
         void quit();
@@ -508,18 +496,8 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         QMenu* trayIconMenu = nullptr;
 
     public:
-        QThread* mth;
+        EngineSession engine;
         MirrorLock mirrorLock;
-        /// The engine's arguments, without argv[0]. launch() sets them before the engine thread starts.
-        QStringList engineArgs;
-        /// Has the engine ended? The engine thread sets it and the GUI thread reads it.
-        std::atomic<bool> termine{false};
-        /// Was Stop pressed? The GUI thread sets it, and launch() clears it before the engine thread starts.
-        std::atomic<bool> soft_term_requested{false};
-        /// Was Stop pressed a second time? The engine thread reads it, and then ends the mirror at once.
-        std::atomic<bool> termine_requested{false};
-        /// Is File > Pause transfer ticked? The crawl thread reads it while the engine is paused.
-        std::atomic<bool> pauseHeld{false};
         bool quitConfirmed = false;
         /// Has a project name passed the project page? File > New then starts a second program.
         bool projectChosen = false;
@@ -535,22 +513,16 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         bool wizardRestarted = false;
         /// The project folder whose saved action the URL page last showed.
         QString actionProject;
-        httrackp *global_opt;
         int currentTab;
         QSystemTrayIcon* trayIcon = nullptr;
         /// Scrolls the wizard page when the screen is too small for it.
         QScrollArea *pagesScroll = nullptr;
-
-        /*static*/
-        t_InpInfo SInfo;
-        t_StatsBuffer StatsBuffer[NStatsBuffer]; // interface to progres tab
 
 
         QVector<LangCatalog> catalogs;
         DirModel dModel;
         Qt::FocusPolicy dirViewFocus = Qt::StrongFocus;
 
-        QMutex mutex;
         EngineLog engineLog;
         QString currentOptionsFile;
         QStringList helpDirs;

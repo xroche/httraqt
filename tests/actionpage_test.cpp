@@ -1,11 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Xavier Roche
 
-// The URL page's action combo: Update on a cached project, the Continue check, its description, and what keeps or restores it.
+// This test checks the URL page's action combo: Update on a cached project, the Continue check, its description, and what keeps or restores it.
+// It also checks that screen readers read the page titles as headings.
 
+#include "testacl.h" // before httraqt.h, whose "using namespace std" makes the byte of windows.h ambiguous
 #include <cstdio>
 #include <cstdlib>
 #include <QAbstractButton>
+#include <QAccessible>
 #include <QApplication>
 #include <QComboBox>
 #include <QDir>
@@ -41,9 +44,21 @@ QComboBox *combo()
     return app->widgets[Options]->findChild<QComboBox *>("comboAction");
 }
 
+QLabel *modeTitle()
+{
+    return app->widgets[Options]->findChild<QLabel *>("modeTitle");
+}
+
 QString description()
 {
-    return app->widgets[Options]->findChild<QLabel *>("label03_2")->text();
+    const QString body = app->widgets[Options]->findChild<QLabel *>("label03_2")->text();
+    return modeTitle()->isHidden() ? body : modeTitle()->text() + "\n\n" + body;
+}
+
+QAccessible::Role role(QWidget *w)
+{
+    QAccessibleInterface *face = QAccessible::queryAccessibleInterface(w);
+    return face == nullptr ? QAccessible::NoRole : face->role();
 }
 
 void makeProject(const QString &base, const QString &name, bool cache)
@@ -137,6 +152,31 @@ int main(int argc, char **argv)
                 std::printf("action %d shows \"%s\"\n", action, qPrintable(description()));
                 fail("an action shows the help text of another one");
             }
+
+            const QString title = modeTitle()->text();
+
+            if (modeTitle()->isHidden() || !title.startsWith("- ") || !title.endsWith(" -")) {
+                std::printf("action %d has the title \"%s\"\n", action, qPrintable(title));
+                fail("the action's title is missing or lost its dashes");
+            }
+
+            if (QAccessible::queryAccessibleInterface(modeTitle())->text(QAccessible::Name) != title.mid(2).chopped(2)) {
+                fail("the heading's spoken name is not its title without the dashes");
+            }
+        }
+
+        if (role(modeTitle()) != QAccessible::Heading) {
+            fail("the action's title is not read as a heading");
+        }
+
+        if (role(app->widgets[Options]->findChild<QLabel *>("label03_2")) != QAccessible::StaticText) {
+            fail("the action's description is read as a heading");
+        }
+
+        QLabel *welcome = app->widgets[Start]->findChild<QLabel *>("welcomeTitle");
+
+        if (role(welcome) != QAccessible::Heading || welcome->text() != app->translate(_WELCOME).section("\n\n", 0, 0)) {
+            fail("the welcome page's title is not read as a heading");
         }
 
         for (int action : {Questions, GetFiles, Sites, TestLinks}) {
@@ -274,6 +314,45 @@ int main(int argc, char **argv)
         if (combo()->currentIndex() != Download) {
             fail("a new project took the action from the defaults");
         }
+
+#ifdef Q_OS_WIN
+        // A project under a base folder that everyone reads. Each check prints, so one failure does not hide the next.
+        const QString shared = base + "/shared";
+        QFile old(shared + "/old/hts-cache/winprofile.ini");
+
+        if (!QDir().mkpath(shared) || !shareWithEveryone(shared) || !QDir().mkpath(shared + "/old/hts-cache")
+                || !old.open(QIODevice::WriteOnly) || old.write("[Main]\n") < 0) {
+            fail("cannot make the shared projects");
+        }
+
+        old.close();
+        app->currentWorkDir = shared;
+        bool aclOk = true;
+        const auto check = [&aclOk](bool ok, const char *what) {
+            if (!ok) {
+                std::printf("FAIL: %s\n", what);
+                aclOk = false;
+            }
+        };
+
+        for (const char *name : {"new", "old"}) {
+            app->currentProject = name;
+            const QString cache = shared + "/" + name + "/hts-cache";
+            check(app->writeSettings(false), "a project in a shared folder is saved");
+            check(onlyOwnerReads(cache + "/winprofile.ini"), "its winprofile.ini is owner-only");
+            check(onlyOwnerReads(cache), "its hts-cache is owner-only");
+        }
+
+        // Save options as writes outside hts-cache, where the folder keeps its rights.
+        check(app->saveOptionsTo(shared + "/saved.ini") && onlyOwnerReads(shared + "/saved.ini"), "a profile saved as is owner-only");
+        check(app->saveOptionsTo(shared + "/saved.ini") && onlyOwnerReads(shared + "/saved.ini"), "and stays so when saved again");
+
+        if (!aclOk) {
+            fail("a saved profile is readable by others");
+        }
+
+        app->currentWorkDir = base;
+#endif
 
         app->writeSettings(true);
 

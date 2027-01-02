@@ -51,6 +51,7 @@ Files: .clang-tidy
        sources/main/focusring.cpp
        sources/main/foldericon.cpp
        sources/main/foldericon_mac.mm
+       sources/main/heading.cpp
        sources/main/keepawake_*.cpp
        sources/main/LinkDialog.cpp
        sources/main/liveedit.cpp
@@ -91,6 +92,7 @@ Files: .clang-tidy
        sources/main/includes/fitscreen.h
        sources/main/includes/focusring.h
        sources/main/includes/foldericon.h
+       sources/main/includes/heading.h
        sources/main/includes/keepawake.h
        sources/main/includes/LinkDialog.h
        sources/main/includes/linklabel.h

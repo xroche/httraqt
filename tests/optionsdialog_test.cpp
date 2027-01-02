@@ -16,7 +16,9 @@
 #include <QDialogButtonBox>
 #include <QDir>
 #include <QDropEvent>
+#include <QElapsedTimer>
 #include <QGroupBox>
+#include <QImage>
 #include <QKeyEvent>
 #include <QLineEdit>
 #include <QLocale>
@@ -603,6 +605,32 @@ static void projectNameInfo(HTTraQt *app)
     expect(tab->label03->text() == markup && tab->label03->textFormat() == Qt::PlainText, "a project's URL is shown as plain text",
            tab->label03->text());
 
+    // On Windows an image on a share sends the NTLM hash. An image shown as rich text sets the label's height.
+    const int tallPx = 400;
+    const QString png = base.path() + "/tall.png";
+    QImage tall(8, tallPx, QImage::Format_RGB32);
+    tall.fill(Qt::red);
+    expect(tall.save(png), "the test writes an image", png);
+#ifdef Q_OS_WIN
+    const QString image = "//localhost/" + png.left(1) + "$" + png.mid(2); // C:/x is \\localhost\C$\x
+#else
+    const QString image = png;
+#endif
+    QLabel rich("<img src=\"" + image + "\">");
+    rich.setTextFormat(Qt::RichText);
+    expect(rich.sizeHint().height() >= tallPx, "the test sees a rich text label load an image", image);
+    const QString urlWithImages = "<img src=\"" + image + "\"><img src=\"\\\\192.0.2.1\\s\\a.png\">http://e.test/";
+    app->currentProject = "e";
+    app->SetProfile("CurrentUrl", urlWithImages);
+    app->writeSettings(false);
+    app->currentProject = "b";
+    QElapsedTimer shown;
+    shown.start();
+    type(name, "e");
+    const int height = tab->label03->sizeHint().height();
+    expect(tab->label03->text() == urlWithImages && height < tallPx && shown.elapsed() < 3000, "a project's URL loads no image",
+           QString("%1 px, %2 ms").arg(height).arg(shown.elapsed()));
+
     name->selectAll();
     QKeyEvent erase(QEvent::KeyPress, Qt::Key_Backspace, Qt::NoModifier);
     QCoreApplication::sendEvent(name, &erase);
@@ -848,10 +876,9 @@ static void mirrorEndsUnderWarning(HTTraQt *app)
     app->initOptions();
     cOptions::prOptions["Sockets"] = 99; // above the cap, so the second box reports it
     cOptions::prOptions["WildCardFilters"] = QString("+*.gif " + QString(32000, 'a')); // unreadable but untouched, so no error
-    QThread thread;
-    app->mth = &thread;
-    app->global_opt = hts_create_opt();
-    app->global_opt->state._hts_in_mirror = 1;
+    app->engine.newOpt();
+    app->engine.thread.reset(new QThread); // never started, so the window thinks a mirror runs
+    app->engine.opt()->state._hts_in_mirror = 1;
 
     QStringList boxes;
     QString caps;
@@ -865,17 +892,16 @@ static void mirrorEndsUnderWarning(HTTraQt *app)
 
         boxes << box->text();
 
-        if (app->global_opt != NULL) { // as threadFinished() does
-            caps = cTranslator::translate(_LIVE_CAPS).arg(app->global_opt->maxsoc).arg(app->global_opt->maxrate).arg(app->global_opt->maxconn);
-            hts_free_opt(app->global_opt);
-            app->global_opt = NULL;
+        if (app->engine.opt() != NULL) { // as threadFinished() does
+            caps = cTranslator::translate(_LIVE_CAPS).arg(app->engine.opt()->maxsoc).arg(app->engine.opt()->maxrate).arg(app->engine.opt()->maxconn);
+            app->engine.freeOpt();
         }
 
         box->button(QMessageBox::Yes)->click();
     });
     closer.start(20);
     QMetaObject::invokeMethod(app, "setOptions");
-    app->mth = nullptr;
+    app->engine.thread.reset();
     expect(boxes.size() == 1 && boxes.value(0).contains("-c99"), "only the caps warning shows, and the mirror ends under it", boxes.join(" | "));
     expect(!caps.isEmpty() && boxes.value(0).contains(caps), "the warning gives the caps", caps);
 }
@@ -975,7 +1001,7 @@ static void livePages(HTTraQt *app)
                wrong.join(" "));
     }
 
-    app->global_opt = hts_create_opt(); // as during a mirror
+    app->engine.newOpt(); // as during a mirror
     {
         OptionsDialog d(app);
         const QStringList wrong = wrongInputs(d, pages, false, liveNames);
@@ -991,8 +1017,7 @@ static void livePages(HTTraQt *app)
         expect(conn->view()->isEnabledTo(conn->view()->window()) && conn->lineEdit() != nullptr
                && conn->lineEdit()->isEnabledTo(&d), "during a mirror, a live combo box stays usable");
     }
-    hts_free_opt(app->global_opt);
-    app->global_opt = NULL;
+    app->engine.freeOpt();
 }
 
 
@@ -1497,12 +1522,16 @@ static void sizeAndPauseFields(HTTraQt *app)
 // Does "Save as default" change the defaults only, so Cancel still leaves the project as it was?
 static void saveDefaultKeepsProject(HTTraQt *app)
 {
-    QTimer answerer; // types the build string, then answers No to selecting it
-    QObject::connect(&answerer, &QTimer::timeout, &answerer, [] {
+    QTimer answerer; // types the build string, answers No to selecting it, and saveAnswer to saving the defaults
+    int asked = 0;
+    QMessageBox::StandardButton saveAnswer = QMessageBox::No;
+    QObject::connect(&answerer, &QTimer::timeout, &answerer, [&asked, &saveAnswer] {
         QWidget *w = QApplication::activeModalWidget();
 
         if (QMessageBox *box = qobject_cast<QMessageBox *>(w)) {
-            box->button(QMessageBox::No)->click();
+            const bool saving = box->text() == cTranslator::translate(_SAVEDEFAULT);
+            asked += saving && box->defaultButton() == box->button(QMessageBox::No);
+            box->button(saving ? saveAnswer : QMessageBox::No)->click();
         } else if (w != nullptr && w->objectName() == "BuildStringDialog") {
             w->findChild<QLineEdit *>("lineEdit")->setText("%h/default");
             w->findChild<QPushButton *>("okButton")->click();
@@ -1514,6 +1543,12 @@ static void saveDefaultKeepsProject(HTTraQt *app)
     OptionsDialog d(app);
     d.findChild<QCheckBox *>("label1022")->setChecked(true);
     d.findChild<QPushButton *>("label1209")->click(); // the build string is saved by the page's own code, not the widget table
+    userSettings().remove("Near");
+    userSettings().remove("BuildString");
+    d.findChild<QPushButton *>("pushDefault")->click();
+    expect(asked == 1 && !userSettings().contains("Near") && !userSettings().contains("BuildString"),
+           "Save as default asks first with No as default, and No saves nothing");
+    saveAnswer = QMessageBox::Yes;
     d.findChild<QPushButton *>("pushDefault")->click();
     const auto projectKept = [] {
         return cOptions::prOptions["Near"].toInt() == 0 && cOptions::prOptions["BuildString"] == "%h/project";
@@ -1873,7 +1908,7 @@ static void lockedLine(HTTraQt *app)
         }
     }
 
-    app->global_opt = hts_create_opt(); // as during a mirror
+    app->engine.newOpt(); // as during a mirror
     {
         OptionsDialog d(app);
         d.show();
@@ -1898,8 +1933,7 @@ static void lockedLine(HTTraQt *app)
         expect(shown == OPTION_SITES - 1, "every page but Scan Rules has the locked line", QString::number(shown));
         expect(line->text() == cTranslator::translate(_OPTIONS_LOCKED) && line->geometry().bottom() < top.y(), "the line says why, above the pages");
     }
-    hts_free_opt(app->global_opt);
-    app->global_opt = NULL;
+    app->engine.freeOpt();
 }
 
 // Do the dialogs use a button box, so the platform orders all buttons but Help, with no stretched button?
@@ -2474,13 +2508,19 @@ static void unknownKeysNotAdded(HTTraQt *app)
     expect(cOptions::prOptions.size() == before, "the dialog adds no key", QString::number(cOptions::prOptions.size() - before));
 }
 
-// Does every dialog row name a key that initOptions() sets?
+// Does every dialog row name a profile key, and does the dialog keep each value's type?
 static void dialogKeysKnown(HTTraQt *app)
 {
     OptionsDialog dialog(app);
 
     for (const trWidgets &w : dialog._tabTextInfos) {
-        expect(w.idString.isEmpty() || cOptions::defaultOption(w.idString).isValid(), "a dialog row names a known key", w.idString);
+        expect(w.idString.isEmpty() || optionSpec(w.idString) != nullptr, "a dialog row names a known key", w.idString);
+    }
+
+    dialog.getFromGUI();
+
+    for (const OptionSpec &o : optionSpecs()) {
+        expect(cOptions::prOptions.value(o.key).typeId() == o.def.typeId(), "the dialog keeps the option's type", o.key);
     }
 }
 
@@ -2668,7 +2708,7 @@ int main(int argc, char *argv[])
     }
 
     {
-        app->global_opt = hts_create_opt(); // as during a mirror
+        app->engine.newOpt(); // as during a mirror
         OptionsDialog d(app);
         expect(d.findChild<QLabel *>("labelExt")->text() == cTranslator::translate(_LIVE_RULES), "the rules tip says they apply now");
     }
@@ -2776,13 +2816,12 @@ int main(int argc, char *argv[])
         QListWidget *list = d.findChild<QListWidget *>("pageList");
         list->setCurrentRow(1);
         d.findChild<QTextEdit *>("scanList")->setPlainText("+*.png\n\"+*.jpg\"");
-        httrackp *running = app->global_opt;
-        app->global_opt = NULL; // the mirror ended
+        app->engine.freeOpt(); // the mirror ended
         list->setCurrentRow(2);
-        app->global_opt = running;
+        app->engine.newOpt();
         expect(list->currentRow() == 2, "once the mirror ends, the page can be left", QString::number(list->currentRow()));
     }
-    hts_free_opt(app->global_opt);
+    app->engine.freeOpt();
     mirrorEndsUnderWarning(app);
 
     proxyPasswordHidden(app);

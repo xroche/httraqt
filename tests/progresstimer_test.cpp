@@ -39,11 +39,22 @@ void wait(int ms)
     }
 }
 
+// Waits until 100 ms pass with no paint, at most 10 s, because a slow machine paints late.
+void waitUntilQuiet(const PaintCounter &counter)
+{
+    QElapsedTimer sinceStart;
+    sinceStart.start();
+    int seen;
+
+    do {
+        seen = counter.paints;
+        wait(100);
+    } while (counter.paints != seen && sinceStart.elapsed() < 10000);
+}
+
 // Counts the paints of a refresh with unchanged statistics while @p progress shows @p tab.
 int paintsOfIdleRefresh(ProgressTab *progress, QWidget *tab)
 {
-    progress->tabWidget->setCurrentWidget(tab);
-    wait(100);
     PaintCounter counter;
     const QList<QWidget *> children = progress->findChildren<QWidget *>();
 
@@ -51,10 +62,14 @@ int paintsOfIdleRefresh(ProgressTab *progress, QWidget *tab)
         w->installEventFilter(&counter);
     }
 
-    app->mutex.lock();
+    progress->tabWidget->setCurrentWidget(tab);
+    waitUntilQuiet(counter);
+    counter.paints = 0;
+
+    app->engine.mutex.lock();
     progress->inProcessRefresh();
-    app->mutex.unlock();
-    wait(100);
+    app->engine.mutex.unlock();
+    waitUntilQuiet(counter);
 
     for (QWidget *w : children) {
         w->removeEventFilter(&counter);

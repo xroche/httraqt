@@ -41,15 +41,15 @@ int main(int argc, char **argv)
     expect(button->toolTip().contains(pause->shortcut().toString(QKeySequence::NativeText)), "the tooltip names Ctrl+P");
 
     pause->trigger(); // as the engine's own pause and the menu do
-    expect(pause->isChecked() && app.pauseHeld, "the menu item pauses");
+    expect(pause->isChecked() && app.engine.pauseHeld, "the menu item pauses");
     expect(reads(button, "Resume"), "the button follows the menu item to Resume");
 
     button->click();
-    expect(!pause->isChecked() && !app.pauseHeld, "the button resumes through the menu item");
+    expect(!pause->isChecked() && !app.engine.pauseHeld, "the button resumes through the menu item");
     expect(reads(button, "Pause"), "a resumed mirror shows Pause");
 
     button->click();
-    expect(pause->isChecked() && app.pauseHeld, "the button pauses through the menu item");
+    expect(pause->isChecked() && app.engine.pauseHeld, "the button pauses through the menu item");
     pause->setChecked(false);
     expect(reads(button, "Pause"), "the button follows a state set without a trigger");
     pause->trigger();

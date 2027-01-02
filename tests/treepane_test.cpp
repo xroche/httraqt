@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Xavier Roche
 
-// Checks the tree, the status bar path and F6.
+// Checks the tree, the status bar path, F6 and the Show project tree item.
 
 #include <cstdio>
 #include <cstdlib>
@@ -11,7 +11,9 @@
 #include <QDir>
 #include <QHeaderView>
 #include <QLineEdit>
+#include <QMenu>
 #include <QMessageBox>
+#include <QSplitter>
 #include <QStandardPaths>
 #include <QStatusBar>
 #include <QTest>
@@ -218,6 +220,66 @@ void run()
 
     if (tree->header()->textElideMode() != Qt::ElideMiddle) {
         fail("a long base path in the tree header is cut with no ellipsis");
+    }
+
+    // Window > Show project tree closes and reopens the pane without a drag.
+    QSplitter *split = app->splitter_2;
+    split->setSizes({split->sizes().value(0) - 40, split->sizes().value(1) + 40}); // This width differs from the size hint.
+    const int width = split->sizes().value(0);
+    emit app->menuWindow->aboutToShow();
+
+    if (width <= 0) {
+        fail("the tree is closed before the test closes it");
+    }
+
+    if (!app->treeAct->isChecked()) {
+        fail("the menu does not check Show project tree while the tree is open");
+    }
+
+    tree->setFocus();
+    app->treeAct->trigger();
+
+    if (split->sizes().value(0) != 0 || app->focusWidget() == tree || app->focusWidget() == nullptr) {
+        fail("closing the tree leaves it open, or leaves the focus in it");
+    }
+
+    tree->setFocusPolicy(Qt::StrongFocus);
+    app->splitter_2->splitterMoved(0, 1); // a drag rechecks the closed tree's focus
+
+    if (tree->focusPolicy() != Qt::NoFocus) {
+        fail("Tab can reach the closed tree");
+    }
+
+    press(Qt::Key_F6);
+    press(Qt::Key_F6);
+
+    if (app->focusWidget() == tree) {
+        fail("F6 goes into the closed tree");
+    }
+
+    emit app->menuWindow->aboutToShow();
+
+    if (app->treeAct->isChecked()) {
+        fail("the menu checks Show project tree while the tree is closed");
+    }
+
+    app->treeAct->trigger();
+
+    if (split->sizes().value(0) != width) {
+        fail("reopening the tree does not give back its width");
+    }
+
+    if (!(tree->focusPolicy() & Qt::TabFocus)) {
+        fail("the reopened tree takes no Tab focus");
+    }
+
+    app->treeWidth = 0; // A restart forgets the width.
+    split->setSizes({0, split->sizes().value(0) + split->sizes().value(1)}); // Dragging the tree shut does this.
+    emit app->menuWindow->aboutToShow();
+    app->treeAct->trigger();
+
+    if (split->sizes().value(0) <= 0) {
+        fail("the menu does not reopen a tree that was dragged shut");
     }
 
     std::printf("treepane: all checks passed\n");
