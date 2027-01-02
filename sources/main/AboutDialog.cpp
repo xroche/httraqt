@@ -32,7 +32,7 @@
 #include "includes/fitscreen.h"
 #include "includes/mnemonic.h"
 #include "version.h"
-#include "versionlabel.h"
+#include "versionfull.h"
 
 
 AboutDialog::AboutDialog(QWidget *parent, Qt::WindowFlags fl)
@@ -82,7 +82,7 @@ void AboutDialog::translateDialog()
 
     QString str4 = translate(_VISITPAGE);
     const QString engine = "HTTrack engine " + engineVersionText(hts_version(), hts_is_available()).toHtmlEscaped();
-    QString outStr = QString::asprintf(PROGRAM_FULL_NAME, HTTQTVERSION_LABEL) + "<br>" + engine + "<br>" + str2 + "<br><br>" + str4;
+    QString outStr = QString::asprintf(PROGRAM_FULL_NAME, HTTQTVERSION_FULL) + "<br>" + engine + "<br>" + str2 + "<br><br>" + str4;
     outStr += "<br>HTTrack <a href=\"" + QString(HTTRACK_STR) + "\">" + QString(HTTRACK_STR) + "</a>";
     outStr += "<br>HTTraQt <a href=\"" + QString(HTTRAQT_STR) + "\">" + QString(HTTRAQT_STR) + "</a>";
 

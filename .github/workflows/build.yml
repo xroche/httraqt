@@ -20,9 +20,9 @@ on:
         type: boolean
         default: false
       version-label:
-        description: "Pre-release label of a release build, such as alpha3; empty for a final release"
+        description: "Pre-release label of a release build, such as alpha3. A final release passes an empty one."
         type: string
-        default: dev
+        default: ""
 
 permissions:
   contents: read

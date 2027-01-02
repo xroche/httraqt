@@ -16,7 +16,6 @@ foreach(arg --version --help --help-all -v -h)
     set(out_${arg} "${out}")
 endforeach()
 string(REPLACE "." "\\." version_re "${VERSION}")
-# A pre-release adds its label and maybe the commit, and a final release shows the bare number.
 if(NOT LABEL STREQUAL "")
     string(APPEND version_re "-${LABEL}( \\([0-9a-f]+\\))?")
 endif()

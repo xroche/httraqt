@@ -61,16 +61,24 @@ jobs:
         env:
           TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
           INPUT_LABEL: ${{ inputs.label }}
+          SIGN: ${{ github.event_name == 'push' || inputs.sign }}
         run: |
           set -euo pipefail
           if [ -n "$TAG" ]; then
             tag=${TAG#v}
             label=""
             if [[ $tag == *-* ]]; then label=${tag#*-}; fi
-            [[ $label =~ ^[A-Za-z0-9.]*$ ]] || { echo "::error::tag $TAG has a bad label"; exit 1; }
+            if [[ $tag == *-* ]] && ! [[ $label =~ ^[A-Za-z][A-Za-z0-9.]*$ ]]; then
+              echo "::error::the label of tag $TAG must start with a letter, such as beta1"
+              exit 1
+            fi
           else
             label=$INPUT_LABEL
-            [[ $label =~ ^[A-Za-z0-9.]+$ ]] || { echo "::error::the label must be letters, digits and dots, such as alpha3"; exit 1; }
+            [[ $label =~ ^[A-Za-z][A-Za-z0-9.]*$ ]] || { echo "::error::the label must start with a letter, such as alpha3"; exit 1; }
+            if [ "$SIGN" = true ] && [ "$label" = dev ]; then
+              echo "::error::a signed test round needs its own label, such as alpha3"
+              exit 1
+            fi
           fi
           echo "label=$label" >> "$GITHUB_OUTPUT"
 

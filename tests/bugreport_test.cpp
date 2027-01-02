@@ -10,7 +10,7 @@
 #include "engineinfo.h"
 #include "check.h"
 #include "version.h"
-#include "versionlabel.h"
+#include "versionfull.h"
 
 // Returns the field ids of the issue form at @p path.
 static QSet<QString> formIds(const QString &path)
@@ -64,7 +64,7 @@ int main(int argc, char **argv)
     expect(byHand - ids == QSet<QString>(), "bug.yml still has the ids the reporter fills");
 
     const QUrlQuery query(plain);
-    expect(query.queryItemValue("httraqt", QUrl::FullyDecoded) == HTTQTVERSION_LABEL, "the HTTraQt version");
+    expect(query.queryItemValue("httraqt", QUrl::FullyDecoded) == HTTQTVERSION_FULL, "the HTTraQt version");
     expect(query.queryItemValue("httrack", QUrl::FullyDecoded).startsWith(QString::fromUtf8(hts_version())), "the engine version");
     expect(query.queryItemValue("qt", QUrl::FullyDecoded) == qVersion(), "the Qt version");
     expect(!query.queryItemValue("os", QUrl::FullyDecoded).isEmpty(), "the operating system");
@@ -90,7 +90,7 @@ int main(int argc, char **argv)
         const qsizetype step = QUrl::toPercentEncoding(huge.left(huge.at(0).isHighSurrogate() ? 2 : 1)).size();
         expect(length > 1999 - step, qPrintable(QString("the cut keeps all the crash text that fits: %1").arg(length)));
         expect(!crash.isEmpty() && huge.startsWith(crash) && !crash.contains(QChar::ReplacementCharacter), "the crash text is a clean prefix");
-        expect(cutQuery.queryItemValue("httraqt", QUrl::FullyDecoded) == HTTQTVERSION_LABEL && cutQuery.hasQueryItem("httrack")
+        expect(cutQuery.queryItemValue("httraqt", QUrl::FullyDecoded) == HTTQTVERSION_FULL && cutQuery.hasQueryItem("httrack")
                && cutQuery.hasQueryItem("os") && cutQuery.hasQueryItem("qt"), "a huge crash keeps the version fields");
     }
 

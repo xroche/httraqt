@@ -65,17 +65,17 @@ configure_file (
   "${CMAKE_CURRENT_BINARY_DIR}/version.h" )
 
 # Distro packages set it empty, because they build release tarballs.
-SET(HTTRAQT_VERSION_LABEL "dev" CACHE STRING "Pre-release label shown after the version, such as alpha3; empty for a final release")
+SET(HTTRAQT_VERSION_LABEL "dev" CACHE STRING "Pre-release label shown after the version, such as alpha3. A final release sets it empty.")
 IF(NOT HTTRAQT_VERSION_LABEL MATCHES "^[A-Za-z0-9.]*$")
     MESSAGE(FATAL_ERROR "HTTRAQT_VERSION_LABEL '${HTTRAQT_VERSION_LABEL}' may hold only letters, digits and dots")
 ENDIF()
 FIND_PACKAGE(Git QUIET)
 # The commit moves without a reconfigure, so every build rewrites the label.
-ADD_CUSTOM_TARGET(httraqt_versionlabel
-    COMMAND ${CMAKE_COMMAND} -DSRC=${PROJECT_SOURCE_DIR} -DOUT=${CMAKE_CURRENT_BINARY_DIR}/versionlabel.h
+ADD_CUSTOM_TARGET(httraqt_versionfull
+    COMMAND ${CMAKE_COMMAND} -DTREE=${PROJECT_SOURCE_DIR} -DOUT=${CMAKE_CURRENT_BINARY_DIR}/versionfull.h
         -DVERSION=${HTTRAQT_VERSION} "-DLABEL=${HTTRAQT_VERSION_LABEL}" "-DGIT=${GIT_EXECUTABLE}"
         -P ${PROJECT_SOURCE_DIR}/cmake/VersionLabel.cmake
-    BYPRODUCTS ${CMAKE_CURRENT_BINARY_DIR}/versionlabel.h)
+    BYPRODUCTS ${CMAKE_CURRENT_BINARY_DIR}/versionfull.h)
 
 MESSAGE(STATUS "Build type: ${CMAKE_BUILD_TYPE}, CMAKE_CXX_FLAGS: ${CMAKE_CXX_FLAGS}")
 
@@ -351,7 +351,7 @@ ENDIF()
 # Several targets list the same uic outputs. Making them once, before any of those targets,
 # stops parallel builds racing to write one file, which Visual Studio reports as "Permission denied".
 ADD_CUSTOM_TARGET(httraqt_generated DEPENDS ${APP_FORMS_HEADERS})
-ADD_DEPENDENCIES(httraqt_generated httraqt_versionlabel)
+ADD_DEPENDENCIES(httraqt_generated httraqt_versionfull)
 ADD_DEPENDENCIES(${CMAKE_PROJECT_NAME} httraqt_generated)
 
 OPTION(BUILD_TESTING "Build the tests." ON)

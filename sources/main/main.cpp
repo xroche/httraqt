@@ -36,7 +36,7 @@
 #include "includes/readablehelp.h"
 #include "includes/smokehook.h"
 #include "version.h"
-#include "versionlabel.h"
+#include "versionfull.h"
 
 
 // Opens the project file macOS hands over on a double-click in the Finder.
@@ -85,7 +85,7 @@ int main(int argc, char *argv[])
         quitTimer.start(quitAfterMs);
     }
 
-    app.setApplicationVersion(QString(HTTQTVERSION_LABEL) + ", HTTrack engine " + engineVersionText(hts_version(), hts_is_available()));
+    app.setApplicationVersion(QString(HTTQTVERSION_FULL) + ", HTTrack engine " + engineVersionText(hts_version(), hts_is_available()));
     if (!installCrashHandler()) {
         fputs(qPrintable("httraqt: no crash reports, cannot write to " + crashReportDir() + "\n"), stderr);
     }
