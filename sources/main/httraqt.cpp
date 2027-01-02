@@ -765,6 +765,10 @@ void HTTraQt::createActions()
 
     connect(stepByStepAct, &QAction::triggered, this, &HTTraQt::stepByStep);
 
+    connect(reportBugAct, &QAction::triggered, this, [this] {
+        openInBrowser(bugReportUrl());
+    });
+
     connect(aboutAct, &QAction::triggered, this, &HTTraQt::about);
 
     connect(aboutQtAct, &QAction::triggered, this, &HTTraQt::aboutQt);
@@ -985,10 +989,10 @@ void HTTraQt::contens()
 }
 
 
-void HTTraQt::openInBrowser(const QUrl &url)
+void HTTraQt::openInBrowser(const QUrl &url, QWidget *parent)
 {
     if (!urlOpener(url)) {
-        MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), translate(_NOBROWSER).arg(url.isLocalFile() ? QDir::toNativeSeparators(url.toLocalFile()) : url.toDisplayString()), QMessageBox::Warning);
+        MessageBox::exec(parent ? parent : this, QStringLiteral(PROGRAM_NAME), translate(_NOBROWSER).arg(url.isLocalFile() ? QDir::toNativeSeparators(url.toLocalFile()) : url.toDisplayString()), QMessageBox::Warning);
     }
 }
 

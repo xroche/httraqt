@@ -225,7 +225,7 @@ void checkAbout()
         expect(about != nullptr && d->focusWidget() == about->pushButton,
                qPrintable("About focuses Close, not " + focusName(d)));
         expect(about != nullptr && (about->label->textInteractionFlags() & Qt::LinksAccessibleByKeyboard)
-               && about->label_3->focusPolicy() == Qt::NoFocus, "Tab reaches the About links, and skips the text without links");
+               && (about->label_3->textInteractionFlags() & Qt::LinksAccessibleByKeyboard), "Tab reaches the About links");
         QScrollArea *scroll = d->findChild<QScrollArea *>();
         expect(scroll != nullptr && scroll->focusPolicy() == Qt::NoFocus, "Tab skips the About scroll area");
         // LinkLabel selects a link only on a Tab focus-in, which an inactive dialog never gets.
@@ -235,11 +235,12 @@ void checkAbout()
 
         for (Qt::Key key : {Qt::Key_Tab, Qt::Key_Tab, Qt::Key_Backtab, Qt::Key_Backtab, Qt::Key_Backtab}) {
             QTest::keyClick(d->focusWidget(), key);
-            stops << focusName(d) + (d->focusWidget() == about->label ? "=" + about->label->selectedText() : QString());
+            QLabel *links = qobject_cast<QLabel *>(d->focusWidget());
+            stops << focusName(d) + (links != nullptr ? "=" + links->selectedText() : QString());
         }
 
         const QStringList expected{"bannerButton", "label=https://www.httrack.com", "bannerButton", "pushButton",
-                                   "label=https://github.com/xroche/httraqt"};
+                                   "label_3=Report bugs or mistakes in the program"};
         expect(stops == expected, qPrintable("Tab enters the About links on a link: " + stops.join(", ")));
         d->reject();
     }, "About opens");
