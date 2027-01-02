@@ -211,6 +211,7 @@ IF(WIN32)
 ELSE()
     HTTRAQT_OBJECTS(obj_crashreport SOURCES ${MAIN_DIR}/crashreport.cpp ${MAIN_DIR}/crashreport_posix.cpp LIBS Qt6::Core Httrack::httrack)
 ENDIF()
+HTTRAQT_OBJECTS(obj_crashdialog SOURCES ${MAIN_DIR}/crashdialog.cpp LIBS Qt6::Widgets Httrack::httrack)
 HTTRAQT_OBJECTS(obj_attention SOURCES ${MAIN_DIR}/attention.cpp LIBS Qt6::Widgets)
 HTTRAQT_OBJECTS(obj_readablehelp SOURCES ${MAIN_DIR}/readablehelp.cpp LIBS Qt6::Widgets)
 HTTRAQT_OBJECTS(obj_droppedurls SOURCES ${MAIN_DIR}/droppedurls.cpp LIBS Qt6::Gui obj_projectfiles obj_scanrules Httrack::httrack)
@@ -404,6 +405,8 @@ HTTRAQT_ADD_TEST(transferrow FORMS LIBS obj_transferrow obj_translator Qt6::Widg
 HTTRAQT_ADD_TEST(transferdialog FORMS LIBS obj_TransferDialog obj_mnemonic obj_transferrow obj_translator Qt6::Widgets Httrack::httrack
     ENV QT_QPA_PLATFORM=offscreen)
 HTTRAQT_ADD_TEST(logdialog FORMS LIBS obj_LogDialog obj_mnemonic obj_translator Qt6::Widgets Qt6::Test Httrack::httrack ENV QT_QPA_PLATFORM=offscreen)
+HTTRAQT_ADD_TEST(crashdialog LIBS obj_crashdialog obj_engineinfo obj_mnemonic obj_translator obj_fitscreen Qt6::Widgets
+    Httrack::httrack ENV QT_QPA_PLATFORM=offscreen)
 HTTRAQT_ADD_TEST(linkdialog FORMS LIBS obj_LinkDialog obj_mnemonic obj_translator obj_fitscreen Qt6::Widgets Httrack::httrack
     ENV QT_QPA_PLATFORM=offscreen)
 HTTRAQT_ADD_TEST(stoprequest LIBS obj_stoprequest Httrack::httrack)

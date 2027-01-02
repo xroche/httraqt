@@ -13,6 +13,8 @@ namespace crashreport
 {
 /// Holds the last engine assertion, or an empty string. The handler only reads it.
 extern char assertion[512];
+/// Test hook: makes the POSIX handler hang where finding names can hang, so its alarm must end the process.
+extern volatile bool hangForTest;
 
 /// Installs the handler. @p dir exists, and @p header starts each report.
 bool installPlatform(const QString &dir, const QByteArray &header);

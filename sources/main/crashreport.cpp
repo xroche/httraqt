@@ -17,6 +17,7 @@
 namespace crashreport
 {
 char assertion[512] = "";
+volatile bool hangForTest = false;
 }
 
 namespace
@@ -128,6 +129,11 @@ void crashForTest(const QString &kind)
         }
 
         std::abort();
+    } else if (kind == "hang") {
+#ifndef _WIN32
+        crashreport::hangForTest = true;
+        segv();
+#endif
     } else if (kind == "overflow") {
         overflow(0);
     } else if (kind == "thread") {

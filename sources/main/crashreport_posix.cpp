@@ -273,6 +273,11 @@ void writeReport(int sig, const siginfo_t *info)
 
     // Names come last, because finding them takes the loader lock, which a crashed thread may hold.
     put(fd, "Symbols:\n");
+
+    while (crashreport::hangForTest) {
+        pause();
+    }
+
     backtrace_symbols_fd(frames, n, fd);
     close(fd);
 }
