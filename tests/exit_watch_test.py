@@ -48,13 +48,6 @@ CASES = [
     ("status kept", "print('PASS summary: 0'); raise SystemExit(3)", 3, "", 10),
     ("no last line", "raise SystemExit(5)", 5, "", 10),
     (
-        "crash",
-        "import os, signal; os.kill(os.getpid(), signal.SIGABRT)",
-        1,
-        "signal 6 ended the test" if os.name == "posix" else "",
-        10,
-    ),
-    (
         "hang at exit",
         "import time; print('PASS summary: 0', flush=True); time.sleep(60)",
         1,
@@ -62,8 +55,37 @@ CASES = [
         20,
     ),
     ("child holds the output", HOLDER, 1, "a child held its output", 20),
-    ("hang kills the helper", SERVER, 1, "did not exit 2 s after", 20),
 ]
+
+# Windows has no signals, and no process group for the wrapper to kill.
+if os.name == "posix":
+    CASES += [
+        (
+            "crash",
+            "import os, signal; os.kill(os.getpid(), signal.SIGABRT)",
+            1,
+            "signal 6 ended the test",
+            10,
+        ),
+        ("hang kills the helper", SERVER, 1, "did not exit 2 s after", 20),
+    ]
+
+
+def alive(pid):
+    """Is PID running? A zombie is not, since a container may not reap it."""
+    try:
+        with open(f"/proc/{pid}/stat") as f:
+            return f.read().rsplit(")", 1)[1].split()[0] != "Z"
+    except FileNotFoundError:
+        if os.path.isdir("/proc"):
+            return False
+
+    try:
+        os.kill(pid, 0)
+        return True
+    except ProcessLookupError:
+        return False
+
 
 failures = 0
 
@@ -79,16 +101,13 @@ for name, script, want, text, limit in CASES:
     )
     took = time.monotonic() - start
 
-    if name == "hang kills the helper" and os.name == "posix":
+    if name == "hang kills the helper":
         helper = int(p.stdout.split("helper ")[1].split()[0])
         time.sleep(0.5)
 
-        try:
-            os.kill(helper, 0)
+        if alive(helper):
             os.kill(helper, 9)
             text = "the helper outlived the hang"
-        except ProcessLookupError:
-            pass
 
     if p.returncode != want or text not in p.stdout or took > limit:
         print(f"FAIL {name}: status {p.returncode} (want {want}), {took:.1f} s:")
