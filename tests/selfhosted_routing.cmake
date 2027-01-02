@@ -48,9 +48,9 @@ foreach(wf ${workflows})
     endforeach()
 endforeach()
 
-# The line appears once and Orca and clang-tidy reuse it, so a lost, copied or new route is noticed too.
-if(NOT count EQUAL 1 OR NOT aliases EQUAL 2 OR NOT gates EQUAL 1)
-    message(FATAL_ERROR "expected the owner-only line once, 2 jobs reusing it and 1 gate following clang-tidy, found ${count}, ${aliases} and ${gates}")
+# The line appears once and Orca, clang-tidy and tsan reuse it, so a lost, copied or new route is noticed too.
+if(NOT count EQUAL 1 OR NOT aliases EQUAL 3 OR NOT gates EQUAL 1)
+    message(FATAL_ERROR "expected the owner-only line once, 3 jobs reusing it and 1 gate following clang-tidy, found ${count}, ${aliases} and ${gates}")
 endif()
 
 # The gate must still run, and fail, when a job it needs fails.
