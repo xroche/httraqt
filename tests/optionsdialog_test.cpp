@@ -16,7 +16,9 @@
 #include <QDialogButtonBox>
 #include <QDir>
 #include <QDropEvent>
+#include <QElapsedTimer>
 #include <QGroupBox>
+#include <QImage>
 #include <QKeyEvent>
 #include <QLineEdit>
 #include <QLocale>
@@ -602,6 +604,32 @@ static void projectNameInfo(HTTraQt *app)
     type(name, "c");
     expect(tab->label03->text() == markup && tab->label03->textFormat() == Qt::PlainText, "a project's URL is shown as plain text",
            tab->label03->text());
+
+    // On Windows an image on a share sends the NTLM hash. An image shown as rich text sets the label's height.
+    const int tallPx = 400;
+    const QString png = base.path() + "/tall.png";
+    QImage tall(8, tallPx, QImage::Format_RGB32);
+    tall.fill(Qt::red);
+    expect(tall.save(png), "the test writes an image", png);
+#ifdef Q_OS_WIN
+    const QString image = "//localhost/" + png.left(1) + "$" + png.mid(2); // C:/x is \\localhost\C$\x
+#else
+    const QString image = png;
+#endif
+    QLabel rich("<img src=\"" + image + "\">");
+    rich.setTextFormat(Qt::RichText);
+    expect(rich.sizeHint().height() >= tallPx, "the test sees a rich text label load an image", image);
+    const QString urlWithImages = "<img src=\"" + image + "\"><img src=\"\\\\192.0.2.1\\s\\a.png\">http://e.test/";
+    app->currentProject = "e";
+    app->SetProfile("CurrentUrl", urlWithImages);
+    app->writeSettings(false);
+    app->currentProject = "b";
+    QElapsedTimer shown;
+    shown.start();
+    type(name, "e");
+    const int height = tab->label03->sizeHint().height();
+    expect(tab->label03->text() == urlWithImages && height < tallPx && shown.elapsed() < 3000, "a project's URL loads no image",
+           QString("%1 px, %2 ms").arg(height).arg(shown.elapsed()));
 
     name->selectAll();
     QKeyEvent erase(QEvent::KeyPress, Qt::Key_Backspace, Qt::NoModifier);
