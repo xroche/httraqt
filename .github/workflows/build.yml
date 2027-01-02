@@ -338,6 +338,16 @@ jobs:
       - name: Make the app self-contained
         run: MACDEPLOYQT="$(brew --prefix qtbase)/bin/macdeployqt" bash distribution/macos/make-app.sh "$RUNNER_TEMP/bld" "$INST/lib" "$(brew --prefix qttranslations)/share/qt/translations"
 
+      - name: Check the minimum macOS in Info.plist
+        run: |
+          set -euo pipefail
+          app="$RUNNER_TEMP/bld/HTTraQt.app"
+          floor=$(plutil -extract LSMinimumSystemVersion raw "$app/Contents/Info.plist")
+          # Counted apart from make-app.sh, with every minos of every Mach-O in the app.
+          need=$(find "$app" -type f | while IFS= read -r f; do [[ $(file -b "$f") != Mach-O* ]] || otool -l "$f"; done | awk '$1 == "minos" { print $2 }' | sort -V | tail -1)
+          echo "Info.plist says macOS $floor, the app's binaries need $need"
+          [ -n "$need" ] && [ "$floor" = "$need" ]
+
       - name: Check the third-party notices in the app
         run: |
           set -euo pipefail

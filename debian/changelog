@@ -22,7 +22,8 @@ httraqt (3.53.0~dev-1) UNRELEASED; urgency=medium
   * Run the test suite with QT_QPA_PLATFORM=offscreen and without the
     Chromium sandbox.
   * Rewrite the long description.
-  * Add Xavier Roche to Uploaders.
+  * Make Xavier Roche the maintainer, and point Vcs-* to GitHub.
+  * Drop debian/salsa-ci.yml, because the packaging now lives on GitHub.
   * Point Homepage and debian/upstream/metadata to GitHub.
   * Move debian/watch to version 5 with the GitHub template.
   * Generate debian/copyright from upstream's COPYRIGHT and the debian/*

@@ -18,6 +18,7 @@ from fnmatch import fnmatchcase
 SPDX_NAMES = {
     "Expat": "MIT",
     "verbatim-license-text": "LicenseRef-verbatim-license-text",
+    "public-domain": "LicenseRef-public-domain",
 }
 
 
