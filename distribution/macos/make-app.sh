@@ -106,6 +106,22 @@ for f in "${machos[@]}"; do
     done < <(otool -l "$f" | awk '$1 == "path" && $2 !~ /^@/ { print $2 }')
 done
 
+# Move the debug info of our own binaries into <build dir>/dSYM, which turns the addresses in a crash report into source lines.
+dsym="$bld/dSYM"
+rm -rf "$dsym"
+mkdir -p "$dsym"
+for f in "${machos[@]}"; do
+    case ${f##*/} in
+    HTTraQt | httrack | libhttrack* | libhts*) ;;
+    *) continue ;;
+    esac
+    # Capture first, because grep -q quitting early would fail nm under pipefail.
+    stabs=$(nm -ap "$f")
+    grep -qE '[[:space:]]OSO[[:space:]]' <<<"$stabs" || continue
+    dsymutil "$f" -o "$dsym/${f##*/}.dSYM"
+    strip -S "$f"
+done
+
 bash "$src_dir/distribution/macos/notices.sh" "$app" "$libdir"
 
 codesign --force --deep --sign - "$app"

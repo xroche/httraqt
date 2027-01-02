@@ -338,6 +338,37 @@ jobs:
       - name: Make the app self-contained
         run: MACDEPLOYQT="$(brew --prefix qtbase)/bin/macdeployqt" bash distribution/macos/make-app.sh "$RUNNER_TEMP/bld" "$INST/lib" "$(brew --prefix qttranslations)/share/qt/translations"
 
+      - name: Check the dSYM files turn addresses into source lines
+        run: |
+          set -euo pipefail
+          app="$RUNNER_TEMP/bld/HTTraQt.app"
+          dsym="$RUNNER_TEMP/bld/dSYM"
+          ls "$dsym"
+          test -d "$dsym/httrack.dSYM"
+          # usage: check <binary> <symbol> <source file>
+          check() {
+            local bin=$1 sym=$2 src=$3 dw addr out a b
+            dw="$dsym/${bin##*/}.dSYM/Contents/Resources/DWARF/${bin##*/}"
+            a=$(dwarfdump --uuid "$bin" | awk '{ print $2 }')
+            b=$(dwarfdump --uuid "$dw" | awk '{ print $2 }')
+            if [ -z "$a" ] || [ "$a" != "$b" ]; then echo "::error::${bin##*/} is $a, its dSYM is $b"; return 1; fi
+            addr=$(nm "$dw" | awk -v s="$sym" '$3 == s { print $1; exit }')
+            [ -n "$addr" ] || { echo "::error::no $sym in $dw"; return 1; }
+            out=$(atos -o "$dw" -arch arm64 "0x$addr")
+            echo "$out"
+            grep -qE "\\($src:[0-9]+\\)" <<<"$out"
+            # Control: the stripped binary alone must not know the line.
+            out=$(atos -o "$bin" -arch arm64 "0x$addr")
+            if grep -qF "($src:" <<<"$out"; then echo "::error::${bin##*/} still has its debug info"; return 1; fi
+          }
+          check "$app/Contents/MacOS/HTTraQt" _main main.cpp
+          lib=$(find "$app/Contents/Frameworks" -type f -name 'libhttrack*.dylib')
+          [ "$(wc -l <<<"$lib")" = 1 ] || { echo "::error::expected one libhttrack, got: $lib"; exit 1; }
+          check "$lib" _hts_main2 htscoremain.c
+          version=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$app/Contents/Info.plist")
+          mkdir "$RUNNER_TEMP/symbols"
+          ditto -c -k "$dsym" "$RUNNER_TEMP/symbols/HTTraQt-$version-macos-arm64-symbols.zip"
+
       - name: Check the third-party notices in the app
         run: |
           set -euo pipefail
@@ -562,6 +593,15 @@ jobs:
           path: ${{ runner.temp }}/release/
           if-no-files-found: error
           retention-days: 30
+
+      # The longest the repo allows, because a crash report can come long after the release.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: inputs.release
+        with:
+          name: HTTraQt-macos-arm64-symbols
+          path: ${{ runner.temp }}/symbols/*.zip
+          if-no-files-found: error
+          retention-days: 90
 
       # Last, so a red suite hides no other check.
       - name: Run the browser-login conformance suite on WKWebView
@@ -1110,6 +1150,14 @@ jobs:
           if ((Owner) -ne $other) { throw "the uninstaller removed the default $other set after the install" }
           Remove-Item $ext -Recurse
 
+      - name: Collect the PDB files and check they match the package
+        shell: pwsh
+        run: |
+          $zip = (Get-Item "$env:RUNNER_TEMP\bld\HTTraQt-*-windows-${{ matrix.arch }}.zip").Name -replace '\.zip$', '-symbols.zip'
+          $engine = "$env:HTTRACK\src\${{ matrix.platform }}\Release"
+          & distribution\windows\collect-symbols.ps1 -Package "$env:RUNNER_TEMP\bld\HTTraQt" -Out "$env:RUNNER_TEMP\symbols" -Zip $zip `
+            -Pdb "$env:RUNNER_TEMP\bld\Release\httraqt.pdb", "$engine\libhttrack.pdb", ([IO.Path]::ChangeExtension($env:LOGIN_DLL, ".pdb"))
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: HTTraQt-windows-${{ matrix.arch }}
@@ -1141,6 +1189,14 @@ jobs:
           path: ${{ runner.temp }}/release/
           if-no-files-found: error
           retention-days: 30
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: inputs.release
+        with:
+          name: HTTraQt-windows-${{ matrix.arch }}-symbols
+          path: ${{ runner.temp }}/symbols/*.zip
+          if-no-files-found: error
+          retention-days: 90
 
   # Debian ships a libhttrack too old for us, so the job packages httrack master first.
   deb:

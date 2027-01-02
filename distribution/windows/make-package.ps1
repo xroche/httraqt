@@ -20,11 +20,9 @@ if (@("x64", "arm64") -notcontains $arch) { throw "httraqt.exe is built for $arc
 
 $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
 $vs = & $vswhere -latest -products * -property installationPath
-# dumpbin reads both architectures, so take the one native to this machine.
-$hostDir = if ($env:PROCESSOR_ARCHITECTURE -eq "ARM64") { "Hostarm64\arm64" } else { "Hostx64\x64" }
-$dumpbin = Get-ChildItem "$vs\VC\Tools\MSVC\*\bin\$hostDir\dumpbin.exe" | Sort-Object FullName | Select-Object -Last 1
+$dumpbin = & "$PSScriptRoot\find-dumpbin.ps1"
 $crtDir = Get-ChildItem -Directory "$vs\VC\Redist\MSVC\*\$arch\Microsoft.VC*.CRT" | Sort-Object FullName | Select-Object -Last 1
-if (-not $dumpbin -or -not $crtDir) { throw "no dumpbin.exe or MSVC runtime in $vs" }
+if (-not $crtDir) { throw "no MSVC runtime in $vs" }
 
 if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
 New-Item -ItemType Directory $stage | Out-Null

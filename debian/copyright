@@ -30,6 +30,8 @@ Files: .clang-tidy
        distribution/prune-locales.py
        distribution/third-party-notices.py
        distribution/whatsnew.py
+       distribution/windows/collect-symbols.ps1
+       distribution/windows/find-dumpbin.ps1
        distribution/windows/httraqt.iss
        distribution/windows/httraqt.rc
        distribution/windows/make-package.ps1
