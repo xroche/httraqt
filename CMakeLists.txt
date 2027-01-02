@@ -557,6 +557,10 @@ FOREACH(t
 )
     HTTRAQT_ADD_TEST(${t} APP HOME ${t} ENV QT_QPA_PLATFORM=offscreen ${TEST_C_LOCALE} PROPERTIES TIMEOUT 120)
 ENDFOREACH()
+IF(WIN32) # PROBE: native platform
+    HTTRAQT_ADD_TEST(mainwindow_native EXE mainwindow HOME mainwindow_native ENV QT_QPA_PLATFORM=windows FOCUS_TRACE=1 ${TEST_C_LOCALE} PROPERTIES TIMEOUT 120)
+    HTTRAQT_ADD_TEST(optionsfocus_native EXE optionsfocus HOME optionsfocus_native ENV QT_QPA_PLATFORM=windows ${TEST_C_LOCALE} PROPERTIES TIMEOUT 120)
+ENDIF()
 # A test has no app bundle, so it gives the macOS code the icon from the source tree.
 IF(APPLE)
     TARGET_COMPILE_DEFINITIONS(foldericon_test PRIVATE HTTRAQT_TEST_ICNS="${PROJECT_SOURCE_DIR}/distribution/macos/HTTraQt.icns")

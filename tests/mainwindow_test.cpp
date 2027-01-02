@@ -7,6 +7,7 @@
 
 #include <cstdio>
 #include <cstdlib>
+#include <QFocusEvent>
 #include <QAbstractButton>
 #include <QAction>
 #include <QApplication>
@@ -84,7 +85,8 @@ QComboBox *projectBox(const char *name)
 void expectFocus(QWidget *w, const char *why)
 {
     if (app->focusWidget() != w) {
-        std::printf("focus is on %s\n", app->focusWidget() ? qPrintable(app->focusWidget()->objectName()) : "nothing");
+        std::printf("focus is on %s, active window %p, app %p, app focus %s\n", app->focusWidget() ? qPrintable(app->focusWidget()->objectName()) : "nothing",
+                    (void *) QApplication::activeWindow(), (void *) app, QApplication::focusWidget() ? qPrintable(QApplication::focusWidget()->objectName()) : "nothing");
         fail(why);
     }
 }
@@ -669,6 +671,25 @@ int main(int argc, char **argv)
     }
 
     QApplication qapp(argc, argv);
+    if (qEnvironmentVariableIsSet("FOCUS_TRACE")) {
+        struct Trace : QObject {
+            bool eventFilter(QObject *o, QEvent *e) override
+            {
+                const int t = e->type();
+                if (t == QEvent::FocusIn || t == QEvent::FocusOut) {
+                    std::printf("TRACE %s %s/%s reason %d step %d\n", t == QEvent::FocusIn ? "in" : "out", o->metaObject()->className(),
+                                qPrintable(o->objectName()), (int) static_cast<QFocusEvent *>(e)->reason(), (int) step);
+                } else if (t == QEvent::WindowActivate || t == QEvent::WindowDeactivate) {
+                    std::printf("TRACE %s %s/%s step %d\n", t == QEvent::WindowActivate ? "activate" : "deactivate", o->metaObject()->className(),
+                                qPrintable(o->objectName()), (int) step);
+                }
+                std::fflush(stdout);
+                return false;
+            }
+        };
+        qapp.installEventFilter(new Trace);
+        std::printf("TRACE platform %s\n", qPrintable(QGuiApplication::platformName()));
+    }
     const bool closeOnStart = argc > 1 && QByteArray(argv[1]) == "start";
     const QString base = testDir() + "/mainwindow-base" + (closeOnStart ? "-start" : "");
     QDir(base).removeRecursively();
