@@ -66,6 +66,12 @@ static bool moveFolder(const QString &from, const QString &to)
     return false;
 }
 
+// A race that never swapped proves nothing, so the log says which ones did.
+static void logSwap(const char *race)
+{
+    std::printf("projectfiles: %s race swapped=%d refused=%d\n", race, swapped, moveRefused);
+}
+
 #ifndef Q_OS_WIN
 static void swapForLink(const QString &path)
 {
@@ -457,6 +463,7 @@ int main()
     swapAt = refolder.dir() + "/d";
     swapTo = base + "/victim";
     const bool refolderRemoved = runHooked(swapForFolder, refolder, &failed);
+    logSwap("refolder");
     expect(moveRefused || (!refolderRemoved && swapped), "a folder swapped for another fails the delete");
     expect(moveRefused || (failed == swapAt && QFile::exists(swapAt + "/keep.txt")), "the other folder is kept");
 
@@ -503,6 +510,7 @@ int main()
     swapAt = ancestor.dir() + "/d";
     swapTo = outside;
     const bool ancestorRemoved = runHooked(swapAncestorJunction, ancestor, &failed);
+    logSwap("ancestor");
     expect(moveRefused || (!ancestorRemoved && swapped), "an emptied folder swapped for a junction fails the delete");
     expect(QFile::exists(outside + "/x") && !QFileInfo::exists(swapAt + ".away"), "the junction target is kept");
 #endif
