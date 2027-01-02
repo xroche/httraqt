@@ -51,7 +51,9 @@ int main(int argc, char **argv)
     check(tmp.isValid(), "temporary folder");
     const QStringList recent{"/a/one.whtt", "/b/two.whtt"};
 #if defined(Q_OS_MACOS)
-    check(defaultWorkDir() == QDir::homePath() + "/Documents/My Web Sites", "a new install does not use Documents/My Web Sites");
+    // macOS finds Documents from the account, not from the HOME that run_home sets.
+    check(defaultWorkDir() == QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation) + "/My Web Sites"
+          && defaultWorkDir().endsWith("/Documents/My Web Sites"), "a new install does not use Documents/My Web Sites");
 #elif defined(Q_OS_WIN)
     check(defaultWorkDir() == QDir::homePath() + "/My Web Sites", "a new install does not use My Web Sites");
 #else
