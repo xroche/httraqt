@@ -173,6 +173,10 @@ def report(crash_dir, kind, signals, thread, whole_stack=True, out=""):
     elif sys.platform.startswith("linux"):
         modules = text.split("Modules:\n", 1)[1].split("Symbols:\n", 1)[0]
         check("httraqt" in modules, "%s: the modules do not list httraqt" % kind, text)
+        # The stack starts where the signal struck, below the handler's own frames.
+        top = {"segv": "httraqt", "abort": "libc"}.get(kind)
+        if top:
+            check(top in names[0], "%s: want the first frame in %s" % (kind, top), text)
 
 
 def start(app, crash_dir, **kw):
@@ -311,6 +315,7 @@ def main():
                 (clean / ("crash-200001%02d-000000-1.%s" % (day, ext))).write_text("x")
         rc, out = run(app, clean)
         check(rc == 0, "a clean run must exit 0, got %d" % rc, out)
+        check("quit hook in CrashDialog" in out, "the start must show the new report", out)
         left = sorted(p.name for p in clean.iterdir())
         want = sorted(
             ["shown"]

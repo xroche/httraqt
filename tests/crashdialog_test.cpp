@@ -46,6 +46,8 @@ static void seenOnce()
     expect(takeNewCrashReport(dir).isEmpty(), "a report shows once");
     write(dir + "/crash-20270103-000000-1.txt", "x");
     expect(takeNewCrashReport(dir) == dir + "/crash-20270103-000000-1.txt", "a later report is new");
+    QFile::remove(dir + "/crash-20270103-000000-1.txt");
+    expect(takeNewCrashReport(dir).isEmpty(), "an older report stays seen once the newest is gone");
 
     QTemporaryDir stuck;
     write(stuck.path() + "/crash-20270101-000000-1.txt", "x");
@@ -99,6 +101,9 @@ static void summaries()
     expect(crashSummary("Signal: 6 (SIGABRT), code -6\nThread: main\nStack:\n0x55d0c0a01234\nModules:\nSymbols:\n")
            == "Signal: 6 (SIGABRT), code -6\nThread: main",
            "a report cut before its names gives no frame");
+    expect(crashSummary("Thread: main\nStack:\n0x55d0c0a01234\nModules:\n55d0c0a00000-55d0c0b00000 r-xp 0 fd:01 7 /home/alice/bin/httraqt\n")
+           == "Thread: main",
+           "a report cut in its module list gives no frame");
 
     QByteArray deep = "Thread: main\nStack:\n";
     QString firstEight = "Thread: main";
