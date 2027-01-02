@@ -75,8 +75,8 @@ int main(int argc, char *argv[])
 
     if (quitAfterMs > 0 && smokeProject.isEmpty()) {
         QObject::connect(&quitTimer, &QTimer::timeout, &quitTimer, [] {
-            // tests/cmdline.cmake reads this line, which qInfo() would send to the debugger on Windows.
             const QWidget *modal = QApplication::activeModalWidget();
+            // Tests read this line, which qInfo() would send to the debugger on Windows.
             fprintf(stderr, "httraqt: quit hook%s%s\n", modal ? " in " : "", modal ? modal->metaObject()->className() : "");
             fflush(stderr);
             QCoreApplication::exit(0);

@@ -26,6 +26,13 @@ const int keptReports = 10;
 
 void onEngineError(const char *msg, const char *file, int line)
 {
+    // The folders can hold the user's name, and the cut below could leave part of one.
+    for (const char *p = file; p != nullptr && *p != '\0'; p++) {
+        if (*p == '/' || *p == '\\') {
+            file = p + 1;
+        }
+    }
+
     std::snprintf(crashreport::assertion, sizeof(crashreport::assertion), "%s at %s:%d", msg ? msg : "?",
                   file ? file : "?", line);
 }
@@ -125,7 +132,7 @@ void crashForTest(const QString &kind)
     } else if (kind == "assert") {
         // This is what the engine's assertf() does when it fails.
         if (htsErrorCallback cb = hts_get_error_callback()) {
-            cb("crash test", "crashreport.cpp", __LINE__);
+            cb("crash test", __FILE__, __LINE__);
         }
 
         std::abort();

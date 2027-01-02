@@ -174,9 +174,16 @@ def report(crash_dir, kind, signals, thread, whole_stack=True, out=""):
         modules = text.split("Modules:\n", 1)[1].split("Symbols:\n", 1)[0]
         check("httraqt" in modules, "%s: the modules do not list httraqt" % kind, text)
         # The stack starts where the signal struck, below the handler's own frames.
-        top = {"segv": "httraqt", "abort": "libc"}.get(kind)
-        if top:
-            check(top in names[0], "%s: want the first frame in %s" % (kind, top), text)
+        if kind == "abort":
+            check("libc" in names[0], "abort: want the first frame in libc", text)
+        if kind == "segv":
+            # Left in, the handler's frames would come before glibc's unnamed trampoline.
+            first = next((i for i, n in enumerate(names) if "libc.so" in n), len(names))
+            check(
+                0 < first and all("libc.so" in n for n in names[first:-1]),
+                "segv: want httraqt frames, then only glibc's start frames",
+                text,
+            )
 
 
 def start(app, crash_dir, **kw):

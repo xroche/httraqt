@@ -122,6 +122,17 @@ static void summaries()
                         "/home/a(l)ice/lib/libhttrack.so.2(+0x1) [0x7f3a1c101099]\n")
            == "Thread: main\nEngine assertion: len < max at htsparse.c:42\nhttraqt(_Z3foov+0x10)\nlibhttrack.so.2(+0x1)",
            "a folder with a space or a bracket goes too");
+
+    expect(crashSummary("Engine assertion: len < max at C:\\Users\\Bob at Home\\src\\htsparse.c:42\n")
+           == "Engine assertion: len < max at htsparse.c:42",
+           "a folder with \" at \" goes too");
+    expect(crashSummary("Exception: 0xc0000005 at 0x1fff0010\nThread: main\n") == "Exception: 0xc0000005\nThread: main",
+           "Windows: a fault outside every module loses its address");
+    expect(crashSummary("Thread: main\nSymbols:\n"
+                        "3   ???                                 0x0000000000000000 0x0 + 4372722624\n"
+                        "4   httraqt                             0x0000000100e3f2a4 main + 20\n")
+           == "Thread: main\nhttraqt main + 20",
+           "macOS: a frame with no module goes");
 }
 
 // Returns the widgets that Tab reaches from @p start, in order, until it comes back.

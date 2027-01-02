@@ -225,7 +225,7 @@ bool wasSent(const siginfo_t *info)
 }
 
 // Returns where the signal interrupted the thread, or 0 where this is not known.
-uintptr_t interruptedAt(const void *context)
+uintptr_t interruptedPc(const void *context)
 {
 #if defined(__linux__) && defined(__x86_64__)
     return uintptr_t(static_cast<const ucontext_t *>(context)->uc_mcontext.gregs[REG_RIP]);
@@ -276,18 +276,18 @@ void writeReport(int sig, const siginfo_t *info, const void *context)
 
     put(fd, "Stack:\n");
     void *frames[64];
-    const int all = backtrace(frames, 64);
-    // The frames above the interrupted one are the handler's own, and glibc leaves its trampoline unnamed.
+    const int total = backtrace(frames, 64);
+    // Skips the handler's frames, which the summary cannot find by name on Linux.
     int first = 0;
 
-    while (first < all && uintptr_t(frames[first]) != interruptedAt(context)) {
+    while (first < total && uintptr_t(frames[first]) != interruptedPc(context)) {
         first++;
     }
 
-    first = first < all ? first : 0;
-    const int n = all - first;
+    first = first < total ? first : 0;
+    const int n = total - first;
 
-    for (int i = first; i < all; i++) {
+    for (int i = first; i < total; i++) {
         put(fd, "0x");
         putNumber(fd, uintptr_t(frames[i]), 16);
         put(fd, "\n");

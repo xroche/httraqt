@@ -24,17 +24,17 @@
 
 namespace
 {
-// It holds the last shown name. Cleanup only removes crash-*.
+// Holds the last shown report's name. Cleanup only removes crash-*.
 const char shownFile[] = "shown";
 const int summaryFrames = 8;
 
-// Drops a path up to its last folder separator. Mangled symbols hold none, so folders with spaces go too.
+// Keeps the text after the last separator. A mangled symbol has none.
 QString baseName(const QString &path)
 {
     return path.mid(qMax(path.lastIndexOf('/'), path.lastIndexOf('\\')) + 1);
 }
 
-// Drops absolute addresses, of 9 hex digits or more. Shorter values are offsets and stay.
+// Drops bracketed and fault addresses, and bare values of 9+ hex digits.
 QString withoutAddresses(QString line)
 {
     static const QRegularExpression addresses(R"(, address 0x[0-9a-f]+|\[0x[0-9A-Fa-f]+\]|\b0x[0-9A-Fa-f]{9,}\b)");
@@ -95,22 +95,33 @@ QString crashSummary(const QString &report)
     for (const QString &line : lines) {
         if (line.startsWith("Signal: ") || line.startsWith("Exception: ") || line.startsWith("Thread: ")
             || line.startsWith("Engine assertion: ")) {
-            // An assertion ends with the engine's source file, whose folders may hold a user name.
-            const qsizetype at = line.lastIndexOf(" at ");
-            summary << withoutAddresses(line.startsWith("Engine assertion: ") && at > 0 ? line.left(at + 4) + baseName(line.mid(at + 4)) : line);
+            QString s = line;
+            const qsizetype at = s.indexOf(" at ");
+
+            // The engine's source file can have a user name in its folders, with spaces or " at ".
+            if (s.startsWith("Engine assertion: ") && at > 0) {
+                s = s.left(at + 4) + baseName(s.mid(at + 4));
+            }
+
+            // A fault outside every module has only its address, which changes at each run.
+            if (s.startsWith("Exception: ")) {
+                s.remove(QRegularExpression(R"( at 0x[0-9A-Fa-f]+$)"));
+            }
+
+            summary << withoutAddresses(s);
         }
     }
 
-    // Only Windows reports lack Symbols:.
+    // Windows names its frames in Stack:.
     QStringList frames = section(lines, "Symbols:");
 
     if (frames.isEmpty()) {
         frames = section(lines, "Stack:");
     }
 
-    // The frames above the signal trampoline are the handler's own.
+    // macOS: frames above _sigtramp are the handler's own.
     for (qsizetype i = 0; i < frames.size(); i++) {
-        if (frames[i].contains("__restore_rt") || frames[i].contains("_sigtramp")) {
+        if (frames[i].contains("_sigtramp")) {
             frames = frames.mid(i + 1);
             break;
         }
@@ -122,8 +133,8 @@ QString crashSummary(const QString &report)
         // macOS numbers its frames.
         const QString clean = baseName(withoutAddresses(frame)).remove(QRegularExpression(R"(^\d+ )"));
 
-        // A bare address means nothing without the module list, which a summary leaves out.
-        if (clean.isEmpty() || clean.startsWith("0x")) {
+        // A bare address, or a macOS frame with no module, means nothing without the module list.
+        if (clean.isEmpty() || clean.startsWith("0x") || clean.startsWith("???")) {
             continue;
         }
 
