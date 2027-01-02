@@ -19,6 +19,10 @@ on:
         description: "Upload the macOS app and the Windows package for signing"
         type: boolean
         default: false
+      version-label:
+        description: "Pre-release label of a release build, such as alpha3. A final release passes an empty one."
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -281,11 +285,16 @@ jobs:
           echo "WK=1" >> "$GITHUB_ENV"
 
       - name: Configure
+        env:
+          RELEASE: ${{ inputs.release }}
+          VERSION_LABEL: ${{ inputs.version-label }}
         run: |
           set -euo pipefail
+          label=dev
+          if [ "$RELEASE" = true ]; then label=$VERSION_LABEL; fi
           PKG_CONFIG_PATH="$INST/lib/pkgconfig" \
             cmake -S . -B "$RUNNER_TEMP/bld" -DCMAKE_PREFIX_PATH="$(brew --prefix qtbase)" "-DCMAKE_CXX_FLAGS=-Werror -Wextra -Wshadow" \
-            -DCMAKE_OBJCXX_FLAGS=-Werror \
+            -DCMAKE_OBJCXX_FLAGS=-Werror "-DHTTRAQT_VERSION_LABEL=$label" \
             -DQT_ADDITIONAL_PACKAGES_PREFIX_PATH="$(brew --prefix)" \
             -DHTTRACK_BROWSERLOGIN_DIR="$RUNNER_TEMP/httrack/tests/browserlogin" 2>&1 | tee "$RUNNER_TEMP/cmake.log"
           grep -qF "httrack header directory found: $INST/include/httrack/" "$RUNNER_TEMP/cmake.log"
@@ -934,11 +943,15 @@ jobs:
 
       - name: Configure and build
         shell: pwsh
+        env:
+          RELEASE: ${{ inputs.release }}
+          VERSION_LABEL: ${{ inputs.version-label }}
         run: |
+          $label = if ($env:RELEASE -eq 'true') { $env:VERSION_LABEL } else { 'dev' }
           # Setting CMAKE_CXX_FLAGS for /WX would drop MSVC defaults such as /EHsc.
           # Without -G, CMake takes the newest Visual Studio, because the two runner images ship different ones.
           cmake -S . -B "$env:RUNNER_TEMP\bld" -A ${{ matrix.platform }} `
-            -DCMAKE_PREFIX_PATH="$env:INST" -DCMAKE_COMPILE_WARNING_AS_ERROR=ON `
+            -DCMAKE_PREFIX_PATH="$env:INST" -DCMAKE_COMPILE_WARNING_AS_ERROR=ON "-DHTTRAQT_VERSION_LABEL=$label" `
             -DHTTRACK_BROWSERLOGIN_DIR="$env:HTTRACK\tests\browserlogin" -DHTTRAQT_BLSUITE_WEBVIEW2="$env:BLSUITE_DLL" 2>&1 | Tee-Object "$env:RUNNER_TEMP\cmake.log"
           if ($LASTEXITCODE -ne 0) { throw "cmake failed" }
           $want = "httrack header directory found: " + ($env:INST -replace '\\', '/') + "/include/httrack/"

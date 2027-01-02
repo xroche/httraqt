@@ -25,6 +25,7 @@
 #include "httraqt.h"
 #include "menuitems.h"
 #include "version.h"
+#include "versionfull.h"
 #include "AboutDialog.h"
 #include "buttonPanel.h"
 #include "InsertUrlDialog.h"
@@ -330,7 +331,9 @@ int main(int argc, char **argv)
     expectRoles(app, 31, "after a recent project is added");
 
     // The banners open www.httrack.com.
-    QToolButton *welcome = static_cast<StartTab *>(app->widgets[0])->bannerButton;
+    StartTab *start = static_cast<StartTab *>(app->widgets[0]);
+    expect(start->l_version->text().contains(HTTQTVERSION_FULL), "the Start page shows the full version");
+    QToolButton *welcome = start->bannerButton;
     checkBanner(welcome, "welcome");
     opened.clear();
     welcome->setFocus();
@@ -349,7 +352,7 @@ int main(int argc, char **argv)
     expect(opened.size() == 1 && about->isVisible(), "holding Enter on the About banner opens the site once and keeps About open");
     expect(about->label->text().contains("Engine and interfaces: Xavier Roche<br>")
            && about->label->text().contains("<br>Qt interface: Eduard Kalinowski and Xavier Roche"), "About credits the Qt interface");
-    expect(about->label->text().startsWith(QString("HTTraQt Website Copier v.") + HTTQTVERSION + "<br>"), "About names the program without Qt4/Qt5");
+    expect(about->label->text().startsWith(QString("HTTraQt Website Copier v.") + HTTQTVERSION_FULL + "<br>"), "About names the program without Qt4/Qt5");
     expect(about->label->text().contains("<a href=\"https://www.httrack.com\">"), "About links to the https site");
     expect(about->label_3->text().endsWith("- Donate<br>- Make or correct translation"), "About lists Donate and translation apart");
     opened.clear();

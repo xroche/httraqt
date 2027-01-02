@@ -9,5 +9,9 @@ export QTWEBENGINE_DISABLE_SANDBOX = 1
 %:
 	dh $@
 
+# Debian builds release tarballs, so the version shows no pre-release label.
+override_dh_auto_configure:
+	dh_auto_configure -- -DHTTRAQT_VERSION_LABEL=
+
 override_dh_installchangelogs:
 	dh_installchangelogs README

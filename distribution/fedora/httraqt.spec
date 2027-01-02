@@ -37,7 +37,7 @@ interface to the HTTrack engine and follows the layout of WinHTTrack.
 %autosetup
 
 %build
-%cmake -DHTTRAQT_LOGIN_BROWSER=%{?with_login_browser:ON}%{!?with_login_browser:OFF}
+%cmake -DHTTRAQT_VERSION_LABEL= -DHTTRAQT_LOGIN_BROWSER=%{?with_login_browser:ON}%{!?with_login_browser:OFF}
 %cmake_build
 
 %install
