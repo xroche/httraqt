@@ -117,6 +117,17 @@ int MessageBox::wordsBox(QWidget *parent, const QString &title, QStyle::Standard
     list->setObjectName("wordList");
     list->setReadOnly(true);
     list->setTextInteractionFlags(Qt::TextSelectableByMouse | Qt::TextSelectableByKeyboard); // a caret shows the focus
+    // The box reads its message but not the list, which may be long.
+    QStringList message;
+
+    for (const QString &t : {aboveText.trimmed(), belowText.trimmed()}) {
+        if (!t.isEmpty()) {
+            message << t;
+        }
+    }
+
+    box.setAccessibleDescription(message.join('\n'));
+    list->setAccessibleName(message.value(0));
 
     QDialogButtonBox *buttons;
 
