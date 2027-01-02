@@ -688,7 +688,7 @@ IF(HTTRAQT_LOGIN_BROWSER_BUILT)
         # httrack owns this file, so its warnings are reported there rather than failing our build.
         SET_TARGET_PROPERTIES(obj_blsuite PROPERTIES COMPILE_WARNING_AS_ERROR OFF)
         SET(blsuite_args "${HTTRACK_BROWSERLOGIN_DIR}" "${Python3_EXECUTABLE}")
-        # Fails fast when a suite hangs after its summary line, instead of at the 1200 s timeout.
+        # exit_watch fails a hang at exit long before the ctest timeout.
         SET(blsuite_watch WRAP ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/exit_watch.py "^(PASS|FAIL) summary:" --)
         HTTRAQT_ADD_TEST(blsuite_qt EXE blsuite ARGS ${blsuite_args} HOME blsuite_qt ${blsuite_watch}
             LIBS obj_blsuite obj_qtbrowserlogin_test obj_loginbundle obj_projectfiles obj_scanrules Qt6::WebEngineWidgets
