@@ -859,16 +859,20 @@ void OptionsDialog::showRefused(QWidget *page, QWidget *field, const QString &me
         return;
     }
 
-    field->setFocus();
+    const auto mark = [field] {
+        field->setFocus();
 
-    if (QLineEdit *edit = qobject_cast<QLineEdit *>(field)) {
-        edit->selectAll();
-    } else if (QComboBox *box = qobject_cast<QComboBox *>(field)) {
-        box->lineEdit()->selectAll();
-    }
+        if (QLineEdit *edit = qobject_cast<QLineEdit *>(field)) {
+            edit->selectAll();
+        } else if (QComboBox *box = qobject_cast<QComboBox *>(field)) {
+            box->lineEdit()->selectAll();
+        }
+    };
 
+    mark();
     QApplication::beep();
     MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), message, QMessageBox::Warning);
+    mark(); // some platforms drop the selection when the box takes the focus
 }
 
 
