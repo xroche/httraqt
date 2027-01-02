@@ -1268,21 +1268,12 @@ jobs:
           install -d -o builder "$RUNNER_TEMP/debs"
           # libhttrack's build ran as root, so builder could not write the cache folders it made.
           chmod -R a+rwX "$CCACHE_DIR"
-          su builder -c 'env | grep -E "^(CCACHE|PATH)"; ccache -p | grep -E "cache_dir|disable|umask"' || true
-          df -h /var /tmp || true
-          export CCACHE_LOGFILE=/tmp/ccache-debug.log
-          touch "$CCACHE_LOGFILE"; chmod 666 "$CCACHE_LOGFILE"
           su builder -c 'git config --global --add safe.directory "$GITHUB_WORKSPACE" &&
             DEB_BUILD_OPTIONS="noautodbgsym parallel=$(nproc)" MKDEB_SCRATCH=/tmp/httraqt-mkdeb bash tools/mkdeb.sh "$RUNNER_TEMP/debs"'
-          grep -c "Result: " "$CCACHE_LOGFILE" || true
-          grep -oE "Result: .*|Cache directory.*|Disabled.*|Failed.*|Error.*" "$CCACHE_LOGFILE" | sort | uniq -c | sort -rn | head -20 || true
 
       - name: Show the compiler cache statistics
         if: ${{ !cancelled() }}
-        run: |
-          ccache --show-stats
-          for f in "$RUNNER_TEMP"/debs/*.deb; do echo "PROOF $(basename "$f")"; dpkg-deb -c "$f" | awk '{print "PROOF-FILE", $1, $6}' | sort; done
-          rm -rf /tmp/pf; dpkg-deb -x "$RUNNER_TEMP"/debs/httraqt_*.deb /tmp/pf; echo "PROOF-SHA $(sha256sum < /tmp/pf/usr/bin/httraqt)"; readelf -n /tmp/pf/usr/bin/httraqt | grep "Build ID" | sed 's/^/PROOF-/'
+        run: ccache --show-stats
 
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         if: ${{ !cancelled() }}
@@ -1399,19 +1390,13 @@ jobs:
           install -d -o builder "$RUNNER_TEMP/rpms"
           # libhttrack's build ran as root, so builder could not write the cache folders it made.
           chmod -R a+rwX "$CCACHE_DIR"
-          export CCACHE_LOGFILE=/tmp/ccache-debug.log
-          touch "$CCACHE_LOGFILE"; chmod 666 "$CCACHE_LOGFILE"
           su builder -c 'git config --global --add safe.directory "$GITHUB_WORKSPACE" &&
             MKRPM_TOPDIR=/tmp/httraqt-mkrpm bash tools/mkrpm.sh "$RUNNER_TEMP/rpms"'
           rpm -qlp "$RUNNER_TEMP"/rpms/httraqt-[0-9]*."$(uname -m)".rpm | grep -x /usr/share/doc/httraqt/NEWS.md
-          grep -oE "Result: .*|Failed.*" "$CCACHE_LOGFILE" | sed 's/[0-9a-f]\/[0-9a-f]\/.*//' | sort | uniq -c | sort -rn | head -20 || true
 
       - name: Show the compiler cache statistics
         if: ${{ !cancelled() }}
-        run: |
-          ccache --show-stats
-          for f in "$RUNNER_TEMP"/rpms/*.rpm; do echo "PROOF $(basename "$f")"; rpm -qlvp "$f" | awk '{print "PROOF-FILE", $1, $NF}' | sort; done
-          rm -rf /tmp/pf; mkdir /tmp/pf; (cd /tmp/pf && rpm2cpio "$RUNNER_TEMP"/rpms/httraqt-[0-9]*."$(uname -m)".rpm | cpio -idm --quiet); echo "PROOF-SHA $(sha256sum < /tmp/pf/usr/bin/httraqt)"
+        run: ccache --show-stats
 
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         if: ${{ !cancelled() }}
