@@ -16,7 +16,13 @@ specver=$(rpmspec -q --srpm --qf '%{version}' "$spec")
     echo "$0: CMakeLists.txt says $ver, the spec says $specver" >&2
     exit 1
 }
-top=$(mktemp -d "${TMPDIR:-/tmp}/httraqt-mkrpm.XXXXXX")
+# MKRPM_TOPDIR names a fixed, new folder instead, so a compiler cache hits across runs.
+if [ -n "${MKRPM_TOPDIR:-}" ]; then
+    top=$MKRPM_TOPDIR
+    mkdir -- "$top"
+else
+    top=$(mktemp -d "${TMPDIR:-/tmp}/httraqt-mkrpm.XXXXXX")
+fi
 trap 'rm -rf -- "$top"' EXIT
 mkdir -p "$top/SOURCES"
 

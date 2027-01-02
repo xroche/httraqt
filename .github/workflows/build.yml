@@ -1179,15 +1179,13 @@ jobs:
           key: ccache-deb-${{ runner.environment }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: ccache-deb-${{ runner.environment }}-
 
-      # The build runs in a random folder under /tmp, as another user. A slot's /var is too small.
+      # The packages build as another user.
       - name: Set up the compiler cache
         run: |
           set -euo pipefail
           {
             echo "CCACHE_DIR=/tmp/ccache"
             echo "CCACHE_MAXSIZE=500M"
-            echo "CCACHE_BASEDIR=/tmp"
-            echo "CCACHE_NOHASHDIR=1"
             echo "CCACHE_UMASK=000"
           } >> "$GITHUB_ENV"
           echo "/usr/lib/ccache" >> "$GITHUB_PATH"
@@ -1275,7 +1273,7 @@ jobs:
           export CCACHE_LOGFILE=/tmp/ccache-debug.log
           touch "$CCACHE_LOGFILE"; chmod 666 "$CCACHE_LOGFILE"
           su builder -c 'git config --global --add safe.directory "$GITHUB_WORKSPACE" &&
-            DEB_BUILD_OPTIONS="noautodbgsym parallel=$(nproc)" bash tools/mkdeb.sh "$RUNNER_TEMP/debs"'
+            DEB_BUILD_OPTIONS="noautodbgsym parallel=$(nproc)" MKDEB_SCRATCH=/tmp/httraqt-mkdeb bash tools/mkdeb.sh "$RUNNER_TEMP/debs"'
           grep -c "Result: " "$CCACHE_LOGFILE" || true
           grep -oE "Result: .*|Cache directory.*|Disabled.*|Failed.*|Error.*" "$CCACHE_LOGFILE" | sort | uniq -c | sort -rn | head -20 || true
 
@@ -1284,6 +1282,7 @@ jobs:
         run: |
           ccache --show-stats
           for f in "$RUNNER_TEMP"/debs/*.deb; do echo "PROOF $(basename "$f")"; dpkg-deb -c "$f" | awk '{print "PROOF-FILE", $1, $6}' | sort; done
+          rm -rf /tmp/pf; dpkg-deb -x "$RUNNER_TEMP"/debs/httraqt_*.deb /tmp/pf; echo "PROOF-SHA $(sha256sum < /tmp/pf/usr/bin/httraqt)"; readelf -n /tmp/pf/usr/bin/httraqt | grep "Build ID" | sed 's/^/PROOF-/'
 
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         if: ${{ !cancelled() }}
@@ -1349,15 +1348,13 @@ jobs:
           key: ccache-rpm-${{ runner.environment }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: ccache-rpm-${{ runner.environment }}-
 
-      # The build runs in a random folder under /tmp, as another user. A slot's /var is too small.
+      # The packages build as another user.
       - name: Set up the compiler cache
         run: |
           set -euo pipefail
           {
             echo "CCACHE_DIR=/tmp/ccache"
             echo "CCACHE_MAXSIZE=500M"
-            echo "CCACHE_BASEDIR=/tmp"
-            echo "CCACHE_NOHASHDIR=1"
             echo "CCACHE_UMASK=000"
           } >> "$GITHUB_ENV"
           echo "/usr/lib64/ccache" >> "$GITHUB_PATH"
@@ -1405,7 +1402,7 @@ jobs:
           export CCACHE_LOGFILE=/tmp/ccache-debug.log
           touch "$CCACHE_LOGFILE"; chmod 666 "$CCACHE_LOGFILE"
           su builder -c 'git config --global --add safe.directory "$GITHUB_WORKSPACE" &&
-            bash tools/mkrpm.sh "$RUNNER_TEMP/rpms"'
+            MKRPM_TOPDIR=/tmp/httraqt-mkrpm bash tools/mkrpm.sh "$RUNNER_TEMP/rpms"'
           rpm -qlp "$RUNNER_TEMP"/rpms/httraqt-[0-9]*."$(uname -m)".rpm | grep -x /usr/share/doc/httraqt/NEWS.md
           grep -oE "Result: .*|Failed.*" "$CCACHE_LOGFILE" | sed 's/[0-9a-f]\/[0-9a-f]\/.*//' | sort | uniq -c | sort -rn | head -20 || true
 
@@ -1414,6 +1411,7 @@ jobs:
         run: |
           ccache --show-stats
           for f in "$RUNNER_TEMP"/rpms/*.rpm; do echo "PROOF $(basename "$f")"; rpm -qlvp "$f" | awk '{print "PROOF-FILE", $1, $NF}' | sort; done
+          rm -rf /tmp/pf; mkdir /tmp/pf; (cd /tmp/pf && rpm2cpio "$RUNNER_TEMP"/rpms/httraqt-[0-9]*."$(uname -m)".rpm | cpio -idm --quiet); echo "PROOF-SHA $(sha256sum < /tmp/pf/usr/bin/httraqt)"
 
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         if: ${{ !cancelled() }}
