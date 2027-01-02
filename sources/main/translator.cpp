@@ -109,6 +109,33 @@ QString cTranslator::withEllipsis(const QString &text)
 }
 
 
+// Returns @p text without its trailing colon, dots, "…" or spaces.
+static QString bareText(QString text)
+{
+    text = cTranslator::withoutEllipsis(text);
+
+    while (text.endsWith(':') || text.endsWith(QChar(0xFF1A))) {
+        text = cTranslator::withoutEllipsis(text.chopped(1));
+    }
+
+    return text;
+}
+
+
+QString cTranslator::englishOf(const QString &shown)
+{
+    const QString bare = bareText(shown);
+
+    for (int id = 0; id < _ENG_TEXT_END; id++) {
+        if (bareText(translate(id)) == bare) {
+            return engText[id];
+        }
+    }
+
+    return QString();
+}
+
+
 const QString cTranslator::translate( int id )
 {
     QString m;

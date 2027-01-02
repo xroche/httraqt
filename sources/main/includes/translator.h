@@ -39,6 +39,8 @@ class cTranslator
         static QString withoutEllipsis(QString text);
         /// Returns @p text ending with one "…", whatever dots it ended with.
         static QString withEllipsis(const QString &text);
+        /// Returns the English text of the catalog entry shown as @p shown, or a null string if none matches.
+        static QString englishOf(const QString &shown);
         static QString engText[];
     private:
         static QVector<QString> translateTable;

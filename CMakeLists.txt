@@ -406,7 +406,7 @@ HTTRAQT_ADD_TEST(droppedurls LIBS obj_droppedurls obj_projectfiles obj_scanrules
 HTTRAQT_ADD_TEST(addurls LIBS obj_addurls Qt6::Core Httrack::httrack)
 HTTRAQT_ADD_TEST(cookiesjar LIBS obj_cookiesjar obj_projectfiles Qt6::Core)
 HTTRAQT_ADD_TEST(proxyfield LIBS obj_proxyfield Qt6::Core)
-HTTRAQT_ADD_TEST(mnemonic LIBS obj_mnemonic Qt6::Widgets ENV QT_QPA_PLATFORM=offscreen)
+HTTRAQT_ADD_TEST(mnemonic LIBS obj_mnemonic obj_translator Qt6::Widgets Httrack::httrack ENV QT_QPA_PLATFORM=offscreen)
 HTTRAQT_ADD_TEST(systemproxy LIBS obj_systemproxy Qt6::Core)
 HTTRAQT_ADD_TEST(mirrorend LIBS obj_mirrorend obj_translator Qt6::Widgets Httrack::httrack PROPERTIES TIMEOUT 120)
 HTTRAQT_ADD_TEST(urllogin LIBS obj_urllogin Qt6::Core Httrack::httrack)

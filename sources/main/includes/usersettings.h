@@ -13,7 +13,7 @@ inline constexpr char settingsApplication[] = "HTTraQt";
 /// Returns the per-user settings store, or a separate one in QStandardPaths test mode.
 QSettings userSettings();
 
-/// Returns the base folder of a new install. On Linux it is ~/websites, as in WebHTTrack.
+/// Returns a new install's base folder: ~/websites on Linux, as in WebHTTrack, or Documents/My Web Sites on macOS.
 QString defaultWorkDir();
 
 /// Copies all keys of @p from, which may be null, into @p to, once only. A marker key in @p to records this.
