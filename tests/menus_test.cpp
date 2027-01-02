@@ -459,7 +459,9 @@ int main(int argc, char **argv)
 #endif
 
     // Last, because it loads the checked language's catalog.
+    app->suggestAct->setText("stale");
     expect(QMetaObject::invokeMethod(app, "setLang", Q_ARG(QAction *, nullptr)), "switch the language");
+    expect(noAlt(app->suggestAct->text()) == cTranslator::translate(_SUGGEST_IMPROVEMENT), "a language switch translates Suggest an improvement");
     expectRoles(app, 31, "after a language switch");
 
     delete app;
