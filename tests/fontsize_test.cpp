@@ -8,6 +8,7 @@
 #include <QApplication>
 #include <QComboBox>
 #include <QDir>
+#include <QFile>
 #include <QFontInfo>
 #include <QFontMetrics>
 #include <QGridLayout>
@@ -23,12 +24,14 @@
 #include <QStandardPaths>
 #include <QStyle>
 #include <QListWidget>
+#include <QTemporaryDir>
 #include <QTimer>
 #include <functional>
 #include "httraqt.h"
 #include "usersettings.h"
 #include "AboutDialog.h"
 #include "AcceptDialog.h"
+#include "crashdialog.h"
 #include "BuildStringDialog.h"
 #include "ConfirmTab.h"
 #include "FinalTab.h"
@@ -550,6 +553,16 @@ int main(int argc, char *argv[])
         checkDialog(&transfers, "transfers");
         AcceptDialog accept(app, QMap<QString, QString>(), QUrl());
         checkDialog(&accept, "accept", true);
+        QTemporaryDir crashDir;
+        QFile crashFile(crashDir.filePath("crash-20270101-000000-1.txt"));
+
+        if (crashFile.open(QIODevice::WriteOnly)) {
+            crashFile.write("Signal: 11 (SIGSEGV), code 1\nThread: main\n");
+            crashFile.close();
+        }
+
+        CrashDialog crash(crashFile.fileName(), [](const QUrl &) {}, app);
+        checkDialog(&crash, "crash");
 #if defined(HTTRAQT_LOGIN_BROWSER_BUILT) && !defined(Q_OS_MACOS)
         BrowserLoginWindow login(QUrl("about:blank"), "Log in", "Done", "tls", "crash", "Help", QUrl("about:blank"), "Go",
                                  "Clear login", QString(), app);

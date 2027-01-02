@@ -3,9 +3,14 @@
 
 #include "focusring.h"
 
+#include <algorithm>
+
+#include <QAbstractButton>
 #include <QApplication>
+#include <QDialogButtonBox>
 #include <QFocusEvent>
 #include <QFocusFrame>
+#include <QLayout>
 #include <QPointer>
 #include <QProxyStyle>
 #include <QStyle>
@@ -78,4 +83,55 @@ void installFocusRing()
 
     done = true;
     qApp->installEventFilter(new FocusRing(qApp));
+}
+
+namespace
+{
+void orderTabs(const QList<QWidget *> &before, QDialogButtonBox *box, const QList<QWidget *> &after)
+{
+    QList<QAbstractButton *> buttons = box->buttons();
+    std::sort(buttons.begin(), buttons.end(), [box](QAbstractButton * a, QAbstractButton * b) {
+        return box->layout()->indexOf(a) < box->layout()->indexOf(b);
+    });
+    // Tab reaching the box would jump to its proxy, the first button.
+    box->setFocusProxy(nullptr);
+    QList<QWidget *> order = before;
+    order.append(QList<QWidget *>(buttons.cbegin(), buttons.cend()));
+    order.append(after);
+
+    for (qsizetype i = 1; i < order.size(); i++) {
+        QWidget::setTabOrder(order[i - 1], order[i]);
+    }
+}
+
+// Orders Tab again after a style change, which gives the box its proxy back.
+class TabReorder : public QObject
+{
+    public:
+        TabReorder(const QList<QWidget *> &first, QDialogButtonBox *buttonBox, const QList<QWidget *> &last)
+            : QObject(buttonBox), box(buttonBox), before(first), after(last) {}
+
+        bool eventFilter(QObject *, QEvent *event) override
+        {
+            if (event->type() == QEvent::StyleChange) {
+                // The box sets its proxy after the filters run.
+                QMetaObject::invokeMethod(this, [this] {
+                    orderTabs(before, box, after);
+                }, Qt::QueuedConnection);
+            }
+
+            return false;
+        }
+
+    private:
+        QDialogButtonBox *box;
+        QList<QWidget *> before;
+        QList<QWidget *> after;
+};
+}
+
+void tabThroughButtons(const QList<QWidget *> &before, QDialogButtonBox *box, const QList<QWidget *> &after)
+{
+    orderTabs(before, box, after);
+    box->installEventFilter(new TabReorder(before, box, after));
 }

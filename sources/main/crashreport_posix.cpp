@@ -16,6 +16,9 @@
 #include <fcntl.h>
 #include <pthread.h>
 #include <sys/stat.h>
+#ifdef __linux__
+#include <ucontext.h>
+#endif
 #include <unistd.h>
 #include <QFile>
 #include "includes/crashreport_platform.h"
@@ -221,7 +224,20 @@ bool wasSent(const siginfo_t *info)
     return info->si_code <= 0 || info->si_code == SI_USER || info->si_code == SI_QUEUE;
 }
 
-void writeReport(int sig, const siginfo_t *info)
+// Returns where the signal interrupted the thread, or 0 where this is not known.
+uintptr_t interruptedPc(const void *context)
+{
+#if defined(__linux__) && defined(__x86_64__)
+    return uintptr_t(static_cast<const ucontext_t *>(context)->uc_mcontext.gregs[REG_RIP]);
+#elif defined(__linux__) && defined(__aarch64__)
+    return uintptr_t(static_cast<const ucontext_t *>(context)->uc_mcontext.pc);
+#else
+    (void) context;
+    return 0;
+#endif
+}
+
+void writeReport(int sig, const siginfo_t *info, const void *context)
 {
     char name[64];
     reportName(name, sizeof(name), int64_t(time(nullptr)), long(getpid()));
@@ -260,9 +276,18 @@ void writeReport(int sig, const siginfo_t *info)
 
     put(fd, "Stack:\n");
     void *frames[64];
-    const int n = backtrace(frames, 64);
+    const int total = backtrace(frames, 64);
+    // Skips the handler's frames, which the summary cannot find by name on Linux.
+    int first = 0;
 
-    for (int i = 0; i < n; i++) {
+    while (first < total && uintptr_t(frames[first]) != interruptedPc(context)) {
+        first++;
+    }
+
+    first = first < total ? first : 0;
+    const int n = total - first;
+
+    for (int i = first; i < total; i++) {
         put(fd, "0x");
         putNumber(fd, uintptr_t(frames[i]), 16);
         put(fd, "\n");
@@ -273,11 +298,16 @@ void writeReport(int sig, const siginfo_t *info)
 
     // Names come last, because finding them takes the loader lock, which a crashed thread may hold.
     put(fd, "Symbols:\n");
-    backtrace_symbols_fd(frames, n, fd);
+
+    while (crashreport::hangForTest) {
+        pause();
+    }
+
+    backtrace_symbols_fd(frames + first, n, fd);
     close(fd);
 }
 
-void onSignal(int sig, siginfo_t *info, void *)
+void onSignal(int sig, siginfo_t *info, void *context)
 {
     const int saved = errno;
     // The launcher may have blocked SIGALRM, which would defeat the alarm.
@@ -294,7 +324,7 @@ void onSignal(int sig, siginfo_t *info, void *)
     // A fault inside the handler skips the report. Another thread waits 5 s for the first report, then writes none.
     if (!reportClaimed.exchange(true)) {
         reportingThread = self;
-        writeReport(sig, info);
+        writeReport(sig, info, context);
     } else if (!pthread_equal(reportingThread.load(), self)) {
         const timespec wait = {5, 0};
         nanosleep(&wait, nullptr);

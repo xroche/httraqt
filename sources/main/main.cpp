@@ -30,6 +30,7 @@
 #include <QString>
 #include "includes/httraqt.h"
 #include "includes/crashreport.h"
+#include "includes/crashdialog.h"
 #include "includes/engineinfo.h"
 #include "includes/projectfiles.h"
 #include "includes/readablehelp.h"
@@ -74,8 +75,9 @@ int main(int argc, char *argv[])
 
     if (quitAfterMs > 0 && smokeProject.isEmpty()) {
         QObject::connect(&quitTimer, &QTimer::timeout, &quitTimer, [] {
-            // tests/cmdline.cmake reads this line, which qInfo() would send to the debugger on Windows.
-            fputs("httraqt: quit hook\n", stderr);
+            const QWidget *modal = QApplication::activeModalWidget();
+            // Tests read this line, which qInfo() would send to the debugger on Windows.
+            fprintf(stderr, "httraqt: quit hook%s%s\n", modal ? " in " : "", modal ? modal->metaObject()->className() : "");
             fflush(stderr);
             QCoreApplication::exit(0);
         });
@@ -126,7 +128,19 @@ int main(int argc, char *argv[])
         return app.exec();
     }
 
-    mainWidget->offerLanguage();
+    // The quit hook's exit() would close this question and then the crash dialog at once.
+    if (quitAfterMs <= 0) {
+        mainWidget->offerLanguage();
+    }
+
+    const QString crashReport = takeNewCrashReport(crashReportDir());
+
+    if (!crashReport.isEmpty()) {
+        CrashDialog crashDialog(crashReport, [mainWidget](const QUrl &url) {
+            mainWidget->openInBrowser(url, QApplication::activeModalWidget());
+        }, mainWidget);
+        crashDialog.exec();
+    }
 
     // Open the project file or folder passed on the command line.
     // arguments() reads the wide command line on Windows, so non-ANSI paths survive.

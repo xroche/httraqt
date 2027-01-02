@@ -6,6 +6,8 @@
 
 // Each system implements these for crashreport.cpp.
 
+#include <csignal>
+
 #include <QByteArray>
 #include <QString>
 
@@ -13,6 +15,8 @@ namespace crashreport
 {
 /// Holds the last engine assertion, or an empty string. The handler only reads it.
 extern char assertion[512];
+/// Test hook: hangs the POSIX handler before it names symbols.
+extern volatile sig_atomic_t hangForTest;
 
 /// Installs the handler. @p dir exists, and @p header starts each report.
 bool installPlatform(const QString &dir, const QByteArray &header);

@@ -173,6 +173,17 @@ def report(crash_dir, kind, signals, thread, whole_stack=True, out=""):
     elif sys.platform.startswith("linux"):
         modules = text.split("Modules:\n", 1)[1].split("Symbols:\n", 1)[0]
         check("httraqt" in modules, "%s: the modules do not list httraqt" % kind, text)
+        # The stack starts where the signal struck, below the handler's own frames.
+        if kind == "abort":
+            check("libc" in names[0], "abort: want the first frame in libc", text)
+        if kind == "segv":
+            # Left in, the handler's frames would come before glibc's unnamed trampoline.
+            first = next((i for i, n in enumerate(names) if "libc.so" in n), len(names))
+            check(
+                0 < first and all("libc.so" in n for n in names[first:-1]),
+                "segv: want httraqt frames, then only glibc's start frames",
+                text,
+            )
 
 
 def start(app, crash_dir, **kw):
@@ -229,6 +240,49 @@ def ignored(app, root):
     check(not left, "ignored: want no report, got %s" % left)
 
 
+def hung(app, root):
+    """The alarm ends a hung handler, even with SIGALRM blocked and ignored."""
+
+    def no_alarm():
+        signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGALRM})
+        signal.signal(signal.SIGALRM, signal.SIG_IGN)
+
+    env = dict(os.environ)
+    env.update(
+        QT_QPA_PLATFORM="offscreen",
+        HTTRAQT_CRASH_DIR=str(root / "hang"),
+        HTTRAQT_CRASH_TEST="hang",
+    )
+    began = time.monotonic()
+    p = subprocess.Popen(
+        [app],
+        env=env,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        preexec_fn=no_alarm,
+    )
+    try:
+        out = p.communicate(timeout=60)[0].decode(errors="replace")
+    except subprocess.TimeoutExpired:
+        p.kill()
+        out = p.communicate()[0].decode(errors="replace")
+    took = time.monotonic() - began
+    # The alarm is 10 s.
+    check(
+        p.returncode == -signal.SIGALRM and took < 40,
+        "hang: want death by SIGALRM within 40 s, got %d after %.0f s"
+        % (p.returncode, took),
+        out,
+    )
+    reports = sorted((root / "hang").glob("crash-*.txt"))
+    text = reports[0].read_text(errors="replace") if reports else ""
+    check(
+        text.endswith("Symbols:\n") and "Stack:\n0x" in text,
+        "hang: the report must keep its stack and stop at Symbols:",
+        text,
+    )
+
+
 def main():
     global ASAN, START
     app = sys.argv[1]
@@ -258,8 +312,9 @@ def main():
             crash(app, root, "overflow", segv, "main", codes=segv_rc)
             killed(app, root)
             ignored(app, root)
+            hung(app, root)
 
-        # A clean run writes no report and keeps only the 10 newest.
+        # A clean run writes no report, keeps 10, and marks the newest.
         clean = root / "clean"
         clean.mkdir()
         for day in range(1, 13):
@@ -267,13 +322,23 @@ def main():
                 (clean / ("crash-200001%02d-000000-1.%s" % (day, ext))).write_text("x")
         rc, out = run(app, clean)
         check(rc == 0, "a clean run must exit 0, got %d" % rc, out)
+        check("quit hook in CrashDialog" in out, "the start must show the new report", out)
         left = sorted(p.name for p in clean.iterdir())
         want = sorted(
-            "crash-200001%02d-000000-1.%s" % (d, e)
-            for d in range(3, 13)
-            for e in ("txt", "dmp")
+            ["shown"]
+            + [
+                "crash-200001%02d-000000-1.%s" % (d, e)
+                for d in range(3, 13)
+                for e in ("txt", "dmp")
+            ]
         )
         check(left == want, "want the 10 newest reports, got %s" % left)
+        shown = clean / "shown"
+        check(
+            shown.exists()
+            and shown.read_text() == "crash-20000112-000000-1.txt",
+            "the next start must mark the newest report shown",
+        )
 
         # Without a folder there is no handler, but the app still runs.
         blocker = root / "file"

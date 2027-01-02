@@ -18,6 +18,7 @@
 #include "AboutDialog.h"
 #include "AcceptDialog.h"
 #include "BuildStringDialog.h"
+#include "crashdialog.h"
 #include "InsertUrlDialog.h"
 #include "LinkDialog.h"
 #include "LogDialog.h"
@@ -34,6 +35,7 @@ inline QList<QWidget *> a11yWindows(HTTraQt *app, const QString &dir)
         new AboutDialog(app),
         new AcceptDialog(app, {}, QUrl()),
         new BuildStringDialog(app, QString()),
+        new CrashDialog(dir + "/crash-20270101-000000-1.txt", [](const QUrl &) {}, app),
         new InsertUrlDialog(app),
         new LinkDialog("question", {"www.example.com"}, app),
         new LogDialog(dir, false /* errors */, app),
