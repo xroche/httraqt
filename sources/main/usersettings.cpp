@@ -30,7 +30,9 @@ QSettings userSettings()
 
 QString defaultWorkDir()
 {
-#if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
+#if defined(Q_OS_MACOS)
+    return QDir::homePath() + "/Documents/My Web Sites"; // from HOME, so tests never touch the real Documents
+#elif defined(Q_OS_WIN)
     return QDir::homePath() + "/My Web Sites";
 #else
     return QDir::homePath() + "/websites";
