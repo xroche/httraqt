@@ -11,7 +11,7 @@ outdir=$(cd "$outdir" && pwd)
 
 fullver=$(cd "$repo" && dpkg-parsechangelog -S Version)
 ver=${fullver%-*}
-# MKDEB_SCRATCH names a fixed, new folder instead, so a compiler cache hits across runs.
+# A random folder makes the compiler cache miss, so CI sets MKDEB_SCRATCH to a fixed absolute path that must not exist yet.
 if [ -n "${MKDEB_SCRATCH:-}" ]; then
     scratch=$MKDEB_SCRATCH
     mkdir -- "$scratch"

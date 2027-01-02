@@ -1179,18 +1179,18 @@ jobs:
           key: ccache-deb-${{ runner.environment }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: ccache-deb-${{ runner.environment }}-
 
-      # The packages build as another user.
+      # Another user builds the packages, so the cache must be writable by all.
       - name: Set up the compiler cache
         run: |
           set -euo pipefail
           {
+            # /tmp, because /var is a small tmpfs on the sid slot.
             echo "CCACHE_DIR=/tmp/ccache"
             echo "CCACHE_MAXSIZE=500M"
             echo "CCACHE_UMASK=000"
           } >> "$GITHUB_ENV"
           echo "/usr/lib/ccache" >> "$GITHUB_PATH"
           mkdir -p /tmp/ccache
-          chmod -R a+rwX /tmp/ccache
           CCACHE_DIR=/tmp/ccache ccache --zero-stats
 
       - name: Package libhttrack master
@@ -1266,7 +1266,7 @@ jobs:
           # Build as a normal user like the buildds, because some tests cannot pass as root.
           useradd -m builder
           install -d -o builder "$RUNNER_TEMP/debs"
-          # libhttrack's build ran as root, so builder could not write the cache folders it made.
+          # The root build of libhttrack made cache folders that builder cannot write.
           chmod -R a+rwX "$CCACHE_DIR"
           su builder -c 'git config --global --add safe.directory "$GITHUB_WORKSPACE" &&
             DEB_BUILD_OPTIONS="noautodbgsym parallel=$(nproc)" MKDEB_SCRATCH=/tmp/httraqt-mkdeb bash tools/mkdeb.sh "$RUNNER_TEMP/debs"'
@@ -1276,7 +1276,8 @@ jobs:
         run: ccache --show-stats
 
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        if: ${{ !cancelled() }}
+        # A pull request reads master's cache, so only branch runs save one.
+        if: ${{ !cancelled() && !inputs.release && github.event_name != 'pull_request' }}
         with:
           path: /tmp/ccache
           key: ccache-deb-${{ runner.environment }}-${{ github.run_id }}-${{ github.run_attempt }}
@@ -1339,18 +1340,18 @@ jobs:
           key: ccache-rpm-${{ runner.environment }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: ccache-rpm-${{ runner.environment }}-
 
-      # The packages build as another user.
+      # Another user builds the packages, so the cache must be writable by all.
       - name: Set up the compiler cache
         run: |
           set -euo pipefail
           {
+            # /tmp, because /var is a small tmpfs on the sid slot.
             echo "CCACHE_DIR=/tmp/ccache"
             echo "CCACHE_MAXSIZE=500M"
             echo "CCACHE_UMASK=000"
           } >> "$GITHUB_ENV"
           echo "/usr/lib64/ccache" >> "$GITHUB_PATH"
           mkdir -p /tmp/ccache
-          chmod -R a+rwX /tmp/ccache
           CCACHE_DIR=/tmp/ccache ccache --zero-stats
 
       # Fedora's httrack is older than 3.53, so this stands in for a future httrack package.
@@ -1388,7 +1389,7 @@ jobs:
           # Build as a normal user, because some tests cannot pass as root.
           useradd -m builder
           install -d -o builder "$RUNNER_TEMP/rpms"
-          # libhttrack's build ran as root, so builder could not write the cache folders it made.
+          # The root build of libhttrack made cache folders that builder cannot write.
           chmod -R a+rwX "$CCACHE_DIR"
           su builder -c 'git config --global --add safe.directory "$GITHUB_WORKSPACE" &&
             MKRPM_TOPDIR=/tmp/httraqt-mkrpm bash tools/mkrpm.sh "$RUNNER_TEMP/rpms"'
@@ -1399,7 +1400,8 @@ jobs:
         run: ccache --show-stats
 
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        if: ${{ !cancelled() }}
+        # A pull request reads master's cache, so only branch runs save one.
+        if: ${{ !cancelled() && !inputs.release && github.event_name != 'pull_request' }}
         with:
           path: /tmp/ccache
           key: ccache-rpm-${{ runner.environment }}-${{ github.run_id }}-${{ github.run_attempt }}

@@ -16,7 +16,7 @@ specver=$(rpmspec -q --srpm --qf '%{version}' "$spec")
     echo "$0: CMakeLists.txt says $ver, the spec says $specver" >&2
     exit 1
 }
-# MKRPM_TOPDIR names a fixed, new folder instead, so a compiler cache hits across runs.
+# A random folder makes the compiler cache miss, so CI sets MKRPM_TOPDIR to a fixed absolute path that must not exist yet.
 if [ -n "${MKRPM_TOPDIR:-}" ]; then
     top=$MKRPM_TOPDIR
     mkdir -- "$top"
