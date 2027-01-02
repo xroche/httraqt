@@ -14,11 +14,15 @@
 #include <QComboBox>
 #include <QDir>
 #include <QFile>
+#include <QFileDialog>
+#include <QGuiApplication>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMessageBox>
 #include <QPlainTextEdit>
 #include <QProcess>
+#include <QPushButton>
+#include <QSettings>
 #include <QStandardPaths>
 #include <QTimer>
 #include "buttonPanel.h"
@@ -26,6 +30,7 @@
 #include "httraqt.h"
 #include "mirrorlock.h"
 #include "projectfiles.h"
+#include "usersettings.h"
 
 namespace
 {
@@ -34,6 +39,14 @@ HTTraQt *app;
 std::deque<std::function<void(QDialog *)>> answers;
 // seen holds each box's text, then its word list.
 QStringList seen;
+// Was the wait cursor up while the trash, then the permanent delete, was tried?
+bool trashBusy;
+bool removeBusy;
+
+bool waitCursor()
+{
+    return QGuiApplication::overrideCursor() != nullptr && QGuiApplication::overrideCursor()->shape() == Qt::WaitCursor;
+}
 
 QString boxText(QDialog *d)
 {
@@ -173,9 +186,15 @@ int main(int argc, char **argv)
     const QString docs = testDir + "/docs";
     expect(QDir().mkpath(docs) && touch(docs + "/index.html", "mine") && touch(docs + "/old.whtt"), "a user folder with a .whtt");
 
-    answers = {press(_TRASH), press(_OK)};
+    bool reportBusy = true;
+    answers = {press(_TRASH), [&reportBusy](QDialog * d) {
+        reportBusy = waitCursor();
+        press(_OK)(d);
+    }
+              };
     seen.clear();
     app->deleteProjectPaths({a.whtt(), base, b.whtt(), docs + "/old.whtt"});
+    expect(!reportBusy, "the report shows without the wait cursor");
     expect(seen.size() == 2 && startsBox(0, _TRASH_MANY) && listed(0, a.dir()) && listed(0, b.dir()) && listed(0, docs + "/old.whtt")
            && !listed(0, base), "the question lists the projects, not the base path");
     expect(startsBox(1, _NOT_DELETED) && listed(1, base) && !listed(1, a.dir()), "the report names the base path alone");
@@ -209,21 +228,39 @@ int main(int argc, char **argv)
 
     // With no trash, a second question deletes them for good.
     bool (*const realTrash)(const QString &) = trashMover;
+    projectRemover = [](const ProjectRef & p, QString * failed) {
+        removeBusy = waitCursor();
+        return removeProject(p, failed);
+    };
     trashMover = [](const QString &) {
+        trashBusy = waitCursor();
         return false;
     };
-    answers = {press(_TRASH), press(_DELETE)};
+    bool askedBusy = true;
+    answers = {press(_TRASH), [&askedBusy](QDialog * d) {
+        askedBusy = waitCursor();
+        press(_DELETE)(d);
+    }
+              };
     seen.clear();
     app->deleteProjectPaths({x.whtt(), y.whtt()});
+    expect(trashBusy && removeBusy && !askedBusy, "the wait cursor shows while the projects go, not in a question");
     expect(seen.size() == 2 && startsBox(1, _DELETE_FOREVER_MANY) && listed(1, x.dir()) && listed(1, y.dir()),
            "with no trash, Delete asks once more about both");
     expect(!QFileInfo::exists(x.dir()) && !QFileInfo::exists(y.dir()), "and deletes them");
 
     const ProjectRef f{base, "f"};
     expect(makeProject(f), "one more project");
-    answers = {press(_TRASH), press(_DELETE)};
+    trashBusy = removeBusy = false;
+    askedBusy = true;
+    answers = {press(_TRASH), [&askedBusy](QDialog * d) {
+        askedBusy = waitCursor();
+        press(_DELETE)(d);
+    }
+              };
     seen.clear();
     app->deleteProjectPath(f.whtt());
+    expect(trashBusy && removeBusy && !askedBusy && QGuiApplication::overrideCursor() == nullptr, "and while one project goes");
     expect(seen.size() == 2 && startsBox(1, _DELETE_FOREVER) && !QFileInfo::exists(f.dir()), "one project with no trash is asked about too");
 
 #ifndef Q_OS_WIN
@@ -251,6 +288,7 @@ int main(int argc, char **argv)
            "and names the file it could not remove");
 #endif
     trashMover = realTrash;
+    projectRemover = removeProject;
 
     // One project gets the single question, and Cancel keeps it.
     const ProjectRef e{base, "e"};
@@ -381,6 +419,54 @@ int main(int argc, char **argv)
     answers = {press(_OK)};
     app->buttonsWidget->nextButton->click();
     expect(app->currentTab == 1 && !QFileInfo::exists(e.dir()), "Next on page 1 does not make it again");
+
+    // The file dialog says Delete and takes several projects.
+    const ProjectRef p1{base, "p1"};
+    const ProjectRef p2{base, "p2"};
+    expect(makeProject(p1) && makeProject(p2), "two projects to pick");
+    QStringList buttons;
+    bool several = false;
+    answers = {[&buttons, &several](QDialog * d) {
+        if (QFileDialog *files = qobject_cast<QFileDialog *>(d)) {
+            for (QPushButton *button : files->findChildren<QPushButton *>()) {
+                buttons << button->text();
+            }
+
+            several = files->fileMode() == QFileDialog::ExistingFiles;
+            // selectFile() leaves the name box alone while it has the focus.
+            if (QWidget *focused = files->focusWidget()) {
+                focused->clearFocus();
+            }
+
+            files->selectFile("\"p1.whtt\" \"p2.whtt\"");
+            QMetaObject::invokeMethod(files, "accept", Qt::QueuedConnection);
+        } else {
+            d->reject();
+        }
+    }
+              };
+    seen.clear();
+    app->delProjAct->trigger();
+    expect(buttons.contains("Delete") && !buttons.contains("&Open"), "the delete dialog's button is Delete");
+    expect(several && seen.size() == 2 && startsBox(1, _TRASH_MANY) && listed(1, p1.dir()) && listed(1, p2.dir())
+           && QFileInfo::exists(p1.dir()), "the picked projects are asked about together, and Cancel keeps them");
+
+    // A "&" in a recent path is shown, not taken as an Alt letter.
+    const ProjectRef amp{base, "a&b"};
+    const ProjectRef gone{base, "gone"};
+    expect(makeProject(amp) && makeProject(gone), "a project with & in its name");
+    userSettings().setValue("RecentProjects", QStringList{amp.whtt()});
+    answers = {press(_TRASH)};
+    app->deleteProjectPath(gone.whtt()); // any delete rebuilds the recent menu
+    QString recentText;
+
+    for (const QAction *act : app->findChildren<QAction *>()) {
+        if (act->data().toString() == amp.whtt()) {
+            recentText = act->text();
+        }
+    }
+
+    expect(recentText == "&1 " + QDir::toNativeSeparators(amp.whtt()).replace('&', "&&"), "the recent path doubles its &");
 
     delete app;
 

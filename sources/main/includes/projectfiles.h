@@ -122,6 +122,9 @@ extern bool (*trashMover)(const QString &path);
 /// Returns false and sets @p failed to the first path that could not be removed.
 bool removeProject(const ProjectRef &project, QString *failed);
 
+/// Calls removeProject(). Tests replace it to watch the delete.
+extern bool (*projectRemover)(const ProjectRef &project, QString *failed);
+
 /// Can the delete open @p name, as a folder listing gave it, as one entry of that folder?
 /// False for "", ".", ".." and any name with \, / or :, which a hostile file server may list.
 bool isPlainEntryName(const QString &name);

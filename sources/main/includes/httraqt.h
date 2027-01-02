@@ -438,7 +438,7 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
 
 
     public:
-        QPixmap mainpix;
+        QIcon bannerIcon;
         QTimer *timerProgressUpdate;
         QTimer *timerDirRefresh;
         enum Page { StartPage, NewProjPage, OptionsPage, ConfirmPage, ProgressPage, FinalPage, PageCount }; // index in widgets[]

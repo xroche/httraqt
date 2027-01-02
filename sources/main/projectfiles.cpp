@@ -1033,6 +1033,8 @@ bool removeProject(const ProjectRef &project, QString *failed)
     return !deleteTakesFolder(project) || removeTree(project.dir(), failed);
 }
 
+bool (*projectRemover)(const ProjectRef &project, QString *failed) = removeProject;
+
 bool (*trashMover)(const QString &path) = [](const QString & path) {
     return QFile::moveToTrash(path);
 };
