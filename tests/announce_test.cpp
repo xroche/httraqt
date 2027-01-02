@@ -74,10 +74,10 @@ int main(int argc, char **argv)
     const QString receiving = app.translate(_RECFILES);
     const QString stopping = app.translate(_STOPPING);
 
-    app.global_opt = hts_create_opt();
-    app.termine = false;
-    app.initSInfo();
-    app.SInfo.refresh = 1;
+    app.engine.newOpt();
+    app.engine.ended = false;
+    app.engine.resetInfo();
+    app.engine.info.refresh = 1;
     app.currentTab = HTTraQt::ProgressPage;
     app.show();
     progress->show();
@@ -87,35 +87,35 @@ int main(int argc, char **argv)
     }
 
     expectHeard("", "a running mirror's refreshes");
-    app.global_opt->state._hts_in_html_parsing = 1;
+    app.engine.opt()->state._hts_in_html_parsing = 1;
     progress->inProcessRefresh();
     expect(progress->inforun->text() != receiving, "the parse changes the status line");
     expectHeard("", "a new phase of a running mirror");
-    app.global_opt->state._hts_in_html_parsing = 0;
+    app.engine.opt()->state._hts_in_html_parsing = 0;
 
-    hts_setpause(app.global_opt, 1);
+    hts_setpause(app.engine.opt(), 1);
 
     for (int i = 0; i < 3; i++) {
         progress->inProcessRefresh();
     }
 
     expectHeard(paused, "a pause, once over three refreshes", progress->inforun);
-    hts_setpause(app.global_opt, 0);
+    hts_setpause(app.engine.opt(), 0);
     progress->inProcessRefresh();
     progress->inProcessRefresh();
     expectHeard(receiving, "the resume, once", progress->inforun);
 
-    app.SInfo.stat_errors = 1;
+    app.engine.info.stat_errors = 1;
     progress->inProcessRefresh();
     expectHeard(app.translate(_ERRORS) + " 1", "the first error", progress->i5);
-    app.SInfo.stat_errors = 2;
+    app.engine.info.stat_errors = 2;
     progress->inProcessRefresh();
     expectHeard("", "a second error");
 
-    hts_setpause(app.global_opt, 1);
+    hts_setpause(app.engine.opt(), 1);
     progress->inProcessRefresh();
     expectHeard(paused, "a second pause", progress->inforun);
-    app.soft_term_requested = 1;
+    app.engine.stopRequested = 1;
 
     for (int i = 0; i < 3; i++) {
         progress->inProcessRefresh();
@@ -128,8 +128,8 @@ int main(int argc, char **argv)
     app.showNormal();
     progress->inProcessRefresh();
     expectHeard("", "a window hidden to the tray or minimized, then restored");
-    app.soft_term_requested = 0;
-    hts_setpause(app.global_opt, 0);
+    app.engine.stopRequested = 0;
+    hts_setpause(app.engine.opt(), 0);
 
     // The page hides when a mirror ends, so the next mirror starts afresh.
     progress->hide();
@@ -166,8 +166,7 @@ int main(int argc, char **argv)
     }
 
     // No mirror runs, so no page is greyed and Clean URLs is tested alone.
-    hts_free_opt(app.global_opt);
-    app.global_opt = nullptr;
+    app.engine.freeOpt();
     {
         OptionsDialog d(&app);
         QComboBox *structure = d.findChild<QComboBox *>("label1045");
@@ -193,14 +192,14 @@ int main(int argc, char **argv)
     QList<MirrorEnd> ends;
 
     for (int run = 0; run < 2; run++) {
-        app.global_opt = hts_create_opt();
+        app.engine.newOpt();
 
         if (run == 1) {
-            (void) hts_main2(6, const_cast<char **>(refused), app.global_opt);
+            (void) hts_main2(6, const_cast<char **>(refused), app.engine.opt());
         }
 
         app.currentTab = HTTraQt::ProgressPage;
-        const MirrorEnd end = readMirrorEnd(app.global_opt);
+        const MirrorEnd end = readMirrorEnd(app.engine.opt());
         ends << end;
         QMetaObject::invokeMethod(&app, "threadFinished");
         const QString outcome = app.finalTab()->label1176->text();

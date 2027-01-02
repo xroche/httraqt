@@ -30,10 +30,12 @@
 #include "OptionsTab.h"
 #include "StartTab.h"
 #include "altletter.h"
+#include "engineinfo.h"
 #include "qmwriter.h"
 
 static int failures = 0;
 static QStringList boxes;
+static QList<QWidget *> boxParents;
 static QList<QUrl> opened;
 static bool browserWorks = true;
 
@@ -125,6 +127,7 @@ int main(int argc, char **argv)
     QObject::connect(&answer, &QTimer::timeout, &answer, [] {
         if (QMessageBox *m = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
             boxes << m->text();
+            boxParents << m->parentWidget();
             m->accept();
         }
     });
@@ -179,7 +182,7 @@ int main(int argc, char **argv)
         expect(a->text().endsWith(QChar(0x2026)) && !a->text().contains(".."), qPrintable("a dialog item ends with one ellipsis: " + a->text()));
     }
 
-    for (QAction *a : {app->browseAct, app->checkAct, app->stepByStepAct, app->contentAct, app->aboutAct}) {
+    for (QAction *a : {app->browseAct, app->checkAct, app->stepByStepAct, app->contentAct, app->reportBugAct, app->aboutAct}) {
         expect(!a->text().endsWith('.') && !a->text().endsWith(QChar(0x2026)), qPrintable("an item that asks nothing has no ellipsis: " + a->text()));
     }
 
@@ -269,6 +272,13 @@ int main(int argc, char **argv)
            "Log has WinHTTrack's order");
     expect(app->checkAct->text() == "&Check program updates" && app->checkAct->statusTip() == "Check program updates",
            "the Help item that opens the update check says so");
+    expect(entries(app->menuHelp) == QList<QAction *>() << app->checkAct << app->contentAct << app->stepByStepAct << app->reportBugAct
+           << nullptr << app->aboutAct << app->aboutQtAct, "Report a bug sits after Step by step");
+    expect(noAlt(app->reportBugAct->text()) == "Report a bug" && app->reportBugAct->text().contains('&') && app->reportBugAct->statusTip() == "Report a bug",
+           qPrintable("Report a bug has a catalog text, an Alt letter and a status tip: " + app->reportBugAct->text()));
+    opened.clear();
+    app->reportBugAct->trigger();
+    expect(opened == QList<QUrl> {bugReportUrl()}, "Report a bug opens the prefilled bug form");
     QList<QAction *> file = entries(app->menuFile);
     const qsizetype del = file.indexOf(app->delProjAct);
     expect(del >= 0 && file.value(del + 1) == nullptr && file.value(del + 2) == app->browseAct, "a separator sits between Delete and Browse sites");
@@ -327,6 +337,16 @@ int main(int argc, char **argv)
     expect(about->label->text().startsWith(QString("HTTraQt Website Copier v.") + HTTQTVERSION + "<br>"), "About names the program without Qt4/Qt5");
     expect(about->label->text().contains("<a href=\"https://www.httrack.com\">"), "About links to the https site");
     expect(about->label_3->text().endsWith("- Donate<br>- Make or correct translation"), "About lists Donate and translation apart");
+    opened.clear();
+    emit about->label_3->linkActivated(about->label_3->text());
+    expect(opened == QList<QUrl> {bugReportUrl()} && about->label_3->text().contains(">" + cTranslator::translate(_REPORT_BUG) + "</a>"),
+           qPrintable("the About bug line opens the prefilled bug form: " + about->label_3->text()));
+    expect(about->label_3->text().contains("href=\"https://github.com/xroche/httraqt/issues/new\""), "the About bug link points to the bug form");
+    browserWorks = false;
+    boxParents.clear();
+    emit about->label_3->linkActivated(about->label_3->text());
+    browserWorks = true;
+    expect(boxParents == QList<QWidget *> {about}, "the no-browser warning opens over About, not behind it");
     delete about;
 
     // WinHTTrack's texts, from catalog keys.
@@ -388,13 +408,15 @@ int main(int argc, char **argv)
     expect(!popup, "a right-click on the window opens no menu");
 
 #ifdef Q_OS_MACOS
-    expect(entries(app->menuWindow).mid(0, 4) == QList<QAction *>() << app->minimizeAct << app->zoomAct << nullptr << app->hideAct,
+    expect(entries(app->menuWindow).mid(0, 6) == QList<QAction *>() << app->minimizeAct << app->zoomAct << nullptr << app->treeAct << nullptr << app->hideAct,
            "the Window menu starts with Minimize and Zoom");
     expect(app->minimizeAct->shortcut() == QKeySequence(Qt::CTRL | Qt::Key_M) && app->modifyOptAct->shortcut().isEmpty(),
            "Cmd+M minimizes, and Modify options leaves it free");
 #else
     expect(app->minimizeAct->associatedObjects().isEmpty() && app->zoomAct->associatedObjects().isEmpty(),
            "Minimize and Zoom stay out of the menus outside macOS");
+    expect(entries(app->menuWindow).mid(0, 3) == QList<QAction *>() << app->treeAct << nullptr << app->hideAct,
+           "the Window menu starts with Show project tree");
 #endif
     QTemporaryDir qm;
     QTranslator minimizeQm, zoomQm;

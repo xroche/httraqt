@@ -652,10 +652,10 @@ int main(int argc, char *argv[])
         showPage(app, 4);
         expect(sheet->columnWidth(SIZE_COLUMN) > smallSize, "progress size column follows the font",
                QString("%1 <= %2").arg(sheet->columnWidth(SIZE_COLUMN)).arg(smallSize));
-        app->global_opt = hts_create_opt();
-        app->termine = false;
-        app->initSInfo();
-        app->SInfo.refresh = 1;
+        app->engine.newOpt();
+        app->engine.ended = false;
+        app->engine.resetInfo();
+        app->engine.info.refresh = 1;
         const qint64 widest = 1023LL * 1024 * 1024 + 1038100;
         expect(byteCountText(widest) == "1023,99MiB", "progress widest size", byteCountText(widest));
         // QCommonStyle pads the text of an item by this margin.
@@ -668,24 +668,23 @@ int main(int argc, char *argv[])
         };
 
         for (int key : {_RECEIVE, _REQUEST, _CONNECT, _SEARCH, _READY, _ERROR}) {
-            app->StatsBuffer[0].strStatus = app->translate(key);
-            app->StatsBuffer[0].name = "example.com/index.html";
-            app->StatsBuffer[0].sizeTotal = widest;
+            app->engine.rows[0].strStatus = app->translate(key);
+            app->engine.rows[0].name = "example.com/index.html";
+            app->engine.rows[0].sizeTotal = widest;
             progress->inProcessRefresh();
             settle();
             fits(DESCR_COLUMN);
             fits(SIZE_COLUMN);
         }
 
-        app->global_opt->state._hts_in_html_parsing = 1;
+        app->engine.opt()->state._hts_in_html_parsing = 1;
         progress->inProcessRefresh();
         settle();
         fits(DESCR_COLUMN);
-        app->global_opt->state._hts_in_html_parsing = 0;
+        app->engine.opt()->state._hts_in_html_parsing = 0;
         checkShown(app, "progress row");
-        app->clearStatsBuffer();
-        hts_free_opt(app->global_opt);
-        app->global_opt = nullptr;
+        app->engine.clearRows();
+        app->engine.freeOpt();
     }
 
     expect(sized > 200, "widgets checked", QString::number(sized));

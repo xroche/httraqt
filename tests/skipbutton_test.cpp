@@ -65,10 +65,10 @@ int main(int argc, char **argv)
            "the skip column fits the translated button");
     switchLanguage(&app, "English");
 
-    httrackp *opt = hts_create_opt();
-    app.global_opt = opt;
-    app.termine = false;
-    app.SInfo.refresh = 1;
+    app.engine.newOpt();
+    httrackp *opt = app.engine.opt();
+    app.engine.ended = false;
+    app.engine.info.refresh = 1;
 
     opt->state._hts_in_html_parsing = 1;
     progress->inProcessRefresh();
@@ -77,7 +77,7 @@ int main(int argc, char **argv)
 
     opt->state._hts_cancel = 0;
     opt->state._hts_in_html_parsing = 0;
-    app.StatsBuffer[0].strStatus = "receive";
+    app.engine.rows[0].strStatus = "receive";
     progress->inProcessRefresh();
     opt->state._hts_in_html_parsing = 1;
     skip->click();
@@ -91,7 +91,7 @@ int main(int argc, char **argv)
     // Skip acts on the release, as any button, so a press dragged off the button does nothing.
     opt->state._hts_cancel = 0;
     opt->state._hts_in_html_parsing = 1;
-    app.clearStatsBuffer();
+    app.engine.clearRows();
     progress->inProcessRefresh();
     const QPointF centre = QRectF(skip->rect()).center();
     QMouseEvent press(QEvent::MouseButtonPress, centre, skip->mapToGlobal(centre), Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
@@ -101,8 +101,7 @@ int main(int argc, char **argv)
     QCoreApplication::sendEvent(skip, &release);
     expect(opt->state._hts_cancel == 1, "a full click on Skip cancels the parse");
 
-    app.global_opt = NULL;
-    hts_free_opt(opt);
+    app.engine.freeOpt();
 
     if (failures == 0) {
         std::printf("skipbutton: all checks passed\n");

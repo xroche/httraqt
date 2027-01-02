@@ -1,12 +1,13 @@
 name: Bug report
 description: Something in the HTTraQt window does not work.
 labels: [bug]
+# HTTraQt's Help > Report a bug fills these ids, so never rename one.
 body:
   - type: textarea
     id: what
     attributes:
       label: What happened, and what did you expect?
-      description: Give the steps, and the URL you copied if you can share it.
+      description: Give the steps to make it happen again. Add the URL you copied if you can share it.
     validations:
       required: true
   - type: input
@@ -25,10 +26,15 @@ body:
   - type: input
     id: os
     attributes:
-      label: Operating system and Qt version
-      placeholder: Debian 13, Qt 6.8
+      label: Operating system
+      placeholder: Debian 13, x86_64
     validations:
       required: true
+  - type: input
+    id: qt
+    attributes:
+      label: Qt version
+      placeholder: 6.8.2
   - type: dropdown
     id: source
     attributes:
@@ -45,3 +51,16 @@ body:
       label: Log
       description: Paste the end of the project's hts-log.txt.
       render: text
+  - type: textarea
+    id: crash
+    attributes:
+      label: Crash details
+      description: The crash window fills this in. If you did not come from the crash window, leave it empty.
+      render: text
+  - type: checkboxes
+    id: private
+    attributes:
+      label: Private data
+      options:
+        - label: I removed passwords, cookies and private addresses from what I pasted.
+          required: true

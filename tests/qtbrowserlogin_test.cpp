@@ -41,6 +41,7 @@
 #include <QWheelEvent>
 #include <QWebEngineCookieStore>
 #include <QWebEngineLoadingInfo>
+#include <QWebEngineNewWindowRequest>
 #include <QWebEnginePage>
 #include <QWebEngineProfile>
 #include <QWebEngineView>
@@ -939,6 +940,61 @@ static QWebEngineView *popupOn(QWidget *w, const QString &path)
     }
 
     return nullptr;
+}
+
+/// A web address dropped on the page opens a popup, and a file: address opens nothing.
+static void testFileDrop(QWidget *parent)
+{
+    Host h;
+    h.parent = parent;
+    traced.events.clear();
+    hts_browser_login_request r = request(&h, "filedrop", "/dropzone");
+    const hts_browser_login_id id = api->open(&r, nullptr);
+    QDialog *w = windowOf(parent);
+    QWebEngineView *view = w == nullptr ? nullptr : w->findChild<QWebEngineView *>();
+    expect(view != nullptr && waitFor([&]() {
+        return traced.events.contains(traceOf(HTS_BL_EV_NAV_DONE, 200));
+    }), "the drop page loads");
+
+    if (view != nullptr) {
+        QList<QUrl> asked;
+        const QMetaObject::Connection watch = QObject::connect(view->page(), &QWebEnginePage::newWindowRequested, view, [&asked](QWebEngineNewWindowRequest & n) {
+            asked << n.requestedUrl();
+        });
+        const auto drop = [view](const QUrl & url) {
+            QMimeData mime;
+            mime.setUrls({url});
+            const QPoint at = view->rect().center();
+#if QT_VERSION >= QT_VERSION_CHECK(6, 12, 0) // Qt 6.12 adds the QPointF constructor and deprecates the QPoint one
+            QDragEnterEvent enter(QPointF(at), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+#else
+            QDragEnterEvent enter(at, Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+#endif
+            QApplication::sendEvent(view, &enter);
+            QDropEvent dropped(at, Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+            QApplication::sendEvent(view, &dropped);
+        };
+        const QUrl web(QString::fromUtf8(r.url).replace("/dropzone", "/change"));
+        drop(web);
+        expect(waitFor([&]() {
+            return popupOn(w, "/change") != nullptr;
+        }), "a dropped web address opens in a popup");
+        const QUrl file = QUrl::fromLocalFile(QDir::currentPath());
+        drop(file);
+        expect(waitFor([&]() {
+            return asked.contains(file);
+        }), "the dropped file: address asks for a window");
+        waitFor([]() {
+            return false;
+        }, 1000);
+        expect(w->findChildren<QWidget *>("BrowserLoginPopup").size() == 1 && view->url().path() == "/dropzone",
+               "the login window opens no file: address, even hidden");
+        QObject::disconnect(watch);
+    }
+
+    api->close(id, HTS_BL_CLOSE_DISCARD);
+    finishedWith(h, HTS_BL_RESULT_DONE_HOST);
+    api->forget("filedrop", HTS_BL_PROFILE_MEMORY, 0);
 }
 
 static void testPopup(QWidget *parent)
@@ -3628,6 +3684,7 @@ int main(int argc, char **argv)
     testWindowClose(parent);
     testViewSizeAndCloseMode(parent);
     testStatusKeepsViewSize(parent);
+    testFileDrop(parent);
     testPopup(parent);
     testPopupSignIn(parent, "/signin");
     testPopupSignIn(parent, "/blanksignin");

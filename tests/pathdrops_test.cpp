@@ -58,12 +58,20 @@ int main(int argc, char **argv)
             fail(QString(name) + " does not take a local path, so the test sees no drop: " + field->text());
         }
 
-        QMimeData share, url;
-        share.setText("\\\\host\\share");
-        url.setUrls({QUrl("file://host/share/x")});
+        for (const char *text : {"\\\\192.0.2.1\\s", "//192.0.2.1/s", "\\?\?\\UNC\\192.0.2.1\\s", "\\/192.0.2.1/s", "/\\192.0.2.1\\s"}) {
+            QMimeData share;
+            share.setText(text);
 
-        for (const QMimeData *m : {&share, &url}) {
-            if (!drop(field, *m).isEmpty()) {
+            if (!drop(field, share).isEmpty()) {
+                fail(QString(name) + " takes a network drop: " + field->text());
+            }
+        }
+
+        for (const char *link : {"file://192.0.2.1/s/x", "file:////192.0.2.1/s/x", "file:///%3F%3F/UNC/192.0.2.1/s/x"}) {
+            QMimeData url;
+            url.setUrls({QUrl(link)});
+
+            if (!drop(field, url).isEmpty()) {
                 fail(QString(name) + " takes a network drop: " + field->text());
             }
         }

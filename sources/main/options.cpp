@@ -22,6 +22,7 @@
 #include <QLocale>
 #include <QRegularExpression>
 #include <QDebug>
+#include <QHash>
 #include <algorithm>
 #include <climits>
 #include <cfloat>
@@ -242,9 +243,10 @@ QList<QPair<QString, QString> > cOptions::profileEntries(bool gl)
 
     for (QMap<QString, QVariant>::const_iterator iopt = prOptions.constBegin(); iopt != prOptions.constEnd(); ++iopt) {
         const QString &key = iopt.key();
+        const OptionSpec *o = optionSpec(key);
         QString v;
 
-        if ((gl == true && (key == "CurrentUrl" || key == "CurrentURLList" || key == "CurrentAction")) || key == "ISO9660") {
+        if (o == nullptr || key == "ISO9660" || (gl && (o->flags & OptionSpec::ProjectOnly) != 0)) {
             continue;
         }
 
@@ -252,19 +254,18 @@ QList<QPair<QString, QString> > cOptions::profileEntries(bool gl)
             v = userAgent();
         } else if (key == "Footer") {
             v = oneLine((*iopt).toString());
-        } else if (key == "Proxy" || key == "AcceptLanguage") {
-            v = (*iopt).toString().trimmed();
-        } else if ((*iopt).typeId() == QMetaType::QString) {
-            v = (*iopt).toString().replace("\r\n", "\n").replace('\n', "\r\n"); // the loader's LF back to WinHTTrack's CRLF
-        } else if (key == "MaxConn" && (*iopt).typeId() == QMetaType::Double) {
+        } else if (o->type == OptionType::Text) {
+            v = key == "Proxy" || key == "AcceptLanguage" ? (*iopt).toString().trimmed()
+                : (*iopt).toString().replace("\r\n", "\n").replace('\n', "\r\n"); // the loader's LF back to WinHTTrack's CRLF
+        } else if (o->type == OptionType::Rate) {
             const double rate = (*iopt).toDouble();
             v = rate >= 0 ? connRate(rate) : QString();
-        } else if ((*iopt).typeId() == QMetaType::Double) {
+        } else if (o->type == OptionType::Megabytes) {
             // The engine refuses a rate above INT_MAX rather than capping it.
             const double max = key == "MaxRate" ? INT_MAX : maxLimitBytes;
             const qint64 bytes = limitBytes((*iopt).toDouble(), max);
             v = bytes >= 0 ? QString::number(bytes) : QString();
-        } else if ((*iopt).typeId() == QMetaType::Int) {
+        } else if (o->type == OptionType::Int) {
             int n = (*iopt).toInt();
 
             if (key == "Dos") { // WinHTTrack keeps the ISO 9660 box in bit 1
@@ -272,11 +273,9 @@ QList<QPair<QString, QString> > cOptions::profileEntries(bool gl)
             }
 
             v = n != -1 ? QString::number(n) : QString();
-        } else if ((*iopt).typeId() == QMetaType::LongLong) {
+        } else { // LongLong
             const qlonglong n = (*iopt).toLongLong();
             v = n != -1 ? QString::number(n) : QString();
-        } else {
-            continue;
         }
 
         profile_code(v);
@@ -383,51 +382,53 @@ void cOptions::loadOptions(QSettings *s)
 {
     initOptions();
 
-    for (QMap<QString, QVariant>::iterator iopt = prOptions.begin(); iopt != prOptions.end(); ++iopt) {
-        if ((*iopt).typeId() == QMetaType::QString) {
-            QString tStr;
-            tStr = s->value(iopt.key(), (*iopt).toString()).toString();
-            profile_decode(tStr);
-            tStr.replace("\r\n", "\n"); // the dialogs use LF
-            (*iopt) = tStr;
+    for (const OptionSpec &o : optionSpecs()) {
+        QVariant &val = prOptions[o.key];
 
-            continue;
-        }
-
-        if ((*iopt).typeId() == QMetaType::Double) {
-            bool iOk;
-            const double bytes = s->value(iopt.key(), (*iopt).toDouble()).toDouble(&iOk);
-
-            if (iOk == true && std::isfinite(bytes) && bytes >= 0) {
-                (*iopt) = iopt.key() == "MaxConn" ? bytes : bytes / 1048576.0;
-            } else {
-                (*iopt) = -1.0;
+        switch (o.type) {
+            case OptionType::Text: {
+                QString tStr = s->value(o.key, val.toString()).toString();
+                profile_decode(tStr);
+                tStr.replace("\r\n", "\n"); // the dialogs use LF
+                val = tStr;
+                break;
             }
 
-            continue;
-        }
+            case OptionType::Megabytes:
+            case OptionType::Rate: {
+                bool iOk;
+                const double bytes = s->value(o.key, val.toDouble()).toDouble(&iOk);
 
-        if ((*iopt).typeId() == QMetaType::Int) {
-            int tInt;
-            bool iOk;
-            tInt = s->value(iopt.key(), (*iopt).toInt()).toString().toInt(&iOk); // QVariant::toInt() wraps past 32 bits
+                if (iOk == true && std::isfinite(bytes) && bytes >= 0) {
+                    val = o.type == OptionType::Rate ? bytes : bytes / 1048576.0;
+                } else {
+                    val = -1.0;
+                }
 
-            if (iOk == true) {
-                (*iopt) = tInt; // overwrite the default value if right
+                break;
             }
 
-            continue;
-        }
+            case OptionType::Int: {
+                bool iOk;
+                const int tInt = s->value(o.key, val.toInt()).toString().toInt(&iOk); // QVariant::toInt() wraps past 32 bits
 
-        if ((*iopt).typeId() == QMetaType::LongLong) {
-            bool iOk;
-            const qlonglong n = s->value(iopt.key(), (*iopt).toLongLong()).toString().toLongLong(&iOk);
+                if (iOk == true) {
+                    val = tInt; // overwrite the default value if right
+                }
 
-            if (iOk == true) {
-                (*iopt) = n;
+                break;
             }
 
-            continue;
+            case OptionType::LongLong: {
+                bool iOk;
+                const qlonglong n = s->value(o.key, val.toLongLong()).toString().toLongLong(&iOk);
+
+                if (iOk == true) {
+                    val = n;
+                }
+
+                break;
+            }
         }
     }
 
@@ -480,17 +481,9 @@ void cOptions::loadOptions(QSettings *s)
         }
 
         // It saved an unset limit as 0.
-        for (const char *key : {"Retry", "TimeOut", "RateOut", "MaxWait", "MaxTime", "MaxLinks"}) {
-            if (prOptions[key].toLongLong() == 0) {
-                QVariant unset(-1);
-                unset.convert(prOptions[key].metaType()); // MaxWait is 64 bits
-                prOptions[key] = unset;
-            }
-        }
-
-        for (const char *key : {"MaxAll", "MaxRate", "MaxConn"}) {
-            if (prOptions[key].toDouble() == 0) {
-                prOptions[key] = -1.0;
+        for (const OptionSpec &o : optionSpecs()) {
+            if ((o.flags & OptionSpec::ZeroIsUnset) != 0 && prOptions[o.key].toDouble() == 0) {
+                prOptions[o.key] = o.def;
             }
         }
 
@@ -790,144 +783,172 @@ QString cOptions::cmdArgumentsOptions(int num)
 
 QVariant cOptions::defaultOption(const QString &key)
 {
-    static const QMap<QString, QVariant> defaults = [] {
-        const QMap<QString, QVariant> current = prOptions;
-        prOptions.clear(); // initOptions() writes the shared prOptions, so take a clean copy and restore the project
-        cOptions().initOptions();
-        const QMap<QString, QVariant> fresh = prOptions;
-        prOptions = current;
-        return fresh;
+    if (key == "AcceptLanguage") {
+        return cOptions().uiAcceptLanguage();
+    }
+
+    const OptionSpec *o = optionSpec(key);
+    return o != nullptr ? o->def : QVariant();
+}
+
+
+// Current browsers on the build platform send this OS.
+#if defined(Q_OS_WIN)
+static const char defaultOs[] = "Windows NT 10.0; Win64; x64";
+#elif defined(Q_OS_MACOS)
+static const char defaultOs[] = "Macintosh; Intel Mac OS X 10_15_7";
+#else
+static const char defaultOs[] = "X11; Linux x86_64";
+#endif
+
+const QVector<OptionSpec> &optionSpecs()
+{
+    // New projects take WinHTTrack's defaults.
+    static const QVector<OptionSpec> specs = [] {
+        QVector<OptionSpec> v = {
+            {"Near", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"ParseAll", OptionType::Int, 1, OptionSpec::NoFlags},
+            {"Test", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"HTMLFirst", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"Dos", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"ISO9660", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"NoErrorPages", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"NoExternalPages", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"NoPwdInPages", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"NoQueryStrings", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"NoPurgeOldFiles", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"CleanUrls", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"KeepExtension", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"Build", OptionType::Int, 0, OptionSpec::NoFlags},
+            {
+                "WildCardFilters", OptionType::Text, "+*.png +*.gif +*.jpg +*.jpeg +*.webp +*.avif +*.svg +*.css +*.js"
+                " +*.woff2 +*.woff +*.ttf +*.otf +*.mp4 +*.webm -ad.doubleclick.net/* -mime:application/foobar", OptionSpec::NoFlags
+            },
+            {"Depth", OptionType::Int, -1, OptionSpec::NoFlags},
+            {"ExtDepth", OptionType::Int, -1, OptionSpec::NoFlags},
+            {"CurrentAction", OptionType::Int, 0, OptionSpec::ProjectOnly},
+            {"MaxHtml", OptionType::Megabytes, -1.0, OptionSpec::NoFlags},
+            {"MaxOther", OptionType::Megabytes, -1.0, OptionSpec::NoFlags},
+            {"MaxAll", OptionType::Megabytes, -1.0, OptionSpec::ZeroIsUnset},
+            {"MaxWait", OptionType::LongLong, qlonglong(-1), OptionSpec::ZeroIsUnset},
+            {"MaxTime", OptionType::Int, -1, OptionSpec::ZeroIsUnset},
+            {"MaxRate", OptionType::Megabytes, -1.0, OptionSpec::ZeroIsUnset},
+            {"MaxConn", OptionType::Rate, -1.0, OptionSpec::ZeroIsUnset},
+            {"MaxLinks", OptionType::Int, -1, OptionSpec::ZeroIsUnset},
+            {"Proxy", OptionType::Text, "", OptionSpec::NoFlags},
+            {"ProxyType", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"CurrentUrl", OptionType::Text, "", OptionSpec::ProjectOnly},
+            {"CurrentURLList", OptionType::Text, "", OptionSpec::ProjectOnly},
+            {"Category", OptionType::Text, "", OptionSpec::NoFlags},
+            {"BuildString", OptionType::Text, "%h%p/%n%q.%t", OptionSpec::NoFlags},
+            {"UseHTTPProxyForFTP", OptionType::Int, 1, OptionSpec::NoFlags},
+            {"PrimaryScan", OptionType::Int, 3, OptionSpec::NoFlags},
+            {"DebugMode", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"UserID", OptionType::Text, HTS_DEFAULT_USER_AGENT, OptionSpec::NoFlags},
+            {"BrowserName", OptionType::Text, "Other", OptionSpec::NoFlags},
+            {"BrowserID", OptionType::Text, HTS_DEFAULT_USER_AGENT, OptionSpec::NoFlags},
+            {"osID", OptionType::Text, defaultOs, OptionSpec::NoFlags},
+            {"Travel", OptionType::Int, 1, OptionSpec::NoFlags},
+            {"GlobalTravel", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"RewriteLinks", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"Footer", OptionType::Text, HTS_DEFAULT_FOOTER, OptionSpec::NoFlags},
+            {"Cache", OptionType::Int, 1, OptionSpec::NoFlags},
+            {"TimeOut", OptionType::Int, -1, OptionSpec::ZeroIsUnset},
+            {"Sockets", OptionType::Int, -1, OptionSpec::NoFlags},
+            {"Retry", OptionType::Int, -1, OptionSpec::ZeroIsUnset},
+            {"KeepAlive", OptionType::Int, 1, OptionSpec::NoFlags},
+            {"RemoveTimeout", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"RemoveRateout", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"RateOut", OptionType::Int, -1, OptionSpec::ZeroIsUnset},
+            {"StoreAllInCache", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"Warc", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"WarcFile", OptionType::Text, "", OptionSpec::NoFlags},
+            {"WarcCdx", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"CheckCert", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"BrowserHeaders", OptionType::Int, 1, OptionSpec::NoFlags},
+            {"Utf8Conversion", OptionType::Int, 1, OptionSpec::NoFlags},
+            {"NoCompression", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"FromEmail", OptionType::Text, "", OptionSpec::NoFlags},
+            {"BindAddress", OptionType::Text, "", OptionSpec::NoFlags},
+            {"IPVersion", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"Mptcp", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"SingleFile", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"SingleFileMaxSize", OptionType::Text, "", OptionSpec::NoFlags},
+            {"Sitemap", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"SitemapUrl", OptionType::Text, "", OptionSpec::NoFlags},
+            {"PauseFiles", OptionType::Text, "", OptionSpec::NoFlags},
+            {"KeepWww", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"KeepSlashes", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"KeepQueryOrder", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"MailIndex", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"Changes", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"OtherHeaders", OptionType::Text, "", OptionSpec::NoFlags},
+            {"AcceptLanguage", OptionType::Text, "", OptionSpec::NoFlags},
+            {"DefaultReferer", OptionType::Text, "", OptionSpec::NoFlags},
+            {"MaxRetryAfter", OptionType::Text, "", OptionSpec::NoFlags},
+            {"StripQuery", OptionType::Text, "", OptionSpec::NoFlags},
+            {"HostAlias", OptionType::Text, "", OptionSpec::NoFlags},
+            {"CookiesFile", OptionType::Text, "", OptionSpec::NoFlags},
+            {"Wacz", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"WarcMaxSize", OptionType::Text, "", OptionSpec::NoFlags},
+            {"Manifest", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"Events", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"TypeCheck", OptionType::Int, 1, OptionSpec::NoFlags},
+            {"NoRecatch", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"Log", OptionType::Int, 1, OptionSpec::NoFlags},
+            {"Index", OptionType::Int, 1, OptionSpec::NoFlags},
+            {"BuildTopIndex", OptionType::Int, 1, OptionSpec::NoFlags},
+            {"WordIndex", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"LogType", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"URLHack", OptionType::Int, 1, OptionSpec::NoFlags},
+            {"Cookies", OptionType::Int, 1, OptionSpec::NoFlags},
+            {"UpdateHack", OptionType::Int, 1, OptionSpec::NoFlags},
+            {"ParseJava", OptionType::Int, 1, OptionSpec::NoFlags},
+            {"TolerantRequests", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"HTTP10", OptionType::Int, 0, OptionSpec::NoFlags},
+            {"CheckType", OptionType::Int, 1, OptionSpec::NoFlags},
+            {"FollowRobotsTxt", OptionType::Int, 2, OptionSpec::NoFlags},
+            {"Port", OptionType::Int, -1, OptionSpec::NoFlags},
+        };
+
+        for (const char *kind : acceptRows()) {
+            v.append({acceptProfileKey(kind), OptionType::Text, "", OptionSpec::OptionSpec::NoFlags});
+        }
+
+        for (int j = 1; j <= 8; ++j) {
+            v.append({"MIMEDefsMime" + QString::number(j), OptionType::Text, "", OptionSpec::OptionSpec::NoFlags});
+            v.append({"MIMEDefsExt" + QString::number(j), OptionType::Text, "", OptionSpec::OptionSpec::NoFlags});
+        }
+
+        return v;
     }();
-    return defaults.value(key);
+    return specs;
+}
+
+
+const OptionSpec *optionSpec(const QString &key)
+{
+    static const QHash<QString, const OptionSpec *> byKey = [] {
+        QHash<QString, const OptionSpec *> h;
+
+        for (const OptionSpec &o : optionSpecs()) {
+            h.insert(o.key, &o);
+        }
+
+        return h;
+    }();
+    return byKey.value(key);
 }
 
 
 void cOptions::initOptions()
 {
-    // New projects take WinHTTrack's defaults, where -1 leaves a field empty for the engine default.
-    prOptions[ "Near" ] = 0;
-    prOptions[ "ParseAll" ] = 1;
-    prOptions[ "Test" ] = 0;
-    prOptions[ "HTMLFirst" ] = 0;
-    prOptions[ "Dos" ] = 0;
-    prOptions[ "ISO9660" ] = 0;
-    prOptions[ "NoErrorPages" ] = 0;
-    prOptions[ "NoExternalPages" ] = 0;
-    prOptions[ "NoPwdInPages" ] = 0;
-    prOptions[ "NoQueryStrings" ] = 0;
-    prOptions[ "NoPurgeOldFiles" ] = 0;
-    prOptions[ "CleanUrls" ] = 0;
-    prOptions[ "KeepExtension" ] = 0;
-    prOptions[ "Build" ] = 0;
-    prOptions[ "WildCardFilters" ] = "+*.png +*.gif +*.jpg +*.jpeg +*.webp +*.avif +*.svg +*.css +*.js"
-                                     " +*.woff2 +*.woff +*.ttf +*.otf +*.mp4 +*.webm"
-                                     " -ad.doubleclick.net/* -mime:application/foobar";
-    prOptions[ "Depth" ] = -1;
-    prOptions[ "ExtDepth" ] = -1;
-    prOptions[ "CurrentAction" ] = 0;
-    // Limits are in MB, stored as doubles so that byte counts round-trip.
-    prOptions[ "MaxHtml" ] = -1.0;
-    prOptions[ "MaxOther" ] = -1.0;
-    prOptions[ "MaxAll" ] = -1.0;
-    prOptions[ "MaxWait" ] = qlonglong(-1); // bytes, which the engine reads as 64 bits
-    prOptions[ "MaxTime" ] = -1;
-    prOptions[ "MaxRate" ] = -1.0;
-    prOptions[ "MaxConn" ] = -1.0; // connections per second, not MB
-    prOptions[ "MaxLinks" ] = -1;
-    prOptions[ "Proxy" ] = "";
-    prOptions[ "ProxyType" ] = 0;
-    prOptions[ "CurrentUrl" ] = "";
-    prOptions[ "CurrentURLList" ] = "";
-    prOptions[ "Category" ] = "";
-    prOptions[ "BuildString" ] = "%h%p/%n%q.%t";
-    prOptions[ "UseHTTPProxyForFTP" ] = 1;
-    prOptions[ "PrimaryScan" ] = 3;
-    prOptions[ "DebugMode" ] = 0;
-    prOptions[ "UserID" ] = HTS_DEFAULT_USER_AGENT;
-    prOptions[ "BrowserName" ] = "Other";
-    prOptions[ "BrowserID" ] = HTS_DEFAULT_USER_AGENT;
-    // Current browsers on the build platform send this OS.
-#if defined(Q_OS_WIN)
-    prOptions[ "osID" ] = "Windows NT 10.0; Win64; x64";
-#elif defined(Q_OS_MACOS)
-    prOptions[ "osID" ] = "Macintosh; Intel Mac OS X 10_15_7";
-#else
-    prOptions[ "osID" ] = "X11; Linux x86_64";
-#endif
-    prOptions[ "Travel" ] = 1;
-    prOptions[ "GlobalTravel" ] = 0;
-    prOptions[ "RewriteLinks" ] = 0;
-    prOptions[ "Footer" ] = HTS_DEFAULT_FOOTER;
-    prOptions[ "Cache" ] = 1;
-    prOptions[ "TimeOut" ] = -1;
-    prOptions[ "Sockets" ] = -1;
-    prOptions[ "Retry" ] = -1;
-    prOptions[ "KeepAlive" ] = 1;
-    prOptions[ "RemoveTimeout" ] = 0;
-    prOptions[ "RemoveRateout" ] = 0;
-    prOptions[ "RateOut" ] = -1;
-    prOptions[ "StoreAllInCache" ] = 0;
-    prOptions[ "Warc" ] = 0;
-    prOptions[ "WarcFile" ] = "";
-    prOptions[ "WarcCdx" ] = 0;
-    prOptions[ "CheckCert" ] = 0;
-    prOptions[ "BrowserHeaders" ] = 1;
-    prOptions[ "Utf8Conversion" ] = 1;
-    prOptions[ "NoCompression" ] = 0;
-    prOptions[ "FromEmail" ] = "";
-    prOptions[ "BindAddress" ] = "";
-    prOptions[ "IPVersion" ] = 0;
-    prOptions[ "Mptcp" ] = 0;
-    prOptions[ "SingleFile" ] = 0;
-    prOptions[ "SingleFileMaxSize" ] = "";
-    prOptions[ "Sitemap" ] = 0;
-    prOptions[ "SitemapUrl" ] = "";
-    prOptions[ "PauseFiles" ] = "";
-    prOptions[ "KeepWww" ] = 0;
-    prOptions[ "KeepSlashes" ] = 0;
-    prOptions[ "KeepQueryOrder" ] = 0;
-    prOptions[ "MailIndex" ] = 0;
-    prOptions[ "Changes" ] = 0;
-    prOptions[ "OtherHeaders" ] = "";
-    prOptions[ "AcceptLanguage" ] = uiAcceptLanguage(); // as in WinHTTrack, only an absent key gets it, and a saved empty value sends none
-    prOptions[ "DefaultReferer" ] = "";
-    for (const char *kind : acceptRows()) {
-        prOptions[ acceptProfileKey(kind) ] = "";
+    for (const OptionSpec &o : optionSpecs()) {
+        prOptions[o.key] = o.def;
     }
 
-    prOptions[ "MaxRetryAfter" ] = "";
-    prOptions[ "StripQuery" ] = "";
-    prOptions[ "HostAlias" ] = "";
-    prOptions[ "CookiesFile" ] = "";
-    prOptions[ "Wacz" ] = 0;
-    prOptions[ "WarcMaxSize" ] = "";
-    prOptions[ "Manifest" ] = 0;
-    prOptions[ "Events" ] = 0;
-    prOptions[ "TypeCheck" ] = 1;
-
-    for (int j = 1; j <= 8; ++j) {
-        QString n;
-        n = "MIMEDefsMime" + QString::number(j);
-        prOptions[ n ] = "";
-        n = "MIMEDefsExt" + QString::number(j);
-        prOptions[ n ] = "";
-    }
-
-    prOptions[ "NoRecatch" ] = 0;
-    prOptions[ "Log" ] = 1;
-    prOptions[ "Index" ] = 1;
-    prOptions[ "BuildTopIndex" ] = 1;
-    prOptions[ "WordIndex" ] = 0;
-    prOptions[ "LogType" ] = 0;
-    prOptions[ "URLHack" ] = 1;
-    prOptions[ "Cookies" ] = 1;
-    prOptions[ "UpdateHack" ] = 1;
-    prOptions[ "ParseJava" ] = 1;
-    prOptions[ "TolerantRequests" ] = 0;
-    prOptions[ "HTTP10" ] = 0;
-    prOptions[ "CheckType" ] = 1;
-    prOptions[ "FollowRobotsTxt" ] = 2;
-    prOptions[ "Port" ] = -1;
+    // As in WinHTTrack, only an absent key gets it, and a saved empty value sends none.
+    prOptions["AcceptLanguage"] = uiAcceptLanguage();
 }
 
 

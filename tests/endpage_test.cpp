@@ -164,7 +164,7 @@ int main(int argc, char **argv)
     const QString logTitle = cTranslator::translate(_VIEW_LOG);
     const QString tip = cTranslator::translate(_TIP_VIEW_LOG);
 
-    app.SInfo.stat_errors = 3;
+    app.engine.info.stat_errors = 3;
     end->translateTab();
     expect(noAlt(button->text()) == log, "before any mirror ends, the button says View log");
     expect(clickTitle(app, button) == logTitle, "before any mirror ends, it opens hts-log.txt");
@@ -205,7 +205,7 @@ int main(int argc, char **argv)
     const qsizetype running = status.indexOf(cTranslator::translate(_INPROGRESS) + " endpage");
     expect(running >= 0 && status.indexOf(ready, running) > running && app.statusBar()->currentMessage() == ready,
            "the status bar names the running mirror, then says Ready again");
-    expect(app.SInfo.stat_errors > 0, "the engine counted the missing page");
+    expect(app.engine.info.stat_errors > 0, "the engine counted the missing page");
     expect(noAlt(button->text()) == errLog, "a mirror whose page is missing says View error log");
     QLabel *text = end->findChild<QLabel *>("label1176");
     expect(text->text().endsWith(tip), "a mirror that logged errors does not end with the log tip");
@@ -247,18 +247,18 @@ int main(int argc, char **argv)
 
     end->show();
     expect(emphasis->isBlinking(), "showing the end page again restarts the blink");
-    app.SInfo.stat_errors = 0;
+    app.engine.info.stat_errors = 0;
     end->showEndState(MirrorEnd::Complete);
     expect(!emphasis->isOn() && !button->font().bold() && noAlt(button->text()) == log, "a mirror without errors is not emphasized");
     end->hide();
 
     app.currentProject = "p";
-    app.SInfo.stat_errors = 0;
+    app.engine.info.stat_errors = 0;
     end->showEndState(MirrorEnd::Complete);
     expect(noAlt(button->text()) == log, "a mirror without errors keeps View log");
     expect(clickTitle(app, button) == logTitle, "it opens the log window on hts-log.txt");
 
-    app.SInfo.stat_errors = 3;
+    app.engine.info.stat_errors = 3;
     end->showEndState(MirrorEnd::Complete);
     expect(noAlt(button->text()) == errLog, "a mirror with errors says View error log");
     expect(clickTitle(app, button) == errLog, "it opens the log window on hts-err.txt");
@@ -297,7 +297,7 @@ int main(int argc, char **argv)
                                  "\n\nLinks that failed on the network: 1\n  127.0.0.1:1/ (Connect Error)" + tip),
            "a mirror of a refused port does not say it could not connect, then list its one failed link");
 
-    app.SInfo.stat_errors = 0;
+    app.engine.info.stat_errors = 0;
 
     // The end page lists the first five failed links, each cut to 100 characters, and counts the rest.
     app.engineLog.resetFailedSummary();
@@ -357,7 +357,7 @@ int main(int argc, char **argv)
     }
 
     // The tip comes from the engine catalog, so another language shows its own text.
-    app.SInfo.stat_errors = 3;
+    app.engine.info.stat_errors = 3;
     end->showEndState(MirrorEnd::Complete);
     // Switching language is saved, so switch back or the next test starts in French.
     auto pickLanguage = [&app](const QString & name) {

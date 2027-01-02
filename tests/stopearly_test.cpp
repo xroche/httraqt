@@ -2,9 +2,13 @@
 // Copyright (C) 2026 Xavier Roche
 
 // A Stop pressed as the mirror starts stops it before it follows any link.
-// A launch also clears the status line a previous Stop left.
+// A launch also clears the status line a previous Stop left, and other windows see the mirror until it ends.
+// The options outlive the engine thread.
 
+#include <QFileInfo>
+#include <QStandardPaths>
 #include "ProgressTab.h"
+#include "mirrorlock.h"
 #include "wizardtest.h"
 
 using namespace wizard;
@@ -17,6 +21,10 @@ int requests = 0;
 int linksFollowed = 0;
 bool stopped = false;
 bool staleStatus = false;
+bool markedAtStart = false;
+bool hadAppData = false;
+QString projectDir;
+bool optionsOutliveThread = false;
 
 // Each page links to the next one, so only a Stop ends the mirror.
 QByteArray serve(const QByteArray &path)
@@ -36,6 +44,7 @@ void setup(Page page)
         return;
     }
 
+    hadAppData = QFileInfo::exists(QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation));
     app->progressTab()->inforun->setText("Stopping...");
 
     // Connected after the panel's own slot, so it runs right after launch() returns.
@@ -43,8 +52,15 @@ void setup(Page page)
     *once = QObject::connect(app->buttonsWidget->nextButton, &QAbstractButton::clicked, app->buttonsWidget->nextButton, [once] {
         QObject::disconnect(*once);
         delete once;
-        stopped = app->mth != nullptr;
+        stopped = app->engine.running();
+        // Runs on the engine thread as it ends. The sleep gives the GUI thread time to free the options too early.
+        QObject::connect(app->engine.thread.get(), &QThread::finished, app->engine.thread.get(), [] {
+            QThread::msleep(300);
+            optionsOutliveThread = app->engine.opt() != nullptr;
+        }, Qt::DirectConnection);
         staleStatus = !app->progressTab()->inforun->text().isEmpty();
+        projectDir = app->currentProjectDir();
+        markedAtStart = mirrorRunsIn(projectDir);
         app->onStopAll();
     });
 }
@@ -67,8 +83,25 @@ int finish(const QString &)
         return 1;
     }
 
+    if (!optionsOutliveThread) {
+        std::printf("FAIL: the options were freed before the engine thread ended\n");
+        return 1;
+    }
+
     if (staleStatus) {
         std::printf("FAIL: the last run's status line survives a launch\n");
+        return 1;
+    }
+
+    if (!markedAtStart || mirrorRunsIn(projectDir)) {
+        std::printf("FAIL: other windows see the mirror: at start %d, after the end %d\n", markedAtStart, mirrorRunsIn(projectDir));
+        return 1;
+    }
+
+    const QString appData = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
+
+    if (QFileInfo::exists(appData + "/mirrors") || QFileInfo::exists(appData) != hadAppData) {
+        std::printf("FAIL: the mirror marks folders survive the end of the mirror\n");
         return 1;
     }
 

@@ -40,9 +40,6 @@
 #include <QTableWidget>
 #include <QTableWidgetItem>
 
-#ifndef NStatsBuffer
-#define NStatsBuffer  14
-#endif
 
 
 
@@ -145,7 +142,6 @@ ProgressTab::ProgressTab(QWidget *parent, Qt::WindowFlags fl)
     setupUi(this);
 
     this->mainWindow = static_cast<HTTraQt*>(parent);
-    this->mainWindow->global_opt = nullptr;
 
     progressSheet->setColumnCount(CANCEL_COLUMN + 1);
     // Tab leaves the tables rather than walking their cells.
@@ -163,7 +159,7 @@ ProgressTab::ProgressTab(QWidget *parent, Qt::WindowFlags fl)
         });
     });
     drop->enabled = [this]() {
-        return mirrorStoppable(this->mainWindow->global_opt, this->mainWindow->termine, this->mainWindow->soft_term_requested);
+        return mirrorStoppable(this->mainWindow->engine.opt(), this->mainWindow->engine.ended, this->mainWindow->engine.stopRequested);
     };
     installEventFilter(drop);
     setAcceptDrops(true);
@@ -398,9 +394,9 @@ void ProgressTab::showTransfer(int row, int column)
     HTTraQt *const main = mainWindow;
     auto activeRows = [main]() {
         QVector<t_StatsBuffer> rows;
-        QMutexLocker lock(&main->mutex);
+        QMutexLocker lock(&main->engine.mutex);
 
-        for (const t_StatsBuffer &r : main->StatsBuffer) {
+        for (const t_StatsBuffer &r : main->engine.rows) {
             if (!r.strStatus.isEmpty()) {
                 rows << r;
             }
@@ -412,9 +408,9 @@ void ProgressTab::showTransfer(int row, int column)
     bool active;
     QString key;
     {
-        QMutexLocker lock(&mainWindow->mutex);
-        active = !mainWindow->StatsBuffer[row].strStatus.isEmpty();
-        key = transferKey(mainWindow->StatsBuffer[row]);
+        QMutexLocker lock(&mainWindow->engine.mutex);
+        active = !mainWindow->engine.rows[row].strStatus.isEmpty();
+        key = transferKey(mainWindow->engine.rows[row]);
     }
 
     if (!active) {
@@ -430,7 +426,7 @@ void ProgressTab::showTransfer(int row, int column)
 
 void ProgressTab::cancelDwnload()
 {
-    if (mainWindow->global_opt == nullptr) {
+    if (mainWindow->engine.opt() == nullptr) {
         return;
     }
 
@@ -439,13 +435,13 @@ void ProgressTab::cancelDwnload()
 
     for(int i = 0; i < cancelButtons.count(); ++i) {
         if (p == cancelButtons[i]) {
-            if (skipParse(mainWindow->global_opt, i, scanningShown)) {
+            if (skipParse(mainWindow->engine.opt(), i, scanningShown)) {
                 break;
             }
 
             // A refused cancel needs no action.
-            hts_boolean queued = hts_cancel_transfer(mainWindow->global_opt, mainWindow->StatsBuffer[i].slot,
-                                                     mainWindow->StatsBuffer[i].id);
+            hts_boolean queued = hts_cancel_transfer(mainWindow->engine.opt(), mainWindow->engine.rows[i].slot,
+                                                     mainWindow->engine.rows[i].id);
             Q_UNUSED(queued);
             break;
         }
@@ -546,20 +542,20 @@ void ProgressTab::update()
 {
     showLog();
 
-    if (mainWindow->global_opt == nullptr) {
+    if (mainWindow->engine.opt() == nullptr) {
         return;
     }
 
-    QMutexLocker lock(&mainWindow->mutex);
+    QMutexLocker lock(&mainWindow->engine.mutex);
 
-    pollEngine();
+    pollEngine(mainWindow->engine);
 
-    if (!mainWindow->termine) {
-        if (mainWindow->SInfo.refresh) {
-            hts_is_parsing(mainWindow->global_opt, 0);        // refresh while parsing
+    if (!mainWindow->engine.ended) {
+        if (mainWindow->engine.info.refresh) {
+            hts_is_parsing(mainWindow->engine.opt(), 0);        // refresh while parsing
 
             // while(INFILLMEM_LOCKED) Sleep(10);    // attendre au cas où
-            if (!mainWindow->termine) {
+            if (!mainWindow->engine.ended) {
                 inProcessRefresh();    // on refresh!
             }
         }
@@ -569,11 +565,11 @@ void ProgressTab::update()
 
 void ProgressTab::inProcessRefresh()
 {
-    if (mainWindow->termine) {
+    if (mainWindow->engine.ended) {
         return;
     }
 
-    if (!mainWindow->SInfo.refresh) {
+    if (!mainWindow->engine.info.refresh) {
         return;
     }
 
@@ -582,10 +578,10 @@ void ProgressTab::inProcessRefresh()
     l_process->setText(translate(_INPROGRESS) + " " + mainWindow->currentProject);
 
 
-    if (mainWindow->SInfo.stat_back) {
-        lnk = QString::asprintf("%d/%d (+%d)", mainWindow->SInfo.lien_n, mainWindow->SInfo.lien_tot - 1, mainWindow->SInfo.stat_back);
+    if (mainWindow->engine.info.stat_back) {
+        lnk = QString::asprintf("%d/%d (+%d)", mainWindow->engine.info.lien_n, mainWindow->engine.info.lien_tot - 1, mainWindow->engine.info.stat_back);
     } else {
-        lnk = QString::asprintf("%d/%d", mainWindow->SInfo.lien_n, mainWindow->SInfo.lien_tot - 1);
+        lnk = QString::asprintf("%d/%d", mainWindow->engine.info.lien_n, mainWindow->engine.info.lien_tot - 1);
     }
 
 
@@ -594,7 +590,7 @@ void ProgressTab::inProcessRefresh()
 
     // not Iconmodus
     if (isIconic == false) {
-        const bool paused = !mainWindow->soft_term_requested && hts_setpause(mainWindow->global_opt, -1);
+        const bool paused = !mainWindow->engine.stopRequested && hts_setpause(mainWindow->engine.opt(), -1);
         const int parsePercent = updateStatusLine(paused);
         updateCounters(lnk);
         updateTransferRows(parsePercent, paused);
@@ -606,10 +602,10 @@ void ProgressTab::inProcessRefresh()
 
 int ProgressTab::updateStatusLine(bool paused)
 {
-    const bool stopping = mainWindow->soft_term_requested;
-    const int parsePercent = stopping || paused ? 0 : hts_is_parsing(mainWindow->global_opt, -1);
+    const bool stopping = mainWindow->engine.stopRequested;
+    const int parsePercent = stopping || paused ? 0 : hts_is_parsing(mainWindow->engine.opt(), -1);
     const bool parsing = parsePercent != 0;
-    const int phase = parsing ? hts_is_testing(mainWindow->global_opt) : 0;
+    const int phase = parsing ? hts_is_testing(mainWindow->engine.opt()) : 0;
 
     const QString status = statusText(stopping, paused, parsing, phase, inforun->text());
     inforun->setText(status);
@@ -634,38 +630,38 @@ int ProgressTab::updateStatusLine(bool paused)
 
 void ProgressTab::updateCounters(const QString &lnk)
 {
-    i1->setText(elapsedTimeText(mainWindow->SInfo.stat_time));
+    i1->setText(elapsedTimeText(mainWindow->engine.info.stat_time));
 
-    i0->setText(byteCountText(mainWindow->SInfo.stat_bytes));
+    i0->setText(byteCountText(mainWindow->engine.info.stat_bytes));
 
     i2->setText(lnk);    // scanned
 
-    i3->setText(QString::number(qMax(mainWindow->SInfo.stat_nsocket, 0))); // -1 while waiting for the start hour
+    i3->setText(QString::number(qMax(mainWindow->engine.info.stat_nsocket, 0))); // -1 while waiting for the start hour
 
-    i4->setText(transferRateText(mainWindow->SInfo.irate, mainWindow->SInfo.rate));
+    i4->setText(transferRateText(mainWindow->engine.info.irate, mainWindow->engine.info.rate));
 
-    i5->setText(QString::number(mainWindow->SInfo.stat_errors));
+    i5->setText(QString::number(mainWindow->engine.info.stat_errors));
 
     // Only the first error is announced, because the end page gives the outcome.
-    if (!heardErrors && mainWindow->SInfo.stat_errors > 0) {
+    if (!heardErrors && mainWindow->engine.info.stat_errors > 0) {
         heardErrors = true;
         announce(i5, l_errors->text() + " " + i5->text());
     }
 
-    i6->setText(QString::number(mainWindow->SInfo.stat_written));
+    i6->setText(QString::number(mainWindow->engine.info.stat_written));
 
     QString tempo;
     int pc = 0;
 
-    if (mainWindow->SInfo.stat_written) {
-        pc = static_cast<int>((mainWindow->SInfo.stat_updated * 100) / (mainWindow->SInfo.stat_written));
+    if (mainWindow->engine.info.stat_written) {
+        pc = static_cast<int>((mainWindow->engine.info.stat_updated * 100) / (mainWindow->engine.info.stat_written));
     }
 
 
     if (pc) {
-        tempo = QString::asprintf("%d (%d%%)", mainWindow->SInfo.stat_updated, pc);
+        tempo = QString::asprintf("%d (%d%%)", mainWindow->engine.info.stat_updated, pc);
     } else {
-        tempo = QString::asprintf("%d", mainWindow->SInfo.stat_updated);
+        tempo = QString::asprintf("%d", mainWindow->engine.info.stat_updated);
     }
 
     i7->setText(tempo);
@@ -677,7 +673,7 @@ void ProgressTab::updateTransferRows(int parsePercent, bool paused)
     const bool parsing = parsePercent != 0;
     {
         for (int i = 0; i < NStatsBuffer; i++) {
-            t_StatsBuffer &row = mainWindow->StatsBuffer[i];
+            t_StatsBuffer &row = mainWindow->engine.rows[i];
 
             progressSheet->item(i, PROGRESS_COLUMN)->setData(BarPausedRole, paused);
 
@@ -707,7 +703,7 @@ void ProgressTab::updateTransferRows(int parsePercent, bool paused)
 
             for( ; i < NStatsBuffer; i++) {
                 QString st;
-                st = mainWindow->StatsBuffer[i].strStatus;
+                st = mainWindow->engine.rows[i].strStatus;
 
                 if (st.length() == 0) {
                     showSkipButton(i, false);
@@ -723,9 +719,9 @@ void ProgressTab::updateTransferRows(int parsePercent, bool paused)
                     }
 
                     setCellText(i, DESCR_COLUMN, st);
-                    setCellText(i, FILENAME_COLUMN, mainWindow->StatsBuffer[i].name);
-                    progressSheet->item(i, FILENAME_COLUMN)->setToolTip(mainWindow->StatsBuffer[i].file);
-                    progressSheet->item(i, PROGRESS_COLUMN)->setToolTip(mainWindow->StatsBuffer[i].file);
+                    setCellText(i, FILENAME_COLUMN, mainWindow->engine.rows[i].name);
+                    progressSheet->item(i, FILENAME_COLUMN)->setToolTip(mainWindow->engine.rows[i].file);
+                    progressSheet->item(i, PROGRESS_COLUMN)->setToolTip(mainWindow->engine.rows[i].file);
                     nameSkipButton(i);
                 }
             }
@@ -738,7 +734,7 @@ void ProgressTab::updateTransferRows(int parsePercent, bool paused)
         //
         setBar(0, parsePercent, 100);
         setCellText(0, DESCR_COLUMN, translate(_SCANNING));
-        setCellText(0, FILENAME_COLUMN, mainWindow->StatsBuffer[0].name);
+        setCellText(0, FILENAME_COLUMN, mainWindow->engine.rows[0].name);
         showSkipButton(0, true); // Skip stops the parse
         progressSheet->setRowHidden(0, false); // a refresh before the parse may have hidden an empty row 0
         nameSkipButton(0);
@@ -751,20 +747,20 @@ void ProgressTab::updateTitle(const QString &lnk, bool isIconic)
 {
     QString info;
 
-    if (mainWindow->SInfo.stat_nsocket == -1) {
-        const int wait = qMax(mainWindow->SInfo.ft, 1);
+    if (mainWindow->engine.info.stat_nsocket == -1) {
+        const int wait = qMax(mainWindow->engine.info.ft, 1);
         setCellText(0, DESCR_COLUMN, QString());
         setCellText(0, FILENAME_COLUMN, translate(_WAITSPECHOUR));
-        setBar(0, qBound(0, mainWindow->SInfo.ft - mainWindow->SInfo.stat_time, wait), wait);
+        setBar(0, qBound(0, mainWindow->engine.info.ft - mainWindow->engine.info.stat_time, wait), wait);
         showSkipButton(0, false); // there is no transfer to skip yet
         progressSheet->setRowHidden(0, false);
 
         if (isIconic == true /*&& ( !this_CSplitterFrame->iconifie )*/) {    // minimized, but not to the tray
-            info = QString::asprintf("[%d s]", mainWindow->SInfo.stat_time);
+            info = QString::asprintf("[%d s]", mainWindow->engine.info.stat_time);
             setTrayToolTip(info);
         } else {
             info =  translate(_MIRRWAIT);
-            info.replace("%d", QString::number(mainWindow->SInfo.stat_time));
+            info.replace("%d", QString::number(mainWindow->engine.info.stat_time));
         }
 
     } else {
@@ -774,7 +770,7 @@ void ProgressTab::updateTitle(const QString &lnk, bool isIconic)
         } else {
             info = translate(_MIRRINPROGRESS);
             info.replace("%s,", QString(lnk + ","));
-            info.replace("%s", byteCountText(mainWindow->SInfo.stat_bytes));
+            info.replace("%s", byteCountText(mainWindow->engine.info.stat_bytes));
         }
     }
 
