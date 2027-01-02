@@ -851,8 +851,7 @@ static bool removeAt(HANDLE dir, const ListedEntry &entry, MountId rootMount, co
 static bool removeTree(const QString &path, QString *failed)
 {
     const QFileInfo fi(path);
-    const QString parentPath = QDir::toNativeSeparators(fi.absolutePath());
-    const HANDLE parent = CreateFileW(reinterpret_cast<const wchar_t *>(parentPath.utf16()), FILE_LIST_DIRECTORY | FILE_TRAVERSE | SYNCHRONIZE,
+    const HANDLE parent = CreateFileW(longPath(fi.absolutePath()).c_str(), FILE_LIST_DIRECTORY | FILE_TRAVERSE | SYNCHRONIZE,
                                       FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING,
                                       FILE_FLAG_BACKUP_SEMANTICS, nullptr);
 
