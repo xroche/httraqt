@@ -343,9 +343,10 @@ jobs:
           set -euo pipefail
           app="$RUNNER_TEMP/bld/HTTraQt.app"
           floor=$(plutil -extract LSMinimumSystemVersion raw "$app/Contents/Info.plist")
-          qt=$(otool -l "$app/Contents/Frameworks/QtCore.framework/Versions/A/QtCore" | awk '$1 == "minos" { print $2; exit }')
-          echo "Info.plist says macOS $floor, QtCore needs $qt"
-          [ -n "$qt" ] && [ "$(printf '%s\n%s\n' "$qt" "$floor" | sort -V | tail -1)" = "$floor" ]
+          # Counted apart from make-app.sh, with every minos of every Mach-O in the app.
+          need=$(find "$app" -type f | while IFS= read -r f; do [[ $(file -b "$f") != Mach-O* ]] || otool -l "$f"; done | awk '$1 == "minos" { print $2 }' | sort -V | tail -1)
+          echo "Info.plist says macOS $floor, the app's binaries need $need"
+          [ -n "$need" ] && [ "$floor" = "$need" ]
 
       - name: Check the third-party notices in the app
         run: |

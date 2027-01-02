@@ -108,9 +108,9 @@ done
 
 bash "$src_dir/distribution/macos/notices.sh" "$app" "$libdir"
 
-# Finder reads only the plist, so without this floor an older macOS starts the app and it fails to load.
+# Without this key, an older macOS starts the app and it fails to load.
 floor=$(for f in "${machos[@]}"; do
-    otool -l "$f" | awk '$1 == "cmd" { c = $2 } c == "LC_BUILD_VERSION" && $1 == "minos" { print $2 } c == "LC_VERSION_MIN_MACOSX" && $1 == "version" { print $2 }'
+    otool -l "$f" | awk '$1 == "cmd" { c = $2 } c == "LC_BUILD_VERSION" && $1 == "minos" { print $2 }' || exit 1
 done | python3 -I -c 'import sys; v = [tuple(map(int, l.split("."))) for l in sys.stdin if l.strip()]; print(".".join(map(str, max(v))) if v else "")')
 if [ -z "$floor" ]; then
     echo "make-app.sh: no Mach-O file declares a minimum macOS" >&2
