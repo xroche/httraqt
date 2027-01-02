@@ -15,7 +15,7 @@ HTTraQt takes the version number of the httrack release it needs. GUI-only fixes
 
 ## CMake options
 
-- `HTTRAQT_LOGIN_BROWSER` is `ON` by default. The build leaves the button out when Qt WebEngine is missing. Set it to `OFF` so the build never uses Qt WebEngine. On Windows, `WhttBrowserLogin.dll` beside `httraqt.exe` gives the button without Qt WebEngine. The macOS app always has it, through WKWebView.
+- `HTTRAQT_LOGIN_BROWSER` is `ON` by default. The build leaves the button out when Qt WebEngine is missing. Set it to `OFF` so the build never uses Qt WebEngine. On Windows, `WhttBrowserLogin.dll` beside `httraqt.exe` gives the button without Qt WebEngine. The macOS app that `distribution/macos/make-app.sh` packs has it, through WKWebView.
 - `BUILD_TESTING` is `ON` by default. Set it to `OFF` to skip building the tests.
 - `CMAKE_INSTALL_PREFIX` works as usual, and the install paths come from `GNUInstallDirs`.
 - `HTTRAQT_SCREENSHOTS` is `OFF` by default. It builds `httraqt-shots`, which takes the documentation screenshots.
@@ -44,7 +44,7 @@ Run `ctest` after the build. On Linux you do not need a display, because the GUI
 - `keepawake_gnome` and `keepawake_pm` need `dbus-run-session`. Without it, CMake leaves them out.
 - The tests need the engine's `lang/` and `html/`. Many translation tests fail without `lang/`.
 - `version_sync` needs `debian/`, and `bugreport` and `selfhosted_routing` need `.github/`. CMake leaves each out when its folder is missing.
-- The loginflow and blsuite tests need httrack's `tests/browserlogin` source folder in `HTTRACK_BROWSERLOGIN_DIR`, and Python 3. Without either one, the loginflow tests report as skipped and CMake leaves the blsuite tests out. `smoke_mirror`, `crashreport`, `prune_locales` and `whatsnew` also need Python 3, and CMake leaves them out without it.
+- The loginflow and blsuite tests need httrack's `tests/browserlogin` source folder in `HTTRACK_BROWSERLOGIN_DIR`, and Python 3. Without either one, the loginflow tests report as skipped and CMake leaves the blsuite tests out. `smoke_mirror`, `crashreport`, `prune_locales` and `whatsnew` also need Python 3, and `gen_reuse_toml` needs Python 3 and git. CMake leaves each out without them.
 - With WebEngine, the tests that start a browser carry the label `webengine`. `ctest -LE webengine` skips them.
 
 ## Checks
