@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Xavier Roche
 
+#include "testacl.h" // before httraqt.h, whose "using namespace std" makes the byte of windows.h ambiguous
 #include <cstdio>
 #include <cstring>
 #include <optional>
@@ -606,6 +607,17 @@ int main(int argc, char **argv)
     LoginProbe::dropProjectLogins(app, other);
     expect(HTTraQt::profileValue(other, "CurrentUrl") == "https://other.org/" && QFileInfo(otherProfile).lastModified() == otherTime,
            "a Clear with nothing to save leaves the profile alone");
+#ifdef Q_OS_WIN
+    // QSettings rewrites a profile beside the mirror, where the folder that everyone reads is never changed.
+    const QString shared = work.path() + "/shared";
+    const QString third = shared + "/third";
+    expect(QDir().mkpath(third) && shareWithEveryone(shared)
+           && writeFile(third + "/linprofile.ini", "CurrentUrl=https://other.org/#httrack-bundle=site\n")
+           && writeFile(third + "/site.hts", bundleHead), "a project in a folder that everyone reads");
+    LoginProbe::dropProjectLogins(app, third);
+    expect(HTTraQt::profileValue(third, "CurrentUrl") == "https://other.org/" && onlyOwnerReads(third + "/linprofile.ini"),
+           "Clear saves its addresses owner-only");
+#endif
 
 #ifndef Q_OS_WIN
     // A bundle that cannot be deleted keeps its suffix.

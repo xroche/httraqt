@@ -135,9 +135,8 @@ bool HTTraQt::saveOptionsTo(const QString &fileName)
 
     QSettings s(fileName, WIniFormat);
     saveOptions(&s, false);
-    s.sync();
 
-    if (s.status() != QSettings::NoError) {
+    if (!syncPrivateSettings(s)) {
         MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), translate(_FILE_NOT_SAVED).arg(QDir::toNativeSeparators(fileName)), QMessageBox::Warning);
         return false;
     }

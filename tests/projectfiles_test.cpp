@@ -5,9 +5,11 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QSettings>
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include "projectfiles.h"
+#include "testacl.h"
 #include "testperms.h"
 #include "check.h"
 
@@ -661,6 +663,46 @@ int main()
 
     expect(QFile::link(base + "/made.txt", base + "/trap.whtt"), "dangling .whtt link");
     expect(!writeProjectFile(ProjectRef{base, "trap"}) && !QFile::exists(base + "/made.txt"), "a dangling .whtt makes nothing");
+#endif
+
+#ifdef Q_OS_WIN
+    // Secret files must not inherit a base folder that everyone reads.
+    const QString shared = base + "/shared";
+    const QString cache = shared + "/site/hts-cache";
+    expect(QDir().mkpath(shared) && shareWithEveryone(shared) && QDir().mkpath(cache), "a folder everyone reads");
+    expect(touch(cache + "/doit.log") && touch(cache + "/old.ini") && !onlyOwnerReads(cache + "/doit.log"),
+           "a plain new file there lets everyone read it");
+    expect(resetOptionsLog(shared + "/site") && onlyOwnerReads(cache + "/doit.log"), "doit.log is owner-only");
+    expect(markInterrupted(shared + "/site", true) && onlyOwnerReads(cache + "/interrupted.lock"), "the lock is owner-only");
+    expect(prepareSettingsFile(cache + "/winprofile.ini") && onlyOwnerReads(cache + "/winprofile.ini"),
+           "a new winprofile.ini is owner-only");
+    expect(onlyOwnerReads(cache) && touch(cache + "/cookies-engine.txt") && onlyOwnerReads(cache + "/cookies-engine.txt"),
+           "and hts-cache passes owner-only rights to the files the engine makes there");
+    expect(touch(shared + "/site/index.html") && !onlyOwnerReads(shared + "/site/index.html"), "the mirror folder keeps its rights");
+    expect(touch(shared + "/only-system.txt") && setAcl(shared + "/only-system.txt", "D:P(A;;FA;;;SY)(A;;FA;;;BA)")
+           && !onlyOwnerReads(shared + "/only-system.txt"), "the ACL check wants the user's own entry");
+    expect(touch(shared + "/everyone-dac.txt") && setAcl(shared + "/everyone-dac.txt", "D:P(A;;FA;;;" + currentUserSid() + ")(A;;WD;;;WD)")
+           && !onlyOwnerReads(shared + "/everyone-dac.txt"), "and refuses anyone else who may change the rights");
+    const QString hardLink = QDir::toNativeSeparators(shared + "/hardlink.ini");
+    expect(touch(shared + "/linked.ini") && CreateHardLinkW(reinterpret_cast<LPCWSTR>(hardLink.utf16()),
+            reinterpret_cast<LPCWSTR>(QDir::toNativeSeparators(shared + "/linked.ini").utf16()), nullptr), "a hard link");
+    expect(!makePrivateFile(hardLink) && !prepareSettingsFile(hardLink) && !onlyOwnerReads(shared + "/linked.ini"),
+           "a hard link is refused");
+    // Past 260 characters, Windows wants a \\?\ path.
+    const QString deep = shared + "/" + QString(120, QChar('d')) + "/" + QString(120, QChar('e')) + "/site/hts-cache";
+    expect(deep.size() > 260 && QDir().mkpath(deep) && prepareSettingsFile(deep + "/winprofile.ini")
+           && onlyOwnerReads(deep + "/winprofile.ini") && onlyOwnerReads(deep), "a profile in a long path is owner-only");
+    QSettings deepSaved(deep + "/winprofile.ini", QSettings::IniFormat);
+    deepSaved.setValue("Proxy", "u:S3CRET@h");
+    expect(touch(deep + "/old.ini") && prepareSettingsFile(deep + "/old.ini") && onlyOwnerReads(deep + "/old.ini")
+           && syncPrivateSettings(deepSaved) && onlyOwnerReads(deep + "/winprofile.ini"), "and stays so when saved");
+    expect(prepareSettingsFile(cache + "/old.ini") && onlyOwnerReads(cache + "/old.ini"), "an existing profile becomes owner-only");
+    expect(writePrivateFile(cache + "/cookies.txt", "c") && onlyOwnerReads(cache + "/cookies.txt"), "a copied jar is owner-only");
+    QFile back(cache + "/cookies.txt");
+    expect(back.open(QIODevice::ReadOnly) && back.readAll() == "c", "the owner still reads it");
+    QSettings saved(cache + "/winprofile.ini", QSettings::IniFormat);
+    saved.setValue("Proxy", "u:S3CRET@h");
+    expect(syncPrivateSettings(saved) && onlyOwnerReads(cache + "/winprofile.ini"), "a saved profile stays owner-only");
 #endif
 
     QStringList recent = addRecentProject({}, "a", 4);

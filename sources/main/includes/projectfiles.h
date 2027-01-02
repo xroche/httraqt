@@ -9,6 +9,8 @@
 #include <QStringList>
 #include <QUrl>
 
+class QSettings;
+
 class QCommandLineParser;
 
 /// A project is the folder <baseDir>/<name>, with the file <baseDir>/<name>.whtt beside it.
@@ -52,17 +54,26 @@ bool isProjectDir(const ProjectRef &project);
 /// Is @p path itself a symbolic link or junction? A link in a parent folder does not count.
 bool isLinkFile(const QString &path);
 
-/// Writes @p data to @p path as a new file that only its owner can read on Unix. It replaces a regular file.
+/// Writes @p data to @p path as a new file that only its owner can read. It replaces a regular file.
+/// On Windows, the file gets an ACL with no inherited entry that lets in the user, SYSTEM and Administrators only.
 /// Returns false if @p path is a link or a folder, or if the write fails.
 bool writePrivateFile(const QString &path, const QByteArray &data = QByteArray());
 
-/// Removes the group and other rights of the regular file @p path on Unix. Returns false if it is a link or the change fails.
+/// Gives the regular file @p path the rights of writePrivateFile. Returns false if it is a link, or on Windows a hard link or an ACL
+/// that cannot change. A volume with no rights to change, such as FAT, counts as done.
 bool makePrivateFile(const QString &path);
 
+/// Makes the folder @p dir owner-only on Windows, for the files created in it too. A linked folder keeps its ACL.
+/// Returns false if @p dir is not a folder or its ACL cannot change. Unix leaves the mode alone.
+bool makePrivateFolder(const QString &dir);
+
 /// Gets @p path ready for QSettings, which keeps the mode of the file it rewrites.
-/// A missing file is created owner-only. An existing one loses its group and other rights, and a failure there only warns.
-/// Returns false if @p path is a link or not a regular file.
+/// A missing file is created owner-only, and an existing one goes through makePrivateFile. A folder named hts-cache goes through
+/// makePrivateFolder. Returns false if @p path is a link, not a regular file, or one of these fails.
 bool prepareSettingsFile(const QString &path);
+
+/// Saves @p s, whose file prepareSettingsFile readied, then passes the new file to makePrivateFile. Returns false if either fails.
+bool syncPrivateSettings(QSettings &s);
 
 /// Does the project folder @p dir hold a @p prefix cache: hts-cache/<prefix>.zip, or <prefix>.dat with <prefix>.ndx?
 bool hasMirrorCache(const QString &dir, const QString &prefix = "new");
