@@ -31,7 +31,7 @@ QSettings userSettings()
 QString defaultWorkDir()
 {
 #if defined(Q_OS_MACOS)
-    return QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation) + "/My Web Sites";
+    return QDir::homePath() + "/Documents/My Web Sites"; // from HOME, so tests never touch the real Documents
 #elif defined(Q_OS_WIN)
     return QDir::homePath() + "/My Web Sites";
 #else
