@@ -122,17 +122,19 @@ extern bool (*trashMover)(const QString &path);
 /// Returns false and sets @p failed to the first path that could not be removed.
 bool removeProject(const ProjectRef &project, QString *failed);
 
-#ifndef Q_OS_WIN
-/// MountId names the mounted file system of an entry: the Linux mount id, else st_dev.
+/// Can the delete open @p name, as a folder listing gave it, as one entry of that folder?
+/// False for "", ".", ".." and any name with \, / or :, which a hostile file server may list.
+bool isPlainEntryName(const QString &name);
+
+/// MountId names the file system of an entry: the Linux mount id, the volume serial on Windows, else st_dev.
 using MountId = quint64;
 
-/// Tests set this seam. It gets each entry's path after its lstat and before its removal.
+/// Tests set this seam. It gets each entry's path after it is listed and before it is opened or removed.
 extern void (*removeStepHook)(const QString &path);
 
 /// Tests set this seam. It gets each opened folder's path and may change the @p mount read from it.
 /// Returning false acts as if the mount could not be read.
 extern bool (*mountIdHook)(const QString &path, MountId *mount);
-#endif
 
 /// Declares --help, --version and the optional project path on @p parser.
 void setupCommandLine(QCommandLineParser &parser);
