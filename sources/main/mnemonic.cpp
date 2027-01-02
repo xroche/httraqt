@@ -117,6 +117,18 @@ static bool place(int i, const QStringList &texts, QList<int> &at, QHash<QChar, 
     return false;
 }
 
+// Returns the first letter of the English catalog text shown as @p text, or a null letter.
+static QChar englishLetter(const QString &text)
+{
+    for (const QChar c : cTranslator::englishOf(text)) {
+        if (c.isLetter()) {
+            return c.toUpper();
+        }
+    }
+
+    return QChar();
+}
+
 QStringList withMnemonics(const QList<QPair<QString, QChar> > &items)
 {
     QStringList texts;
@@ -178,7 +190,7 @@ QStringList withMnemonics(const QList<QPair<QString, QChar> > &items)
         }
 
         QString candidates = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-        const QChar want = items[i].second.toUpper();
+        const QChar want = items[i].second.isNull() ? englishLetter(items[i].first) : items[i].second.toUpper();
 
         if (candidates.contains(want)) {
             candidates.prepend(want);
@@ -202,18 +214,6 @@ QStringList withMnemonics(const QList<QPair<QString, QChar> > &items)
     return texts;
 }
 
-
-// Returns the first letter of the English catalog text shown as @p text, or a null letter.
-static QChar englishLetter(const QString &text)
-{
-    for (const QChar c : cTranslator::englishOf(text)) {
-        if (c.isLetter()) {
-            return c.toUpper();
-        }
-    }
-
-    return QChar();
-}
 
 
 // The text the widget had before giveMnemonics() added its '&', and the text it set.
@@ -271,7 +271,7 @@ void giveMnemonics(const QList<QWidget *> &scopes, const QStringList &taken)
         const QString text = mnemonicText(w);
         // A text this function lettered goes back to its own, so a second call does not add a second '&'.
         const QString own = text == w->property(textSet).toString() ? w->property(textBefore).toString() : text;
-        items << qMakePair(own, uncased(own) ? englishLetter(own) : QChar());
+        items << qMakePair(own, QChar());
     }
 
     const QStringList texts = withMnemonics(items);

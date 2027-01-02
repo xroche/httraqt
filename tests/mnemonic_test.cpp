@@ -105,6 +105,8 @@ int main(int argc, char **argv)
     expect({yes.text(), no.text(), language.text(), unknown.text(), cancel.text()},
            {cjk("是(&Y)"), cjk("否(&N)"), cjk("语言(&L):"), cjk("未(&B)"), "&Abbrechen"},
            "a Chinese text takes its English text's letter, a German one its own first letter");
+    expect(withMnemonics({{cTranslator::translate(_YES), QChar()}, {cTranslator::translate(_NO), QChar()}}), {cjk("是(&Y)"), cjk("否(&N)")},
+           "a Chinese menu item takes its English text's letter");
     giveMnemonics({&chinese});
     forgetMnemonics(&chinese);
     expect({yes.text(), language.text()}, {"是", "&语言:"}, "forgetting gives back the texts without (&X)");
