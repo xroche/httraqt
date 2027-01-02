@@ -18,6 +18,24 @@
     <binary>httraqt</binary>
     <mediatype>application/x-httrack-project</mediatype>
   </provides>
+  <screenshots>
+    <screenshot type="default">
+      <caption>The wizard, with the address of the website to copy</caption>
+      <image type="source" width="1024" height="720">https://raw.githubusercontent.com/xroche/httraqt/master/desktop/screenshots/project.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>The options, on the page that sets how links are found and followed</caption>
+      <image type="source" width="700" height="676">https://raw.githubusercontent.com/xroche/httraqt/master/desktop/screenshots/options-links.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>A copy in progress, with its statistics and the file being downloaded</caption>
+      <image type="source" width="1036" height="720">https://raw.githubusercontent.com/xroche/httraqt/master/desktop/screenshots/mirror-running.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>A finished copy, with buttons to view the log and browse the copied website</caption>
+      <image type="source" width="1036" height="720">https://raw.githubusercontent.com/xroche/httraqt/master/desktop/screenshots/mirror-finished.png</image>
+    </screenshot>
+  </screenshots>
   <categories>
     <category>Network</category>
   </categories>

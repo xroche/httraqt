@@ -372,6 +372,16 @@ jobs:
           mkdir "$RUNNER_TEMP/symbols"
           ditto -c -k "$dsym" "$RUNNER_TEMP/symbols/HTTraQt-$version-macos-arm64-symbols.zip"
 
+      - name: Check the minimum macOS in Info.plist
+        run: |
+          set -euo pipefail
+          app="$RUNNER_TEMP/bld/HTTraQt.app"
+          floor=$(plutil -extract LSMinimumSystemVersion raw "$app/Contents/Info.plist")
+          # Counted apart from make-app.sh, with every minos of every Mach-O in the app.
+          need=$(find "$app" -type f | while IFS= read -r f; do [[ $(file -b "$f") != Mach-O* ]] || otool -l "$f"; done | awk '$1 == "minos" { print $2 }' | sort -V | tail -1)
+          echo "Info.plist says macOS $floor, the app's binaries need $need"
+          [ -n "$need" ] && [ "$floor" = "$need" ]
+
       - name: Check the third-party notices in the app
         run: |
           set -euo pipefail
@@ -1428,7 +1438,7 @@ jobs:
           bash "$RUNNER_TEMP/httrack/configure" --quiet --prefix=/usr --libdir=/usr/lib64 --disable-static
           make -s -j"$(nproc)"
           make -s install
-          # The spec's BuildRequires needs an RPM to provide the engine, and master still says 3.52.0.
+          # The spec's BuildRequires needs an RPM to provide the engine installed by hand above.
           mkdir -p "$RUNNER_TEMP/stub"
           cat > "$RUNNER_TEMP/stub/stub.spec" <<'SPEC'
           Name: libhttrack-ci
