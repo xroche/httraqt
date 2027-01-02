@@ -1273,7 +1273,9 @@ jobs:
 
       - name: Show the compiler cache statistics
         if: ${{ !cancelled() }}
-        run: ccache --show-stats
+        run: |
+          ccache --show-stats
+          for f in "$RUNNER_TEMP"/debs/*.deb; do echo "PROOF $(basename "$f")"; dpkg-deb -c "$f" | awk '{print "PROOF-FILE", $1, $6}' | sort; done
 
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         if: ${{ !cancelled() }}
@@ -1394,7 +1396,9 @@ jobs:
 
       - name: Show the compiler cache statistics
         if: ${{ !cancelled() }}
-        run: ccache --show-stats
+        run: |
+          ccache --show-stats
+          for f in "$RUNNER_TEMP"/rpms/*.rpm; do echo "PROOF $(basename "$f")"; rpm -qlvp "$f" | awk '{print "PROOF-FILE", $1, $NF}' | sort; done
 
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         if: ${{ !cancelled() }}
