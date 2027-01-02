@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Xavier Roche
 #
-# Make <build dir>/HTTraQt.app self-contained, then pack it as <build dir>/HTTraQt.dmg.
+# Make <build dir>/HTTraQt.app self-contained, move its debug info into <build dir>/dSYM, then pack it as <build dir>/HTTraQt.dmg.
 # Usage: make-app.sh <build dir> <libhttrack lib dir> <Qt translations dir>
 # The httrack command line comes from the bin directory next to the lib dir.
 # Set MACDEPLOYQT when macdeployqt is not in PATH.
@@ -24,6 +24,26 @@ cli="$app/Contents/MacOS/httrack"
     echo "make-app.sh: no Qt translations at $qm_src" >&2
     exit 1
 }
+
+# The dSYM files turn the addresses in a crash report into source lines.
+# They come from the build's own files, because macdeployqt strips the copies it makes.
+dsym="$bld/dSYM"
+rm -rf "$dsym"
+mkdir -p "$dsym"
+built=("$app/Contents/MacOS/HTTraQt" "$cli_src")
+if [ -f "$bld/libhtsbrowserlogin-wk.dylib" ]; then
+    built+=("$bld/libhtsbrowserlogin-wk.dylib")
+fi
+while IFS= read -r f; do
+    built+=("$f")
+done < <(find "$libdir" -maxdepth 1 -type f -name 'libht*.dylib')
+for f in "${built[@]}"; do
+    # Capture first, because grep -q quitting early would fail nm under pipefail.
+    stabs=$(nm -ap "$f")
+    if grep -qE '[[:space:]]OSO[[:space:]]' <<<"$stabs"; then
+        dsymutil "$f" -o "$dsym/${f##*/}.dSYM"
+    fi
+done
 
 "${MACDEPLOYQT:-macdeployqt}" "$app" -libpath="$libdir" -always-overwrite
 
@@ -104,6 +124,13 @@ for f in "${machos[@]}"; do
     while IFS= read -r rp; do
         install_name_tool -delete_rpath "$rp" "$f"
     done < <(otool -l "$f" | awk '$1 == "path" && $2 !~ /^@/ { print $2 }')
+done
+
+# The copies that macdeployqt left unstripped still hold the build paths of their objects.
+for f in "${machos[@]}"; do
+    case ${f##*/} in
+    HTTraQt | httrack | libhttrack* | libhts*) strip -S "$f" ;;
+    esac
 done
 
 bash "$src_dir/distribution/macos/notices.sh" "$app" "$libdir"

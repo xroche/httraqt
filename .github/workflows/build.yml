@@ -338,6 +338,40 @@ jobs:
       - name: Make the app self-contained
         run: MACDEPLOYQT="$(brew --prefix qtbase)/bin/macdeployqt" bash distribution/macos/make-app.sh "$RUNNER_TEMP/bld" "$INST/lib" "$(brew --prefix qttranslations)/share/qt/translations"
 
+      - name: Check the dSYM files match the app and give source lines
+        run: |
+          set -euo pipefail
+          app="$RUNNER_TEMP/bld/HTTraQt.app"
+          dsym="$RUNNER_TEMP/bld/dSYM"
+          lib=$(find "$app/Contents/Frameworks" -type f -name 'libhttrack*.dylib')
+          # macOS wc pads its count with spaces, so count with grep.
+          [ "$(grep -c . <<<"$lib")" = 1 ] || { echo "::error::expected one libhttrack, got: $lib"; exit 1; }
+          bins=("$app/Contents/MacOS/HTTraQt" "$app/Contents/MacOS/httrack" "$lib")
+          if [ "${WK:-}" = 1 ]; then bins+=("$app/Contents/PlugIns/libhtsbrowserlogin-wk.dylib"); fi
+          for bin in "${bins[@]}"; do
+            name=${bin##*/}
+            a=$(dwarfdump --uuid "$bin" | awk '{ print $2 }')
+            b=$(dwarfdump --uuid "$dsym/$name.dSYM" | awk '{ print $2 }')
+            if [ -z "$a" ] || [ "$a" != "$b" ]; then echo "::error::$name is $a, its dSYM is $b"; exit 1; fi
+            stabs=$(nm -ap "$bin")
+            if grep -qE '[[:space:]]OSO[[:space:]]' <<<"$stabs"; then echo "::error::$name still has its debug map"; exit 1; fi
+          done
+          # usage: resolve <binary> <symbol> <source file>
+          resolve() {
+            local dw="$dsym/${1##*/}.dSYM/Contents/Resources/DWARF/${1##*/}" syms addr out
+            syms=$(nm "$dw")
+            addr=$(awk -v s="$2" '$3 == s { print $1; exit }' <<<"$syms")
+            [ -n "$addr" ] || { echo "::error::no $2 in $dw"; return 1; }
+            out=$(atos -o "$dw" -arch arm64 "0x$addr")
+            echo "$out"
+            grep -qE "\\($3:[0-9]+\\)" <<<"$out" || { echo "::error::atos gave no $3 line for $2"; return 1; }
+          }
+          resolve "$app/Contents/MacOS/HTTraQt" _main main.cpp
+          resolve "$lib" _hts_main2 htscoremain.c
+          version=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$app/Contents/Info.plist")
+          mkdir "$RUNNER_TEMP/symbols"
+          ditto -c -k "$dsym" "$RUNNER_TEMP/symbols/HTTraQt-$version-macos-arm64-symbols.zip"
+
       - name: Check the minimum macOS in Info.plist
         run: |
           set -euo pipefail
@@ -572,6 +606,15 @@ jobs:
           path: ${{ runner.temp }}/release/
           if-no-files-found: error
           retention-days: 30
+
+      # 90 days is the most the repo allows. Attach the zip to the release page to keep it longer.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: inputs.release
+        with:
+          name: HTTraQt-macos-arm64-symbols
+          path: ${{ runner.temp }}/symbols/*.zip
+          if-no-files-found: error
+          retention-days: 90
 
       # Last, so a red suite hides no other check.
       - name: Run the browser-login conformance suite on WKWebView
@@ -906,6 +949,10 @@ jobs:
           foreach ($proj in @("httraqt", "profile_test")) {
             if (-not (Select-String -SimpleMatch -Quiet -Path "$env:RUNNER_TEMP\bld\$proj.vcxproj" -Pattern "<TreatWarningAsError>true</TreatWarningAsError>")) { throw "$proj does not build with /WX" }
           }
+          # The Release link still drops unused code. Only Release sets these two.
+          foreach ($tag in "OptimizeReferences", "EnableCOMDATFolding") {
+            if (-not (Select-String -SimpleMatch -Quiet -Path "$env:RUNNER_TEMP\bld\httraqt.vcxproj" -Pattern "<$tag>true</$tag>")) { throw "httraqt.vcxproj has no $tag" }
+          }
           cmake --build "$env:RUNNER_TEMP\bld" --config Release --parallel
           if ($LASTEXITCODE -ne 0) { throw "build failed" }
           if ('${{ matrix.arch }}' -eq 'x64') {
@@ -1120,6 +1167,14 @@ jobs:
           if ((Owner) -ne $other) { throw "the uninstaller removed the default $other set after the install" }
           Remove-Item $ext -Recurse
 
+      - name: Collect the PDB files and check they match the package
+        shell: pwsh
+        run: |
+          $zip = (Get-Item "$env:RUNNER_TEMP\bld\HTTraQt-*-windows-${{ matrix.arch }}.zip").Name -replace '\.zip$', '-symbols.zip'
+          $engine = "$env:HTTRACK\src\${{ matrix.platform }}\Release"
+          & distribution\windows\collect-symbols.ps1 -Package "$env:RUNNER_TEMP\bld\HTTraQt" -Out "$env:RUNNER_TEMP\symbols" -Zip $zip `
+            -Pdb "$env:RUNNER_TEMP\bld\Release\httraqt.pdb", "$engine\libhttrack.pdb", ([IO.Path]::ChangeExtension($env:LOGIN_DLL, ".pdb"))
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: HTTraQt-windows-${{ matrix.arch }}
@@ -1151,6 +1206,14 @@ jobs:
           path: ${{ runner.temp }}/release/
           if-no-files-found: error
           retention-days: 30
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: inputs.release
+        with:
+          name: HTTraQt-windows-${{ matrix.arch }}-symbols
+          path: ${{ runner.temp }}/symbols/*.zip
+          if-no-files-found: error
+          retention-days: 90
 
   # Debian ships a libhttrack too old for us, so the job packages httrack master first.
   deb:

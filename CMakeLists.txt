@@ -27,9 +27,16 @@ IF(MSVC)
   # _CRT_SECURE_NO_WARNINGS silences the strcpy_s advice, as libhttrack.vcxproj does.
   STRING(REGEX REPLACE "/GR( |$)" "" CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS}")
   SET(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} /W3 /GR- /D_CRT_SECURE_NO_WARNINGS")
+  # A Release build writes a PDB, which turns a crash report into source lines. /DEBUG turns /OPT:REF and /OPT:ICF off, so turn them back on.
+  ADD_COMPILE_OPTIONS($<$<AND:$<CONFIG:Release>,$<COMPILE_LANGUAGE:C,CXX>>:/Zi>)
+  ADD_LINK_OPTIONS("$<$<CONFIG:Release>:/DEBUG;/OPT:REF;/OPT:ICF>")
 ELSE()
   SET(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wall -Werror=return-type")
   ADD_COMPILE_OPTIONS($<$<COMPILE_LANGUAGE:CXX>:-fno-exceptions> $<$<COMPILE_LANGUAGE:CXX>:-fno-rtti>)
+  IF(APPLE)
+    # make-app.sh moves the debug info into a dSYM, to read crash reports.
+    ADD_COMPILE_OPTIONS($<$<CONFIG:Release>:-g>)
+  ENDIF()
 ENDIF()
 
 SET(CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
