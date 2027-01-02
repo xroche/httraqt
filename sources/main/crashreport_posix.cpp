@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2027 Xavier Roche
 
-// The handler runs in a damaged process, so it calls only async-signal-safe functions, and backtrace().
+// The handler runs in a damaged process, so it calls only async-signal-safe functions and backtrace(), which install loads.
+// An alarm kills the process if a loader lock still hangs it.
 
 #include <atomic>
 #include <cerrno>
@@ -31,8 +32,11 @@ const size_t stackSize = 64 * 1024;
 int dirFd = -1;
 char header[1024];
 struct sigaction previous[NSIG];
-std::atomic<bool> busy{false};
-thread_local bool inHandler = false;
+pthread_key_t nameKey;
+bool nameKeyMade = false;
+// The first crashing thread claims the report for good, so a second crash waits or skips it.
+std::atomic<bool> reportClaimed{false};
+std::atomic<pthread_t> reporter{};
 
 void put(int fd, const char *s)
 {
@@ -50,8 +54,8 @@ void put(int fd, const char *s)
     }
 }
 
-/// Writes @p v in @p base, with at least @p width digits.
-void putNumber(int fd, uint64_t v, unsigned base = 10, int width = 1)
+/// Writes @p v in @p base.
+void putNumber(int fd, uint64_t v, unsigned base = 10)
 {
     char buf[24];
     int i = sizeof(buf) - 1;
@@ -60,7 +64,7 @@ void putNumber(int fd, uint64_t v, unsigned base = 10, int width = 1)
     do {
         buf[--i] = "0123456789abcdef"[v % base];
         v /= base;
-    } while ((v != 0 || sizeof(buf) - 1 - i < size_t(width)) && i > 0);
+    } while (v != 0 && i > 0);
 
     put(fd, buf + i);
 }
@@ -211,6 +215,12 @@ void putModules(int fd)
 #endif
 }
 
+/// Was the signal sent by a process rather than raised by a fault?
+bool wasSent(const siginfo_t *info)
+{
+    return info->si_code <= 0 || info->si_code == SI_USER || info->si_code == SI_QUEUE;
+}
+
 void writeReport(int sig, const siginfo_t *info)
 {
     char name[64];
@@ -232,14 +242,14 @@ void writeReport(int sig, const siginfo_t *info)
     }
 
     putNumber(fd, uint64_t(info->si_code < 0 ? -int64_t(info->si_code) : int64_t(info->si_code)));
-    // Only a fault has an address.
-    if (info->si_code > 0) {
+    if (!wasSent(info)) {
         put(fd, ", address 0x");
         putNumber(fd, uintptr_t(info->si_addr), 16);
     }
 
     put(fd, "\nThread: ");
-    put(fd, crashreport::threadName != nullptr ? crashreport::threadName : "other");
+    const char *thread = nameKeyMade ? static_cast<const char *>(pthread_getspecific(nameKey)) : nullptr;
+    put(fd, thread != nullptr ? thread : "other");
     put(fd, "\n");
 
     if (crashreport::assertion[0] != '\0') {
@@ -248,41 +258,51 @@ void writeReport(int sig, const siginfo_t *info)
         put(fd, "\n");
     }
 
+    putModules(fd);
     put(fd, "Stack:\n");
     void *frames[64];
     const int n = backtrace(frames, 64);
+
+    for (int i = 0; i < n; i++) {
+        put(fd, "0x");
+        putNumber(fd, uintptr_t(frames[i]), 16);
+        put(fd, "\n");
+    }
+
+    // Names come last, because finding them takes the loader lock, which a crashed thread may hold.
+    put(fd, "Symbols:\n");
     backtrace_symbols_fd(frames, n, fd);
-    putModules(fd);
     close(fd);
 }
 
 void onSignal(int sig, siginfo_t *info, void *)
 {
     const int saved = errno;
+    struct sigaction deflt = {};
+    deflt.sa_handler = SIG_DFL;
+    sigaction(SIGALRM, &deflt, nullptr);
+    alarm(10);
+    const pthread_t self = pthread_self();
 
-    if (!inHandler) {
-        inHandler = true;
+    // A fault inside the handler skips the report.
+    if (!(reportClaimed.load() && pthread_equal(reporter.load(), self))) {
+        for (int i = 0; i < 50; i++) {
+            if (!reportClaimed.exchange(true)) {
+                reporter = self;
+                writeReport(sig, info);
+                break;
+            }
 
-        // A second thread that crashes meanwhile waits, at most 5 s, so the first report gets written.
-        for (int i = 0; busy.exchange(true) && i < 50; i++) {
             const timespec tenth = {0, 100 * 1000 * 1000};
             nanosleep(&tenth, nullptr);
         }
-
-        writeReport(sig, info);
     }
 
-    // Give the signal to whoever had it before: the system, a sanitizer, Apple's crash reporter.
-    struct sigaction back = previous[sig];
+    // Give the signal back to the system, a sanitizer or Apple's crash reporter.
+    sigaction(sig, &previous[sig], nullptr);
 
-    if (back.sa_handler == SIG_IGN) {
-        back.sa_handler = SIG_DFL;
-    }
-
-    sigaction(sig, &back, nullptr);
-
-    // A fault happens again on return. A signal that was sent does not, so send it again.
-    if (info->si_code <= 0 || sig == SIGABRT) {
+    // A fault happens again on return, but a sent signal does not.
+    if (wasSent(info) || sig == SIGABRT) {
         raise(sig);
     }
 
@@ -306,15 +326,29 @@ bool installPlatform(const QString &dir, const QByteArray &text)
     backtrace(warm, 2);
     threadEnter();
 
+    nameKeyMade = pthread_key_create(&nameKey, nullptr) == 0;
+
     for (int sig : fatalSignals) {
+        // A signal the launcher told us to ignore stays ignored.
+        if (sigaction(sig, nullptr, &previous[sig]) != 0 || previous[sig].sa_handler == SIG_IGN) {
+            continue;
+        }
+
         struct sigaction sa = {};
         sa.sa_sigaction = onSignal;
         sa.sa_flags = SA_SIGINFO | SA_ONSTACK;
         sigemptyset(&sa.sa_mask);
-        sigaction(sig, &sa, &previous[sig]);
+        sigaction(sig, &sa, nullptr);
     }
 
     return true;
+}
+
+void setThreadName(const char *name)
+{
+    if (nameKeyMade) {
+        pthread_setspecific(nameKey, name);
+    }
 }
 
 void *threadEnter()
@@ -344,9 +378,15 @@ void threadLeave(void *stack)
         return;
     }
 
-    stack_t off = {};
-    off.ss_flags = SS_DISABLE;
-    sigaltstack(&off, nullptr);
+    stack_t current = {};
+
+    // Leave alone a stack someone else installed since.
+    if (sigaltstack(nullptr, &current) == 0 && current.ss_sp == stack) {
+        stack_t off = {};
+        off.ss_flags = SS_DISABLE;
+        sigaltstack(&off, nullptr);
+    }
+
     delete[] static_cast<char *>(stack);
 }
 }

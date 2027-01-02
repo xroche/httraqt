@@ -6,7 +6,7 @@
 
 #include <QString>
 
-/// Where the crash reports go: HTTRAQT_CRASH_DIR when it is set, else "crash" in the application's local data folder.
+/// Returns the report folder: HTTRAQT_CRASH_DIR if it is set, else "crash" in the application's local data folder.
 QString crashReportDir();
 
 /// Installs the crash handler, which writes one report per crash into crashReportDir(), and removes old reports.

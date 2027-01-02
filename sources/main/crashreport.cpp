@@ -16,7 +16,6 @@
 
 namespace crashreport
 {
-thread_local const char *threadName = nullptr;
 char assertion[512] = "";
 }
 
@@ -24,21 +23,15 @@ namespace
 {
 const int keptReports = 10;
 
-htsErrorCallback previousCallback = nullptr;
-
 void onEngineError(const char *msg, const char *file, int line)
 {
     std::snprintf(crashreport::assertion, sizeof(crashreport::assertion), "%s at %s:%d", msg ? msg : "?",
                   file ? file : "?", line);
-
-    if (previousCallback != nullptr) {
-        previousCallback(msg, file, line);
-    }
 }
 
 void *engineThreadEnter()
 {
-    crashreport::threadName = "engine worker";
+    crashreport::setThreadName("engine worker");
     return crashreport::threadEnter();
 }
 
@@ -61,7 +54,6 @@ void removeOldReports(const QString &dir)
 
 volatile bool deeper = true;
 
-/// Recurses until the stack runs out.
 Q_NEVER_INLINE int overflow(int depth)
 {
     volatile char block[4096];
@@ -71,16 +63,16 @@ Q_NEVER_INLINE int overflow(int depth)
 
 [[noreturn]] void segv()
 {
-    // Not null, which UBSan would stop first, but in the unmapped first page.
-    volatile uintptr_t unmapped = 64;
-    *reinterpret_cast<volatile int *>(unmapped) = 42;
+    // A write to read-only data faults, and UBSan does not stop it first as it would a null write.
+    static const int readOnly = 0;
+    *const_cast<volatile int *>(&readOnly) = 42;
     std::abort();
 }
 }
 
 QString crashReportDir()
 {
-    const QString dir = qEnvironmentVariable("HTTRAQT_CRASH_DIR");
+    QString dir = qEnvironmentVariable("HTTRAQT_CRASH_DIR");
 
     if (!dir.isEmpty()) {
         return dir;
@@ -106,8 +98,7 @@ bool installCrashHandler()
         return false;
     }
 
-    crashreport::threadName = "main";
-    previousCallback = hts_get_error_callback();
+    crashreport::setThreadName("main");
     hts_set_error_callback(onEngineError);
     hts_set_thread_hooks(engineThreadEnter, engineThreadLeave);
     return true;
@@ -115,12 +106,12 @@ bool installCrashHandler()
 
 CrashThread::CrashThread(const char *name) : stack(crashreport::threadEnter())
 {
-    crashreport::threadName = name;
+    crashreport::setThreadName(name);
 }
 
 CrashThread::~CrashThread()
 {
-    crashreport::threadName = nullptr;
+    crashreport::setThreadName(nullptr);
     crashreport::threadLeave(stack);
 }
 
@@ -131,7 +122,7 @@ void crashForTest(const QString &kind)
     } else if (kind == "abort") {
         std::abort();
     } else if (kind == "assert") {
-        // What the engine's assertf() does on a failure.
+        // This is what the engine's assertf() does when it fails.
         if (htsErrorCallback cb = hts_get_error_callback()) {
             cb("crash test", "crashreport.cpp", __LINE__);
         }

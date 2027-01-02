@@ -4,21 +4,21 @@
 #ifndef CRASHREPORT_PLATFORM_H
 #define CRASHREPORT_PLATFORM_H
 
-// The part of crashreport.cpp that each system implements.
+// Each system implements these for crashreport.cpp.
 
 #include <QByteArray>
 #include <QString>
 
 namespace crashreport
 {
-/// The name CrashThread gave this thread, or nullptr.
-extern thread_local const char *threadName;
-
-/// The last engine assertion, empty if none. The handler only reads it.
+/// Holds the last engine assertion, or an empty string. The handler only reads it.
 extern char assertion[512];
 
-/// Installs the handler. @p dir exists, and @p header is the report's first lines.
+/// Installs the handler. @p dir exists, and @p header starts each report.
 bool installPlatform(const QString &dir, const QByteArray &header);
+
+/// Names this thread in a report. @p name must live as long as the thread.
+void setThreadName(const char *name);
 
 /// Gives this thread a stack for the handler, and returns what threadLeave() frees (nullptr when there is none).
 void *threadEnter();
