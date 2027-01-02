@@ -550,7 +550,8 @@ jobs:
         run: |
           set -euo pipefail
           # A draft does not hold its tag, so a re-run would add a second draft.
-          if gh api --paginate "repos/{owner}/{repo}/releases" --jq '.[].tag_name' | grep -Fxq -- "$TAG"; then
+          tags=$(gh api --paginate "repos/{owner}/{repo}/releases" --jq '.[].tag_name')
+          if grep -Fxq -- "$TAG" <<<"$tags"; then
             echo "::error::a release for $TAG exists already: delete its draft, then re-run"
             exit 1
           fi
