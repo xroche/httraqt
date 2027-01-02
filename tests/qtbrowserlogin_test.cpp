@@ -965,7 +965,7 @@ static void testFileDrop(QWidget *parent)
             QMimeData mime;
             mime.setUrls({url});
             const QPoint at = view->rect().center();
-#if QT_VERSION >= QT_VERSION_CHECK(6, 16, 0) // Qt 6.16 deprecates the QPoint constructor
+#if QT_VERSION >= QT_VERSION_CHECK(6, 12, 0) // Qt 6.12 adds the QPointF constructor and deprecates the QPoint one
             QDragEnterEvent enter(QPointF(at), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
 #else
             QDragEnterEvent enter(at, Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
