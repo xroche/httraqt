@@ -26,6 +26,7 @@
 #include "includes/heading.h"
 #include "includes/httraqt.h"
 #include "version.h"
+#include "versionlabel.h"
 
 
 StartTab::StartTab(QWidget *parent, Qt::WindowFlags fl)
@@ -47,7 +48,7 @@ void StartTab::translateTab()
     QString v;
 
     setTitledText(welcomeTitle, label01, translate(_WELCOME));
-    v = QString::asprintf("%s v.%s (%s)", PROGRAM_NAME, HTTQTVERSION, PROGRAM_DATE);
+    v = QString::asprintf("%s v.%s (%s)", PROGRAM_NAME, HTTQTVERSION_LABEL, PROGRAM_DATE);
     l_version->setText(v);
 }
 

@@ -9,6 +9,7 @@
 
 #include "includes/engineinfo.h"
 #include "version.h"
+#include "versionlabel.h"
 
 QString engineVersionText(const char *version, const char *features)
 {
@@ -47,7 +48,7 @@ QUrl bugReportUrl(const QString &crash)
     const qsizetype maxLength = 1999;
     QByteArray url = QByteArray(newIssue).append("bug.yml");
 
-    url += queryItem("httraqt", QStringLiteral(HTTQTVERSION));
+    url += queryItem("httraqt", QStringLiteral(HTTQTVERSION_LABEL));
     url += queryItem("httrack", engineVersionText(hts_version(), hts_is_available()));
     url += queryItem("os", QSysInfo::prettyProductName() + ", " + QSysInfo::currentCpuArchitecture());
     url += queryItem("qt", QString::fromLatin1(qVersion()));
