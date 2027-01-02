@@ -108,6 +108,19 @@ done
 
 bash "$src_dir/distribution/macos/notices.sh" "$app" "$libdir"
 
+# Finder reads only the plist, so without this floor an older macOS starts the app and it fails to load.
+floor=$(for f in "${machos[@]}"; do
+    otool -l "$f" | awk '$1 == "cmd" { c = $2 } c == "LC_BUILD_VERSION" && $1 == "minos" { print $2 } c == "LC_VERSION_MIN_MACOSX" && $1 == "version" { print $2 }'
+done | python3 -I -c 'import sys; v = [tuple(map(int, l.split("."))) for l in sys.stdin if l.strip()]; print(".".join(map(str, max(v))) if v else "")')
+if [ -z "$floor" ]; then
+    echo "make-app.sh: no Mach-O file declares a minimum macOS" >&2
+    exit 1
+fi
+plist="$app/Contents/Info.plist"
+/usr/libexec/PlistBuddy -c "Delete :LSMinimumSystemVersion" "$plist" 2>/dev/null || true
+/usr/libexec/PlistBuddy -c "Add :LSMinimumSystemVersion string $floor" "$plist"
+echo "make-app.sh: the app needs macOS $floor"
+
 codesign --force --deep --sign - "$app"
 codesign --verify --deep --strict "$app"
 
