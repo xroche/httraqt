@@ -6,7 +6,7 @@ This repository is the maintained continuation of his project. The SourceForge t
 
 ## Download
 
-Alpha builds for Windows x64 and for macOS on Apple silicon are on the [HTTrack download page](https://www.httrack.com/page/2/en/index.html). A Windows ARM64 build is coming. On Linux, build HTTraQt from source as shown below, because the distros still ship Eduard's 1.4.11.
+Alpha builds for Windows on x64 and ARM64, and for macOS on Apple silicon, are on the [HTTrack download page](https://www.httrack.com/page/2/en/index.html). On Linux, build HTTraQt from source as shown below, because the distros still ship Eduard's 1.4.11.
 
 ## Supported systems
 
