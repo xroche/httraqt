@@ -279,7 +279,7 @@ void HTTraQt::readSettings(bool global)
             currentWorkDir = g.value(QString("WorkDir")).toString();
 
             if (currentWorkDir.isEmpty()) {
-                currentWorkDir = defaultWorkDir();
+                currentWorkDir = firstWorkDir();
             }
         }
     } else {

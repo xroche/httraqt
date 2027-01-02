@@ -3,10 +3,13 @@
 
 #include "includes/usersettings.h"
 
+#include <algorithm>
 #include <QDir>
+#include <QFile>
 #include <QFileInfo>
 #include <QStandardPaths>
 #include <QtGlobal>
+#include "includes/projectfiles.h"
 
 static const char legacyOrganization[] = "KarboSoft";
 static const char legacyImportedKey[] = "LegacySettingsImported";
@@ -37,6 +40,59 @@ QString defaultWorkDir()
 #else
     return QDir::homePath() + "/websites";
 #endif
+}
+
+static bool holdsProject(const QString &base)
+{
+    const QStringList names = QDir(base).entryList(QDir::Dirs | QDir::NoSymLinks | QDir::NoDotAndDotDot);
+    return std::any_of(names.begin(), names.end(), [&base](const QString &name) {
+        return isProjectDir(ProjectRef{base, name});
+    });
+}
+
+// WebHTTrack writes only path= and lang= there, with CR LF line ends.
+static QString httrackIniPath(const QString &home)
+{
+    QFile f(home + "/.httrack.ini");
+
+    // A FIFO would block the start.
+    if (!QFileInfo(f).isFile() || !f.open(QIODevice::ReadOnly)) {
+        return QString();
+    }
+
+    const QByteArray text = f.read(64 * 1024).replace('\r', '\n');
+
+    for (const QByteArray &line : text.split('\n')) {
+        if (line.startsWith("path=")) {
+            const QString path = QFile::decodeName(line.mid(5));
+            return QDir::isAbsolutePath(path) ? QDir::cleanPath(path) : QString();
+        }
+    }
+
+    return QString();
+}
+
+QString webHttrackWorkDir(const QString &home)
+{
+    for (const QString &dir : QStringList{httrackIniPath(home), home + "/websites"}) {
+        if (!dir.isEmpty() && holdsProject(dir)) {
+            return dir;
+        }
+    }
+
+    return QString();
+}
+
+QString firstWorkDir()
+{
+#ifdef Q_OS_MACOS
+    const QString old = webHttrackWorkDir(QDir::homePath()); // a user of the old HTTrack.app finds their projects
+
+    if (!old.isEmpty()) {
+        return old;
+    }
+#endif
+    return defaultWorkDir();
 }
 
 bool copySettings(QSettings *from, QSettings &to)

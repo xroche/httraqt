@@ -16,6 +16,13 @@ QSettings userSettings();
 /// Returns a new install's base folder: ~/websites on Linux, as in WebHTTrack, or Documents/My Web Sites on macOS.
 QString defaultWorkDir();
 
+/// Returns the path= of @p home/.httrack.ini, else @p home/websites, if that folder holds a project. Else returns empty.
+/// An unreadable file or a relative path counts as no path=.
+QString webHttrackWorkDir(const QString &home);
+
+/// Returns the base folder to use when none is saved. On macOS it is WebHTTrack's if that holds a project, else defaultWorkDir().
+QString firstWorkDir();
+
 /// Copies all keys of @p from, which may be null, into @p to, once only. A marker key in @p to records this.
 /// It never writes to @p from, and it turns off the fallbacks of both. Returns true when keys were copied and saved.
 bool copySettings(QSettings *from, QSettings &to);
