@@ -10,6 +10,8 @@
 #include <QProcess>
 #include <winsock2.h>
 #include <windows.h>
+#include <winioctl.h>
+#include <winternl.h>
 #endif
 #include <QStandardPaths>
 #include <QTemporaryDir>
@@ -51,21 +53,8 @@ static QString swapAt;
 static QString swapTo;
 static bool swapped = false;
 
-// Windows Server 2022 refuses to move a folder while the delete holds its parent, so no swap can happen there.
+// Windows may refuse to move a folder while the delete holds it open, so the ancestor race may not swap.
 static bool moveRefused = false;
-
-static bool moveFolder(const QString &from, const QString &to)
-{
-    if (QDir().rename(from, to)) {
-        return true;
-    }
-
-#ifdef Q_OS_WIN
-    moveRefused = GetLastError() == ERROR_ACCESS_DENIED;
-    std::fprintf(stderr, "projectfiles: Windows refused to move %s, error %lu\n", qPrintable(from), GetLastError());
-#endif
-    return false;
-}
 
 // A race that never swapped proves nothing, so the log says which ones did.
 static void logSwap(const char *race)
@@ -97,11 +86,70 @@ static void swapForSelfLink(const QString &path)
     }
 }
 #else
+static bool moveFolder(const QString &from, const QString &to)
+{
+    if (QDir().rename(from, to)) {
+        return true;
+    }
+
+    moveRefused = GetLastError() == ERROR_ACCESS_DENIED;
+    std::fprintf(stderr, "projectfiles: Windows refused to move %s, error %lu\n", qPrintable(from), GetLastError());
+    return false;
+}
+
 // mklink /J needs no administrator right, unlike a symbolic link.
 static bool junction(const QString &link, const QString &target)
 {
     return QProcess::execute("cmd", {"/c", "mklink", "/J", QDir::toNativeSeparators(link), QDir::toNativeSeparators(target)}) == 0
            && QFileInfo(link).isJunction();
+}
+
+static bool folderSymlink(const QString &link, const QString &target)
+{
+    return CreateSymbolicLinkW(reinterpret_cast<LPCWSTR>(QDir::toNativeSeparators(link).utf16()),
+                               reinterpret_cast<LPCWSTR>(QDir::toNativeSeparators(target).utf16()),
+                               SYMBOLIC_LINK_FLAG_DIRECTORY | SYMBOLIC_LINK_FLAG_ALLOW_UNPRIVILEGED_CREATE)
+           && QFileInfo(link).isSymLink();
+}
+
+// Gives the empty folder @p dir a tag that is no link, as OneDrive does, then creates @p name in it through its handle.
+static bool taggedFolder(const QString &dir, const QString &name)
+{
+    using NtCreateFileFn = decltype(&NtCreateFile);
+    const auto ntCreateFile = reinterpret_cast<NtCreateFileFn>(GetProcAddress(GetModuleHandleW(L"ntdll.dll"), "NtCreateFile"));
+    const HANDLE h = CreateFileW(reinterpret_cast<LPCWSTR>(QDir::toNativeSeparators(dir).utf16()), GENERIC_READ | GENERIC_WRITE,
+                                 FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING,
+                                 FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT, nullptr);
+
+    if (ntCreateFile == nullptr || h == INVALID_HANDLE_VALUE) {
+        return false;
+    }
+
+    REPARSE_GUID_DATA_BUFFER tag = {};
+    // A third-party tag, with neither the Microsoft nor the name-surrogate bit.
+    tag.ReparseTag = 0x0000abcd;
+    tag.ReparseGuid = {0x6e0c1b6f, 0x2f4d, 0x4c4b, {0x9a, 0x1e, 0x51, 0x7a, 0x20, 0x6d, 0x3c, 0x11}};
+    DWORD size = 0;
+    bool ok = DeviceIoControl(h, FSCTL_SET_REPARSE_POINT, &tag, REPARSE_GUID_DATA_BUFFER_HEADER_SIZE, nullptr, 0, &size, nullptr) != 0;
+    UNICODE_STRING uname;
+    uname.Buffer = const_cast<PWSTR>(reinterpret_cast<const wchar_t *>(name.utf16()));
+    uname.Length = uname.MaximumLength = static_cast<USHORT>(name.size() * sizeof(wchar_t));
+    OBJECT_ATTRIBUTES attributes = {};
+    attributes.Length = sizeof(attributes);
+    attributes.RootDirectory = h;
+    attributes.ObjectName = &uname;
+    IO_STATUS_BLOCK io = {};
+    HANDLE file = INVALID_HANDLE_VALUE;
+    ok = ok && ntCreateFile(&file, GENERIC_WRITE | SYNCHRONIZE, &attributes, &io, nullptr, FILE_ATTRIBUTE_NORMAL,
+                            FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, FILE_CREATE,
+                            FILE_NON_DIRECTORY_FILE | FILE_SYNCHRONOUS_IO_NONALERT, nullptr, 0) >= 0;
+
+    if (ok) {
+        CloseHandle(file);
+    }
+
+    CloseHandle(h);
+    return ok;
 }
 
 static void swapForJunction(const QString &path)
@@ -120,11 +168,15 @@ static void swapAncestorJunction(const QString &path)
 }
 #endif
 
-// Puts the real folder swapTo where swapAt was.
+// Puts another folder where swapAt was. Windows may refuse the rename, so there it is a new folder with a new file id.
 static void swapForFolder(const QString &path)
 {
     if (path == swapAt && !swapped) {
-        swapped = moveFolder(path, path + ".away") && moveFolder(swapTo, path);
+#ifdef Q_OS_WIN
+        swapped = QDir(path).removeRecursively() && QDir().mkdir(path) && touch(path + "/keep.txt");
+#else
+        swapped = QDir().rename(path, path + ".away") && QDir().rename(swapTo, path);
+#endif
     }
 }
 
@@ -465,8 +517,8 @@ int main()
     swapTo = base + "/victim";
     const bool refolderRemoved = runHooked(swapForFolder, refolder, &failed);
     logSwap("refolder");
-    expect(moveRefused || (!refolderRemoved && swapped), "a folder swapped for another fails the delete");
-    expect(moveRefused || (failed == swapAt && QFile::exists(swapAt + "/keep.txt")), "the other folder is kept");
+    expect(!refolderRemoved && swapped, "a folder swapped for another fails the delete");
+    expect(failed == swapAt && QFile::exists(swapAt + "/keep.txt"), "the other folder is kept");
 
 #ifndef Q_OS_WIN
     // A link to the folder's own new place is not followed either.
@@ -504,7 +556,7 @@ int main()
     expect(runHooked(swapForJunction, raced, &failed) && swapped && !QFileInfo::exists(raced.dir()), "a swapped folder is removed");
     expect(QFile::exists(outside + "/keep.txt") && QFile::exists(outside + "/sub/keep.txt"), "its junction target is kept");
 
-    // A folder swapped for a junction while it is emptied: what is left is removed through the open folder.
+    // A folder swapped for a junction while it is emptied stops the delete.
     const ProjectRef ancestor{base, "ancestor"};
     expect(QDir().mkpath(ancestor.dir() + "/hts-cache") && QDir().mkpath(ancestor.dir() + "/d") && touch(ancestor.dir() + "/d/x"), "ancestor");
     expect(touch(outside + "/x"), "outside x");
@@ -515,11 +567,27 @@ int main()
     expect(moveRefused || (!ancestorRemoved && swapped), "an emptied folder swapped for a junction fails the delete");
     expect(QFile::exists(outside + "/x") && !QFileInfo::exists(swapAt + ".away"), "the junction target is kept");
 
+    // A folder symbolic link is removed as a link, and its target is kept.
+    const ProjectRef symlinked{base, "symlinked"};
+    expect(QDir().mkpath(symlinked.dir() + "/hts-cache") && folderSymlink(symlinked.dir() + "/hts-cache/s", outside), "a project with a symlink");
+    expect(removeProject(symlinked, &failed) && !QFileInfo::exists(symlinked.dir()), "removes the project with a folder symlink");
+    expect(QFile::exists(outside + "/keep.txt") && QFile::exists(outside + "/sub/keep.txt"), "the symlink target is kept");
+
+    // A tagged folder that is no link is emptied and removed.
+    const ProjectRef tagged{base, "tagged"};
+    expect(QDir().mkpath(tagged.dir() + "/hts-cache/t") && taggedFolder(tagged.dir() + "/hts-cache/t", "f"), "a project with a tagged folder");
+    expect(removeProject(tagged, &failed) && !QFileInfo::exists(tagged.dir()), "removes the project with a tagged folder");
+
     // Past 260 characters, Windows wants a \\?\ path.
     const ProjectRef longRef{base + "/" + QString(120, QChar('l')) + "/" + QString(120, QChar('m')), "long"};
     expect(longRef.dir().size() > 260 && QDir().mkpath(longRef.dir() + "/hts-cache") && touch(longRef.dir() + "/f"), "long project");
     expect(removeProject(longRef, &failed) && !QFileInfo::exists(longRef.dir()), "a project past 260 characters is removed");
 #endif
+
+    // A listed name that reaches another folder or a stream is refused.
+    expect(isPlainEntryName("a.txt") && isPlainEntryName("..a") && isPlainEntryName("a b"), "plain names are accepted");
+    expect(!isPlainEntryName("") && !isPlainEntryName(".") && !isPlainEntryName(".."), "dot names are refused");
+    expect(!isPlainEntryName("a\\b") && !isPlainEntryName("a/b") && !isPlainEntryName("f:s"), "names with a separator are refused");
 
     // An entry removed by someone else during the delete is fine.
     const ProjectRef sibling{base, "sibling"};

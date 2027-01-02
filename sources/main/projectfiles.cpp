@@ -14,12 +14,17 @@
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
+// ntstatus.h defines the STATUS_* codes that windows.h would also define.
+#define WIN32_NO_STATUS
 #include <windows.h>
+#undef WIN32_NO_STATUS
+#include <ntstatus.h>
 #include <winternl.h>
 #include <aclapi.h>
 #include <fcntl.h>
 #include <io.h>
 #include <sddl.h>
+#include <cstring>
 #include <string>
 #include <vector>
 #else
@@ -576,6 +581,11 @@ bool (*mountIdHook)(const QString &path, MountId *mount) = nullptr;
 // A deeper folder stops the delete, so a hostile tree cannot use up handles or the stack.
 static const int maxRemoveDepth = 256;
 
+bool isPlainEntryName(const QString &name)
+{
+    return !name.isEmpty() && name != "." && name != ".." && !name.contains('\\') && !name.contains('/') && !name.contains(':');
+}
+
 static bool failAt(const QString &path, QString *failed)
 {
     *failed = path;
@@ -715,33 +725,70 @@ static HANDLE openAt(HANDLE dir, const QString &name, ACCESS_MASK access)
         return h;
     }
 
-    // Name not found, path not found, or delete pending: another process removed it first.
-    const ULONG code = static_cast<ULONG>(status);
-    SetLastError(code == 0xC0000034 || code == 0xC000003A || code == 0xC0000056 ? ERROR_FILE_NOT_FOUND : ERROR_ACCESS_DENIED);
+    // Another process removed it first.
+    SetLastError(status == STATUS_OBJECT_NAME_NOT_FOUND || status == STATUS_OBJECT_PATH_NOT_FOUND || status == STATUS_DELETE_PENDING
+                 ? ERROR_FILE_NOT_FOUND : ERROR_ACCESS_DENIED);
     return INVALID_HANDLE_VALUE;
+}
+
+// An all-zero or all-ones id is unknown, and matches any.
+static bool knownId(const FILE_ID_128 &id)
+{
+    static const FILE_ID_128 zero = {};
+    FILE_ID_128 ones;
+    memset(&ones, 0xff, sizeof(ones));
+    return memcmp(&id, &zero, sizeof(id)) != 0 && memcmp(&id, &ones, sizeof(id)) != 0;
+}
+
+// A 64-bit id is the low half of the 128-bit one.
+static FILE_ID_128 wideId(LONGLONG id)
+{
+    FILE_ID_128 wide = {};
+
+    if (id != FILE_INVALID_FILE_ID) {
+        memcpy(wide.Identifier, &id, sizeof(id));
+    }
+
+    return wide;
 }
 
 struct ListedEntry {
     QString name;
-    quint64 id;
+    FILE_ID_128 id;
 };
 
-// Lists the open folder @p dir through its handle.
-static bool listFolder(HANDLE dir, std::vector<ListedEntry> *entries)
+static FILE_ID_128 listedId(const FILE_ID_EXTD_DIR_INFO &e)
+{
+    return e.FileId;
+}
+
+static FILE_ID_128 listedId(const FILE_ID_BOTH_DIR_INFO &e)
+{
+    return wideId(e.FileId.QuadPart);
+}
+
+static FILE_ID_128 listedId(const FILE_FULL_DIR_INFO &)
+{
+    return wideId(0);
+}
+
+template <typename Info>
+static bool listWith(HANDLE dir, FILE_INFO_BY_HANDLE_CLASS restart, FILE_INFO_BY_HANDLE_CLASS next, std::vector<ListedEntry> *entries)
 {
     std::vector<quint64> buffer(8192);
-    FILE_INFO_BY_HANDLE_CLASS query = FileIdBothDirectoryRestartInfo;
+    FILE_INFO_BY_HANDLE_CLASS query = restart;
+    entries->clear();
 
     while (GetFileInformationByHandleEx(dir, query, buffer.data(), static_cast<DWORD>(buffer.size() * sizeof(quint64)))) {
-        query = FileIdBothDirectoryInfo;
+        query = next;
         const char *at = reinterpret_cast<const char *>(buffer.data());
 
         for (;;) {
-            const auto *e = reinterpret_cast<const FILE_ID_BOTH_DIR_INFO *>(at);
+            const auto *e = reinterpret_cast<const Info *>(at);
             const QString name = QString::fromWCharArray(e->FileName, static_cast<int>(e->FileNameLength / sizeof(WCHAR)));
 
             if (name != "." && name != "..") {
-                entries->push_back({name, static_cast<quint64>(e->FileId.QuadPart)});
+                entries->push_back({name, listedId(*e)});
             }
 
             if (e->NextEntryOffset == 0) {
@@ -753,6 +800,32 @@ static bool listFolder(HANDLE dir, std::vector<ListedEntry> *entries)
     }
 
     return GetLastError() == ERROR_NO_MORE_FILES || GetLastError() == ERROR_FILE_NOT_FOUND;
+}
+
+// ReFS needs the 128-bit ids, and a file system that rejects both id listings gives no id.
+static bool listFolder(HANDLE dir, std::vector<ListedEntry> *entries)
+{
+    return listWith<FILE_ID_EXTD_DIR_INFO>(dir, FileIdExtdDirectoryRestartInfo, FileIdExtdDirectoryInfo, entries)
+           || listWith<FILE_ID_BOTH_DIR_INFO>(dir, FileIdBothDirectoryRestartInfo, FileIdBothDirectoryInfo, entries)
+           || listWith<FILE_FULL_DIR_INFO>(dir, FileFullDirectoryRestartInfo, FileFullDirectoryInfo, entries);
+}
+
+// Is the open folder @p h still the one listed with @p id?
+static bool isListedFolder(HANDLE h, const FILE_ID_128 &id)
+{
+    FILE_ID_INFO wide;
+    BY_HANDLE_FILE_INFORMATION info;
+    FILE_ID_128 opened;
+
+    if (GetFileInformationByHandleEx(h, FileIdInfo, &wide, sizeof(wide))) {
+        opened = wide.FileId;
+    } else if (GetFileInformationByHandle(h, &info)) {
+        opened = wideId(static_cast<LONGLONG>((static_cast<quint64>(info.nFileIndexHigh) << 32) | info.nFileIndexLow));
+    } else {
+        return false;
+    }
+
+    return !knownId(id) || !knownId(opened) || memcmp(&id, &opened, sizeof(id)) == 0;
 }
 
 static bool dispose(HANDLE h)
@@ -768,11 +841,6 @@ static bool dispose(HANDLE h)
     // Older Windows and FAT know only the plain disposition.
     FILE_DISPOSITION_INFO plain = {TRUE};
     return SetFileInformationByHandle(h, FileDispositionInfo, &plain, sizeof(plain)) != 0;
-}
-
-static quint64 fileId(const BY_HANDLE_FILE_INFORMATION &info)
-{
-    return (static_cast<quint64>(info.nFileIndexHigh) << 32) | info.nFileIndexLow;
 }
 
 static bool removeAt(HANDLE dir, const ListedEntry &entry, MountId rootMount, const QString &path, QString *failed, int depth);
@@ -794,49 +862,42 @@ static bool removeChildren(HANDLE dir, MountId rootMount, const QString &dirPath
     return true;
 }
 
-// Removes a link or a file as it is, and a folder only if it is still the one listed, with an id of 0 matching any.
+// Removes a link or file as is, and a folder only if it is still the listed one (id 0 matches any).
 static bool removeAt(HANDLE dir, const ListedEntry &entry, MountId rootMount, const QString &path, QString *failed, int depth)
 {
     if (removeStepHook != nullptr) {
         removeStepHook(path);
     }
 
-    const HANDLE h = openAt(dir, entry.name, DELETE | FILE_READ_ATTRIBUTES);
+    // A hostile file server may list a name that reaches another folder or a stream.
+    if (!isPlainEntryName(entry.name)) {
+        return failAt(path, failed);
+    }
+
+    HANDLE h = openAt(dir, entry.name, DELETE | FILE_READ_ATTRIBUTES | FILE_LIST_DIRECTORY | FILE_TRAVERSE);
+    const bool listable = h != INVALID_HANDLE_VALUE;
+
+    // An empty folder the user cannot list still goes, as rmdir does on Unix.
+    if (!listable && GetLastError() != ERROR_FILE_NOT_FOUND) {
+        h = openAt(dir, entry.name, DELETE | FILE_READ_ATTRIBUTES);
+    }
 
     if (h == INVALID_HANDLE_VALUE) {
         return GetLastError() == ERROR_FILE_NOT_FOUND || failAt(path, failed);
     }
 
-    BY_HANDLE_FILE_INFORMATION info;
-    bool ok = GetFileInformationByHandle(h, &info) != 0;
-    const DWORD attributes = ok ? info.dwFileAttributes : 0;
+    FILE_ATTRIBUTE_TAG_INFO tag = {};
+    bool ok = GetFileInformationByHandleEx(h, FileAttributeTagInfo, &tag, sizeof(tag)) != 0;
+    // A cloud placeholder folder (OneDrive) has a tag too, but holds its own files.
+    const bool link = (tag.FileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) && IsReparseTagNameSurrogate(tag.ReparseTag);
 
-    if (ok && (attributes & FILE_ATTRIBUTE_DIRECTORY) && !(attributes & FILE_ATTRIBUTE_REPARSE_POINT)) {
-        const quint64 id = fileId(info);
-        const ACCESS_MASK listAccess = FILE_LIST_DIRECTORY | FILE_TRAVERSE | FILE_READ_ATTRIBUTES;
-        HANDLE list = entry.id != 0 && entry.id != id ? INVALID_HANDLE_VALUE : openAt(dir, entry.name, listAccess);
-        BY_HANDLE_FILE_INFORMATION listed;
-
-        // The second open must reach the same folder, not what replaced it.
-        if (list != INVALID_HANDLE_VALUE && (!GetFileInformationByHandle(list, &listed) || fileId(listed) != id
-                                             || (listed.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT))) {
-            CloseHandle(list);
-            list = INVALID_HANDLE_VALUE;
-        }
-
-        if (list == INVALID_HANDLE_VALUE || depth >= maxRemoveDepth || !enterFolder(list, &rootMount, path, depth)) {
-            if (list != INVALID_HANDLE_VALUE) {
-                CloseHandle(list);
-            }
-
+    if (ok && listable && (tag.FileAttributes & FILE_ATTRIBUTE_DIRECTORY) && !link) {
+        if (!isListedFolder(h, entry.id) || depth >= maxRemoveDepth || !enterFolder(h, &rootMount, path, depth)) {
             CloseHandle(h);
             return failAt(path, failed);
         }
 
-        const bool emptied = removeChildren(list, rootMount, path, failed, depth + 1);
-        CloseHandle(list);
-
-        if (!emptied) {
+        if (!removeChildren(h, rootMount, path, failed, depth + 1)) {
             CloseHandle(h);
             return false;
         }
@@ -851,7 +912,9 @@ static bool removeAt(HANDLE dir, const ListedEntry &entry, MountId rootMount, co
 static bool removeTree(const QString &path, QString *failed)
 {
     const QFileInfo fi(path);
-    const HANDLE parent = CreateFileW(longPath(fi.absolutePath()).c_str(), FILE_LIST_DIRECTORY | FILE_TRAVERSE | SYNCHRONIZE,
+    // Known limit: a parent folder swapped before the delete starts is followed.
+    // Known limit: a Samba server-side symlink looks like a folder, so it is walked.
+    const HANDLE parent = CreateFileW(longPath(fi.absolutePath()).c_str(), FILE_TRAVERSE | SYNCHRONIZE,
                                       FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING,
                                       FILE_FLAG_BACKUP_SEMANTICS, nullptr);
 
@@ -859,7 +922,7 @@ static bool removeTree(const QString &path, QString *failed)
         return failAt(fi.absoluteFilePath(), failed);
     }
 
-    const bool ok = removeAt(parent, {fi.fileName(), 0}, 0, fi.absoluteFilePath(), failed, 0);
+    const bool ok = removeAt(parent, {fi.fileName(), wideId(0)}, 0, fi.absoluteFilePath(), failed, 0);
     CloseHandle(parent);
     return ok;
 }

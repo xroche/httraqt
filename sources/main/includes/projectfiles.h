@@ -122,6 +122,10 @@ extern bool (*trashMover)(const QString &path);
 /// Returns false and sets @p failed to the first path that could not be removed.
 bool removeProject(const ProjectRef &project, QString *failed);
 
+/// Can the delete open @p name, as a folder listing gave it, as one entry of that folder?
+/// False for "", ".", ".." and any name with \, / or :, which a hostile file server may list.
+bool isPlainEntryName(const QString &name);
+
 /// MountId names the file system of an entry: the Linux mount id, the volume serial on Windows, else st_dev.
 using MountId = quint64;
 
