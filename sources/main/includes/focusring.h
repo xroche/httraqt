@@ -9,4 +9,13 @@
 // Call it once the QApplication exists and its style is set; later calls do nothing.
 void installFocusRing();
 
+#include <QList>
+
+class QDialogButtonBox;
+class QWidget;
+
+// Chains Tab through @p before, then the buttons of @p box as shown, then @p after.
+// On Qt 6.4 a button box in the Tab chain sends focus back to its first button.
+void tabThroughButtons(const QList<QWidget *> &before, QDialogButtonBox *box, const QList<QWidget *> &after);
+
 #endif

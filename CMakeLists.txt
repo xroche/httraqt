@@ -195,6 +195,7 @@ ENDFOREACH()
 HTTRAQT_OBJECTS(obj_options SOURCES ${MAIN_DIR}/options.cpp ${MAIN_DIR}/wini.cpp LIBS Qt6::Widgets Httrack::httrack)
 HTTRAQT_OBJECTS(obj_translator SOURCES ${MAIN_DIR}/translator.cpp ${MAIN_DIR}/catalogs.cpp LIBS Qt6::Widgets Httrack::httrack)
 HTTRAQT_OBJECTS(obj_fitscreen SOURCES ${MAIN_DIR}/fitscreen.cpp LIBS Qt6::Widgets)
+HTTRAQT_OBJECTS(obj_focusring SOURCES ${MAIN_DIR}/focusring.cpp LIBS Qt6::Widgets)
 HTTRAQT_OBJECTS(obj_emphasis SOURCES ${MAIN_DIR}/emphasis.cpp LIBS Qt6::Widgets)
 HTTRAQT_OBJECTS(obj_foldericon SOURCES ${MAIN_DIR}/foldericon.cpp LIBS Qt6::Core)
 IF(WIN32)
@@ -405,7 +406,7 @@ HTTRAQT_ADD_TEST(transferrow FORMS LIBS obj_transferrow obj_translator Qt6::Widg
 HTTRAQT_ADD_TEST(transferdialog FORMS LIBS obj_TransferDialog obj_mnemonic obj_transferrow obj_translator Qt6::Widgets Httrack::httrack
     ENV QT_QPA_PLATFORM=offscreen)
 HTTRAQT_ADD_TEST(logdialog FORMS LIBS obj_LogDialog obj_mnemonic obj_translator Qt6::Widgets Qt6::Test Httrack::httrack ENV QT_QPA_PLATFORM=offscreen)
-HTTRAQT_ADD_TEST(crashdialog LIBS obj_crashdialog obj_engineinfo obj_mnemonic obj_translator obj_fitscreen Qt6::Widgets
+HTTRAQT_ADD_TEST(crashdialog LIBS obj_crashdialog obj_engineinfo obj_mnemonic obj_translator obj_fitscreen obj_focusring Qt6::Widgets
     Httrack::httrack ENV QT_QPA_PLATFORM=offscreen)
 HTTRAQT_ADD_TEST(linkdialog FORMS LIBS obj_LinkDialog obj_mnemonic obj_translator obj_fitscreen Qt6::Widgets Httrack::httrack
     ENV QT_QPA_PLATFORM=offscreen)

@@ -3,9 +3,14 @@
 
 #include "focusring.h"
 
+#include <algorithm>
+
+#include <QAbstractButton>
 #include <QApplication>
+#include <QDialogButtonBox>
 #include <QFocusEvent>
 #include <QFocusFrame>
+#include <QLayout>
 #include <QPointer>
 #include <QProxyStyle>
 #include <QStyle>
@@ -78,4 +83,21 @@ void installFocusRing()
 
     done = true;
     qApp->installEventFilter(new FocusRing(qApp));
+}
+
+void tabThroughButtons(const QList<QWidget *> &before, QDialogButtonBox *box, const QList<QWidget *> &after)
+{
+    QList<QAbstractButton *> buttons = box->buttons();
+    std::sort(buttons.begin(), buttons.end(), [box](QAbstractButton * a, QAbstractButton * b) {
+        return box->layout()->indexOf(a) < box->layout()->indexOf(b);
+    });
+    // Tab reaching the box would jump to its proxy, the first button.
+    box->setFocusProxy(nullptr);
+    QList<QWidget *> order = before;
+    order.append(QList<QWidget *>(buttons.cbegin(), buttons.cend()));
+    order.append(after);
+
+    for (qsizetype i = 1; i < order.size(); i++) {
+        QWidget::setTabOrder(order[i - 1], order[i]);
+    }
 }

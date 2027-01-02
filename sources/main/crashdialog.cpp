@@ -18,6 +18,7 @@
 #include "includes/crashdialog.h"
 #include "includes/engineinfo.h"
 #include "includes/fitscreen.h"
+#include "includes/focusring.h"
 #include "includes/mnemonic.h"
 #include "includes/translator.h"
 
@@ -63,7 +64,7 @@ QString takeNewCrashReport(const QString &dir)
     }
 
     QFile shown(d.filePath(shownFile));
-    const QString newest = reports.last();
+    const QString &newest = reports.last();
 
     if (shown.open(QIODevice::ReadOnly) && QString::fromUtf8(shown.readAll()).trimmed() >= newest) {
         return QString();
@@ -175,6 +176,7 @@ CrashDialog::CrashDialog(const QString &reportPath, const std::function<void(con
     layout->addWidget(view, 1);
     layout->addWidget(warning);
     layout->addWidget(buttons);
+    tabThroughButtons({view}, buttons, {});
     giveMnemonics({this});
     fitWindow(this);
     view->setFocus();
