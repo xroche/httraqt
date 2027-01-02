@@ -425,7 +425,7 @@ static void treeActivate(HTTraQt *app)
             shown << box->findChild<QLabel *>("wordsAbove")->text() + "\n" + words->toPlainText() + "\n" + box->findChild<QLabel *>("wordsBelow")->text();
             box->accept();
         } else if (box) {
-            shown << QStringLiteral("unexpected ") + box->metaObject()->className(); // fails at once rather than hangs
+            shown << QStringLiteral("unexpected %1").arg(QLatin1String(box->metaObject()->className())); // fails at once rather than hangs
             box->reject();
         }
     });
