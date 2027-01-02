@@ -159,14 +159,14 @@ void checkWordsBoxes()
         QString above, below, said;
     };
 
-    for (const auto &[above, below, said] : {WordsText {" above ", " below ", "above\nbelow"}, {" ", "below", "below"}, {"above", "", "above"}}) {
-        withDialog([above = above, below = below] {
-            MessageBox::askWords(app, "q", above, "word", below);
-        }, [said = said](QDialog * d) {
+    for (const WordsText &row : {WordsText {" above ", " below ", "above\nbelow"}, {" ", "below", "below"}, {"above", "", "above"}}) {
+        withDialog([row] {
+            MessageBox::askWords(app, "q", row.above, "word", row.below);
+        }, [row](QDialog * d) {
             QAccessibleInterface *box = QAccessible::queryAccessibleInterface(d);
             QAccessibleInterface *list = QAccessible::queryAccessibleInterface(d->findChild<QWidget *>("wordList"));
-            expect(box->text(QAccessible::Description) == said, qPrintable("the words box describes itself as its text: " + box->text(QAccessible::Description)));
-            expect(list->text(QAccessible::Name) == said.section('\n', 0, 0), qPrintable("the word list is named by the first text: " + list->text(QAccessible::Name)));
+            expect(box->text(QAccessible::Description) == row.said, qPrintable("the words box describes itself as its text: " + box->text(QAccessible::Description)));
+            expect(list->text(QAccessible::Name) == row.said.section('\n', 0, 0), qPrintable("the word list is named by the first text: " + list->text(QAccessible::Name)));
             d->reject();
         }, "the words question opens for its screen reader text");
     }
