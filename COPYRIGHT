@@ -59,6 +59,7 @@ Files: .clang-tidy
        sources/main/loginbackend.cpp
        sources/main/loginbundle.cpp
        sources/main/mirrorend.cpp
+       sources/main/mirrorlock.cpp
        sources/main/mnemonic.cpp
        sources/main/progresstext.cpp
        sources/main/projectfiles.cpp
@@ -100,6 +101,7 @@ Files: .clang-tidy
        sources/main/includes/loginbackend.h
        sources/main/includes/loginbundle.h
        sources/main/includes/mirrorend.h
+       sources/main/includes/mirrorlock.h
        sources/main/includes/mnemonic.h
        sources/main/includes/progresstext.h
        sources/main/includes/projectfiles.h

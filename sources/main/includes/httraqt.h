@@ -70,6 +70,7 @@ using namespace std;
 #include "htsbrowserlogin.h"
 #include "relogin.h"
 #include "mirrorend.h"
+#include "mirrorlock.h"
 
 #include "ui_mainForm.h"
 
@@ -496,6 +497,7 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
 
     public:
         EngineSession engine;
+        MirrorLock mirrorLock;
         bool quitConfirmed = false;
         /// Has a project name passed the project page? File > New then starts a second program.
         bool projectChosen = false;
