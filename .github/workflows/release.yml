@@ -17,6 +17,11 @@ on:
         required: false
         type: string
         default: ""
+      label:
+        description: "Test round shown after the version, such as alpha3"
+        required: false
+        type: string
+        default: dev
 
 permissions:
   contents: read
@@ -31,6 +36,7 @@ jobs:
     runs-on: ubuntu-24.04
     outputs:
       ref: ${{ steps.ref.outputs.ref }}
+      label: ${{ steps.label.outputs.label }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
@@ -50,6 +56,24 @@ jobs:
           [[ $ref =~ ^[A-Za-z0-9._/-]+$ ]] || { echo "::error::bad httrack ref"; exit 1; }
           echo "ref=$ref" >> "$GITHUB_OUTPUT"
 
+      # Tag 3.53.0 is a final release with no label, and tag 3.53.0-beta1 shows "beta1".
+      - id: label
+        env:
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+          INPUT_LABEL: ${{ inputs.label }}
+        run: |
+          set -euo pipefail
+          if [ -n "$TAG" ]; then
+            tag=${TAG#v}
+            label=""
+            if [[ $tag == *-* ]]; then label=${tag#*-}; fi
+            [[ $label =~ ^[A-Za-z0-9.]*$ ]] || { echo "::error::tag $TAG has a bad label"; exit 1; }
+          else
+            label=$INPUT_LABEL
+            [[ $label =~ ^[A-Za-z0-9.]+$ ]] || { echo "::error::the label must be letters, digits and dots, such as alpha3"; exit 1; }
+          fi
+          echo "label=$label" >> "$GITHUB_OUTPUT"
+
   # The build gets no secrets, because it compiles httrack.
   build:
     needs: engine
@@ -60,6 +84,7 @@ jobs:
     with:
       httrack-ref: ${{ needs.engine.outputs.ref }}
       release: true
+      version-label: ${{ needs.engine.outputs.label }}
 
   macos-sign:
     name: macOS arm64 DMG, signed and notarized

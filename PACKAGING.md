@@ -16,6 +16,7 @@ HTTraQt takes the version number of the httrack release it needs. GUI-only fixes
 ## CMake options
 
 - `HTTRAQT_LOGIN_BROWSER` is `ON` by default. The build leaves the button out when Qt WebEngine is missing. Set it to `OFF` so the build never uses Qt WebEngine. On Windows, `WhttBrowserLogin.dll` beside `httraqt.exe` gives the button without Qt WebEngine. The macOS app that `distribution/macos/make-app.sh` packs has it, through WKWebView.
+- `HTTRAQT_VERSION_LABEL` is `dev` by default, so the program shows "3.53.0-dev" and the git commit. Set it to an empty value (`-DHTTRAQT_VERSION_LABEL=`) for a release package, which then shows "3.53.0".
 - `BUILD_TESTING` is `ON` by default. Set it to `OFF` to skip building the tests.
 - `CMAKE_INSTALL_PREFIX` works as usual, and the install paths come from `GNUInstallDirs`.
 - `HTTRAQT_SCREENSHOTS` is `OFF` by default. It builds `httraqt-shots`, which takes the documentation screenshots.

@@ -25,6 +25,7 @@ path = [
     "REUSE.toml",
     "SECURITY.md",
     "ci/**",
+    "cmake/VersionLabel.cmake",
     "desktop/httraqt-mime.xml",
     "distribution/**.py",
     "distribution/**.sha",
