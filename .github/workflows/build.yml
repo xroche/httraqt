@@ -1276,7 +1276,7 @@ jobs:
           # mkdeb.sh wants an orig that unpacks to httrack-$ver.
           mkdir "$RUNNER_TEMP/orig"
           tar -xzf httrack-*.tar.gz -C "$RUNNER_TEMP/orig"
-          mv "$RUNNER_TEMP"/orig/httrack-* "$RUNNER_TEMP/orig/httrack-$ver"
+          [ -d "$RUNNER_TEMP/orig/httrack-$ver" ] || mv "$RUNNER_TEMP"/orig/httrack-* "$RUNNER_TEMP/orig/httrack-$ver"
           tar -C "$RUNNER_TEMP/orig" -czf "$RUNNER_TEMP/httrack_$ver.orig.tar.gz" "httrack-$ver"
           if [[ $ver != "${mver%-*}" ]]; then
             DEBEMAIL=$(dpkg-parsechangelog -S Maintainer) dch -v "$ver-1" 'CI build of master.'
