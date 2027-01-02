@@ -20,6 +20,7 @@ QString crashSummary(const QString &report);
 /// Shows a crash report saved by an earlier run, with buttons to copy it, open its folder and report a bug.
 class CrashDialog : public QDialog
 {
+        Q_OBJECT
     public:
         /// @p open opens a URL in the browser or the file manager.
         CrashDialog(const QString &reportPath, const std::function<void(const QUrl &)> &open, QWidget *parent = nullptr);
