@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Xavier Roche
 
-// Runs httrack's browser-login conformance suite (tests/browserlogin/blsuite.c) against the Qt WebEngine backend, or
-// with --backend against the WebView2 library WhttBrowserLogin.dll.
+// Runs httrack's browser-login conformance suite (tests/browserlogin/blsuite.c) against the Qt WebEngine backend, if the
+// build has it, or with --backend against the WebView2 library WhttBrowserLogin.dll.
 // Usage: blsuite_test BLSERVER_DIR PYTHON [--absent-leg] [--backend LIB]. The scratch folder is HTTRAQT_TEST_DIR,
 // from run_home.cmake.
 
@@ -23,7 +23,9 @@
 #endif
 #include "blserver_helpers.h"
 #include "blsuite.h"
+#ifdef HTTRAQT_LOGIN_BROWSER_BUILT
 #include "qtbrowserlogin.h"
+#endif
 
 namespace
 {
@@ -192,8 +194,15 @@ int main(int argc, char **argv)
     o.ready_file = readyPath.constData();
     o.scratch = scratchPath.constData();
     o.absent_leg = absentLeg ? 1 : 0;
+#ifdef HTTRAQT_LOGIN_BROWSER_BUILT
     o.get = qtBrowserLoginTable;
     o.get_test = qtBrowserLoginTestTable;
+#else
+    if (backend.isEmpty()) {
+        std::printf("FAIL: this build has no Qt WebEngine, so the suite needs --backend\n");
+        quitNow(server, serverPid, 1);
+    }
+#endif
     o.report = reportLine;
     o.report_ctx = &report;
 

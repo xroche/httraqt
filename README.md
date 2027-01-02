@@ -29,7 +29,7 @@ On Windows, build libhttrack with MSVC as httrack's `src/libhttrack.vcxproj` doe
 
 The "Log in with a browser" button uses Qt WebEngine (`qt6-webengine-dev` on Debian and Ubuntu, `qtwebengine` in Homebrew). On Windows, it first uses WinHTTrack's `WhttBrowserLogin.dll`, which needs the Microsoft Edge WebView2 runtime. Without that runtime, the button uses Qt WebEngine, if the build has it. On macOS, the app that `make-app.sh` packs uses WKWebView first. A build without Qt WebEngine, or with `-DHTTRAQT_LOGIN_BROWSER=OFF`, has the button only on Windows and in the macOS app that `make-app.sh` packs. Google sign-in does not work, because Google refuses embedded browsers.
 
-Qt has no WebEngine for Windows ARM64, so the ARM64 build can log in only where the WebView2 runtime is installed. Windows 11 includes it.
+The Windows downloads, x64 and ARM64, have no Qt WebEngine. So they can log in only where the WebView2 runtime is installed. Windows 11 includes it, but Windows 10 may not.
 
 To build a Debian package, use the `debian/` folder. [PACKAGING.md](PACKAGING.md) explains how to package HTTraQt for other distros. [NEWS.md](NEWS.md) lists the changes since 1.4.11. [README](README) keeps Eduard's version history, and its build steps are out of date.
 

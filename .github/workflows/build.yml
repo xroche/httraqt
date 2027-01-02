@@ -135,7 +135,7 @@ jobs:
           if grep -qF "dbus-run-session not found" "$RUNNER_TEMP/cmake.log"; then echo "::error::the keepawake fake tests are off"; exit 1; fi
           if grep -qF "the help_anchors test does not run" "$RUNNER_TEMP/cmake.log"; then echo "::error::the help pages were not found"; exit 1; fi
           if grep -qF "the loginflow tests do not run" "$RUNNER_TEMP/cmake.log"; then echo "::error::httrack's login test server or Python 3 was not found"; exit 1; fi
-          if grep -qF "the blsuite_qt tests do not run" "$RUNNER_TEMP/cmake.log"; then echo "::error::the blsuite_qt tests do not run, see the CMake warning"; exit 1; fi
+          if grep -qF "the blsuite tests do not run" "$RUNNER_TEMP/cmake.log"; then echo "::error::the blsuite tests do not run, see the CMake warning"; exit 1; fi
 
       - name: Check the compile flags of each build type
         run: |
@@ -291,7 +291,7 @@ jobs:
           grep -qF "httrack header directory found: $INST/include/httrack/" "$RUNNER_TEMP/cmake.log"
           # The macOS app always has the login browser.
           grep -qxF -- "-- Browser login: on" "$RUNNER_TEMP/cmake.log"
-          if grep -qF "the blsuite_qt tests do not run" "$RUNNER_TEMP/cmake.log"; then echo "::error::the blsuite_qt tests do not run, see the CMake warning"; exit 1; fi
+          if grep -qF "the blsuite tests do not run" "$RUNNER_TEMP/cmake.log"; then echo "::error::the blsuite tests do not run, see the CMake warning"; exit 1; fi
           if [ -n "${WK:-}" ]; then grep -qxF -- "-- WKWebView login backend: on" "$RUNNER_TEMP/cmake.log"; fi
 
       - name: Build
@@ -710,7 +710,7 @@ jobs:
             "-DCMAKE_EXE_LINKER_FLAGS=-fsanitize=address,undefined" 2>&1 | tee "$RUNNER_TEMP/cmake.log"
           grep -qF "${{ matrix.login-line }}" "$RUNNER_TEMP/cmake.log" || { echo "::error::expected '${{ matrix.login-line }}'"; exit 1; }
           if grep -qF "the loginflow tests do not run" "$RUNNER_TEMP/cmake.log"; then echo "::error::httrack's login test server or Python 3 was not found"; exit 1; fi
-          if grep -qF "the blsuite_qt tests do not run" "$RUNNER_TEMP/cmake.log"; then echo "::error::the blsuite_qt tests do not run, see the CMake warning"; exit 1; fi
+          if grep -qF "the blsuite tests do not run" "$RUNNER_TEMP/cmake.log"; then echo "::error::the blsuite tests do not run, see the CMake warning"; exit 1; fi
           cmake --build "$RUNNER_TEMP/bld" -j"$(nproc)"
 
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
@@ -813,14 +813,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # Both Windows builds log in through WebView2 only, so they ship no Qt WebEngine.
           - arch: x64
             runner: windows-2022
             platform: x64
             qt-host: windows
             qt-arch: win64_msvc2022_64
-            qt-modules: qtwebengine qtwebchannel qtpositioning
-            login: 'on'
-          # Qt ships no WebEngine for Windows ARM64.
+            qt-modules: ''
+            login: 'off, Qt WebEngine not found'
           - arch: arm64
             runner: windows-11-arm
             platform: ARM64
@@ -945,7 +945,7 @@ jobs:
           if (-not (Select-String -SimpleMatch -Quiet -Path "$env:RUNNER_TEMP\cmake.log" -Pattern $want)) { throw "expected '$want'" }
           if (-not (Select-String -SimpleMatch -Quiet -Path "$env:RUNNER_TEMP\cmake.log" -Pattern "-- Browser login: ${{ matrix.login }}")) { throw "expected the line 'Browser login: ${{ matrix.login }}'" }
           if (Select-String -SimpleMatch -Quiet -Path "$env:RUNNER_TEMP\cmake.log" -Pattern "the loginflow tests do not run") { throw "httrack's login test server or Python 3 was not found" }
-          if (Select-String -SimpleMatch -Quiet -Path "$env:RUNNER_TEMP\cmake.log" -Pattern "the blsuite_qt tests do not run") { throw "the blsuite_qt tests do not run, see the CMake warning" }
+          if (Select-String -SimpleMatch -Quiet -Path "$env:RUNNER_TEMP\cmake.log" -Pattern "the blsuite tests do not run") { throw "the blsuite tests do not run, see the CMake warning" }
           foreach ($proj in @("httraqt", "profile_test")) {
             if (-not (Select-String -SimpleMatch -Quiet -Path "$env:RUNNER_TEMP\bld\$proj.vcxproj" -Pattern "<TreatWarningAsError>true</TreatWarningAsError>")) { throw "$proj does not build with /WX" }
           }
@@ -1046,11 +1046,12 @@ jobs:
             $p.WaitForExit()
             return $dll.FileName
           }
-          $webEngine = "${{ matrix.login }}" -eq "on"
-          if ((Test-Path "$app\QtWebEngineProcess.exe") -ne $webEngine) { throw "the package should ship Qt WebEngine only when the build has it" }
-          # windeployqt ships only qwindows, so add qoffscreen and the login test for this step.
+          # The Windows packages log in through WebView2 only.
+          $web = Get-ChildItem -Recurse $app -Include "Qt6WebEngine*", "Qt6WebChannel*", "Qt6Positioning*", "Qt6Quick*", "Qt6Qml*", "Qt6OpenGL*", "Qt6PrintSupport*",
+            "QtWebEngineProcess.exe", "*.pak", "icudtl.dat", "v8_context_snapshot*", "qtposition_*"
+          if ($web) { throw "the package ships Qt WebEngine files:`n$(($web | ForEach-Object FullName) -join "`n")" }
+          # windeployqt ships only qwindows, so add qoffscreen for this step.
           Copy-Item "$env:QT_ROOT_DIR\plugins\platforms\qoffscreen.dll" "$app\platforms\"
-          if ($webEngine) { Copy-Item "$env:RUNNER_TEMP\bld\Release\loginbrowser_test.exe" $app }
           Rename-Item $env:INST "$env:INST.hidden"
           Rename-Item $env:QT_ROOT_DIR "$env:QT_ROOT_DIR.hidden"
           $missing = "no language catalog found", "no local help pages found"
@@ -1079,27 +1080,7 @@ jobs:
           foreach ($f in "opengl32sw.dll", "D3Dcompiler_47.dll", "qmltooling", "resources\qtwebengine_devtools_resources.pak", "translations\qtwebengine_locales\hi.pak", "translations\qt_ko.qm") {
             if (Test-Path "$app\$f") { throw "the package still ships $f" }
           }
-          $kept = @("translations\qt_fr.qm")
-          if ($webEngine) { $kept += "translations\qtwebengine_locales\en-US.pak", "translations\qtwebengine_locales\fr.pak" }
-          foreach ($f in $kept) {
-            if (-not (Test-Path "$app\$f")) { throw "the package lost $f" }
-          }
-          if ($webEngine) {
-            # The login browser needs the WebEngine helper and data files, which no import table names.
-            # The runner has no GPU, so the native platform proves the page paints without Qt's software OpenGL.
-            Remove-Item Env:QT_QPA_PLATFORM
-            $env:QSG_INFO = "1"
-            $out = & "$app\loginbrowser_test.exe"
-            $out
-            if ($LASTEXITCODE -ne 0) { throw "the login browser test failed from the install folder" }
-            if (-not ($out -match "^loginbrowser: painted on windows,")) { throw "the login browser test did not check the painted page" }
-            # Chromium falls back to en-US for a language the package dropped.
-            $env:QTWEBENGINE_CHROMIUM_FLAGS = "--lang=hi"
-            $out = & "$app\loginbrowser_test.exe"
-            $out
-            if ($LASTEXITCODE -ne 0) { throw "the login browser test failed in a dropped language" }
-            if (-not ($out -match "^loginbrowser: painted on windows,")) { throw "the login browser test did not check the painted page" }
-          }
+          if (-not (Test-Path "$app\translations\qt_fr.qm")) { throw "the package lost translations\qt_fr.qm" }
           # The Qt cache save after the job needs the folder back.
           Rename-Item "$env:QT_ROOT_DIR.hidden" $env:QT_ROOT_DIR
 
@@ -1131,7 +1112,14 @@ jobs:
           if ((Owner) -ne "HTTraQt.Project") { throw ".whtt opens with '$(Owner)' after a clean install" }
           $cmd = (Get-Item "$prog\shell\open\command").GetValue("")
           if ($cmd -ne "`"$app\httraqt.exe`" `"%1`"") { throw "the open command is '$cmd'" }
+          # An update removes what an older x64 package shipped for Qt WebEngine.
+          # One file per [InstallDelete] row of httraqt.iss.
+          $stale = "Qt6WebEngineCore.dll", "Qt6WebChannel.dll", "Qt6Positioning.dll", "Qt6QmlModels.dll", "Qt6Quick.dll", "Qt6OpenGL.dll",
+            "Qt6PrintSupport.dll", "position\qtposition_winrt.dll", "QtWebEngineProcess.exe", "resources\qtwebengine_resources.pak",
+            "resources\icudtl.dat", "resources\v8_context_snapshot.bin", "translations\qtwebengine_locales\fr.pak"
+          foreach ($f in $stale) { New-Item -Force "$app\$f" | Out-Null }
           Install
+          foreach ($f in $stale + "resources", "position") { if (Test-Path "$app\$f") { throw "the update left $f" } }
           if ((Owner) -ne "HTTraQt.Project") { throw ".whtt opens with '$(Owner)' after a reinstall" }
           Uninstall
           if (Test-Path $ext) { throw "the uninstaller left the .whtt key" }
