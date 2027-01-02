@@ -53,24 +53,29 @@ extern "C"
 #endif
 
 
-extern HTTraQt* mainWidget;
-
-
-void wrapper_init(t_hts_callbackarg *)
+// Returns the session httraq_main() passes to every callback it chains.
+static EngineSession &sessionOf(t_hts_callbackarg *carg)
 {
-    wrapper_loop(nullptr, nullptr, nullptr, 0, 0, 0, 0, 0, nullptr);
+    return *static_cast<EngineSession *>(CALLBACKARG_USERDEF(carg));
 }
 
 
-const char* wrapper_query2(t_hts_callbackarg *, httrackp *, const char* question)
+void wrapper_init(t_hts_callbackarg *carg)
 {
+    wrapper_loop(carg, nullptr, nullptr, 0, 0, 0, 0, 0, nullptr);
+}
+
+
+const char* wrapper_query2(t_hts_callbackarg *carg, httrackp *, const char* question)
+{
+    HTTraQt *w = sessionOf(carg).window;
     // Called on the engine thread, and Qt widgets live on the GUI thread.
     const QString q = QString::fromUtf8(question);
     int ans = QMessageBox::No;
 
-    QMetaObject::invokeMethod(mainWidget, [&q, &ans]() {
-        attentionAlert(mainWidget, 0);
-        ans = MessageBox::exec(mainWidget, QStringLiteral(PROGRAM_NAME), q, QMessageBox::Question, QMessageBox::Yes,
+    QMetaObject::invokeMethod(w, [w, &q, &ans]() {
+        attentionAlert(w, 0);
+        ans = MessageBox::exec(w, QStringLiteral(PROGRAM_NAME), q, QMessageBox::Question, QMessageBox::Yes,
                                cTranslator::translate(_CONTINUE), cTranslator::translate(_STOP_VERB));
     }, Qt::BlockingQueuedConnection);
 
@@ -78,8 +83,10 @@ const char* wrapper_query2(t_hts_callbackarg *, httrackp *, const char* question
 }
 
 
-const char* wrapper_query3(t_hts_callbackarg *, httrackp *, const char* question)
+const char* wrapper_query3(t_hts_callbackarg *carg, httrackp *, const char* question)
 {
+    EngineSession &session = sessionOf(carg);
+    HTTraQt *w = session.window;
     // The engine splits the host, so the menu matches the filter it adds.
     const QStringList scopes = LinkDialog::hostScopes(question);
     const QString q = QString::fromUtf8(question);
@@ -87,14 +94,14 @@ const char* wrapper_query3(t_hts_callbackarg *, httrackp *, const char* question
     static QByteArray ans;
     ans = "";
 
-    QMetaObject::invokeMethod(mainWidget, [&q, &scopes]() {
-        if (mainWidget->soft_term_requested) {
+    QMetaObject::invokeMethod(w, [w, &session, &q, &scopes]() {
+        if (session.stopRequested) {
             return; // a stopped mirror asks nobody, and ignores the link
         }
 
-        LinkDialog d(q, scopes, mainWidget);
-        mainWidget->addHelpKey(&d, guideUrl(mainWidget->helpDirs, wizardHelpTopic(2))); // the "+ questions" mode is on the address page
-        attentionAlert(mainWidget, 0);
+        LinkDialog d(q, scopes, w);
+        w->addHelpKey(&d, guideUrl(w->helpDirs, wizardHelpTopic(2))); // the "+ questions" mode is on the address page
+        attentionAlert(w, 0);
         d.exec();
         ans = d.answer();
     }, Qt::BlockingQueuedConnection);
@@ -103,63 +110,67 @@ const char* wrapper_query3(t_hts_callbackarg *, httrackp *, const char* question
 }
 
 
-void wrapper_pause(t_hts_callbackarg *, httrackp *, const char* lockfile)
+void wrapper_pause(t_hts_callbackarg *carg, httrackp *, const char* lockfile)
 {
+    EngineSession &session = sessionOf(carg);
+    HTTraQt *w = session.window;
     const QString lock = QString::fromUtf8(lockfile);
 
-    QMetaObject::invokeMethod(mainWidget, []() {
-        if (!mainWidget->soft_term_requested && !mainWidget->pauseOptAct->isChecked()) {
-            mainWidget->pauseOptAct->trigger();
+    QMetaObject::invokeMethod(w, [w, &session]() {
+        if (!session.stopRequested && !w->pauseOptAct->isChecked()) {
+            w->pauseOptAct->trigger();
         }
     }, Qt::BlockingQueuedConnection);
 
     bool held = true;
-    waitEnginePause(lock, [&held]() {
-        return held = mainWidget->pauseHeld.load();
+    waitEnginePause(lock, [&session, &held]() {
+        return held = session.pauseHeld.load();
     });
 
     // Only a hand-deleted lock unticks Pause, because an untick or Add URL clears held.
     if (held) {
-        QMetaObject::invokeMethod(mainWidget, []() {
-            if (!mainWidget->soft_term_requested && mainWidget->pauseOptAct->isChecked()) {
-                mainWidget->pauseOptAct->trigger();
+        QMetaObject::invokeMethod(w, [w, &session]() {
+            if (!session.stopRequested && w->pauseOptAct->isChecked()) {
+                w->pauseOptAct->trigger();
             }
         });
     }
 }
 
 
-int  wrapper_end(t_hts_callbackarg *, httrackp *)
+int  wrapper_end(t_hts_callbackarg *carg, httrackp *)
 {
-    mainWidget->termine = true;
+    sessionOf(carg).ended = true;
 
     return 1;
 }
 
 
 // This hook shows the start countdown, and aborts the mirror after a second Stop.
-int wrapper_loop(t_hts_callbackarg *, httrackp *, lien_back *, int back_max, int, int, int, int stat_time, hts_stat_struct* stats)
+int wrapper_loop(t_hts_callbackarg *carg, httrackp *, lien_back *, int back_max, int, int, int, int stat_time, hts_stat_struct* stats)
 {
+    EngineSession &session = sessionOf(carg);
+
     // The wait for a scheduled start passes no statistics, and the seconds left in stat_time.
     if (stats == nullptr && back_max > 0) {
-        QMutexLocker lock(&mainWidget->mutex);
-        mainWidget->SInfo.stat_nsocket = -1;
-        mainWidget->SInfo.stat_time = qMax(stat_time, 0); // the last call, when the wait ends, passes -1
+        QMutexLocker lock(&session.mutex);
+        session.info.stat_nsocket = -1;
+        session.info.stat_time = qMax(stat_time, 0); // the last call, when the wait ends, passes -1
 
-        if (mainWidget->SInfo.ft <= 0) {
-            mainWidget->SInfo.ft = stat_time; // the whole wait, which the countdown bar spans
+        if (session.info.ft <= 0) {
+            session.info.ft = stat_time; // the whole wait, which the countdown bar spans
         }
 
-        mainWidget->SInfo.refresh = 1;
+        session.info.refresh = 1;
     }
 
-    return mainWidget->termine_requested ? 0 : 1;
+    return session.abortRequested ? 0 : 1;
 }
 
 
-void pollEngine()
+void pollEngine(EngineSession &session)
 {
-    httrackp *opt = mainWidget->global_opt;
+    httrackp *opt = session.opt();
     hts_mirror_stats ms;
 
     if (opt == nullptr || HTS_GET_STATS_COPY(opt, &ms) != 1) {
@@ -167,7 +178,7 @@ void pollEngine()
     }
 
     const hts_stat_struct &st = ms.stat;
-    t_InpInfo &info = mainWidget->SInfo;
+    t_InpInfo &info = session.info;
     int stat_time = st.stat_timestart > 0 ? static_cast<int>(time(nullptr) - st.stat_timestart) : 0;
 
     info.stat_written = st.stat_files;
@@ -194,7 +205,7 @@ void pollEngine()
         n = qMin(HTS_GET_TRANSFERS(opt, rows.data(), rows.size()), static_cast<int>(rows.size()));
     }
 
-    mainWidget->clearStatsBuffer();
+    session.clearRows();
     int index = 0;
 
     for (const hts_transfer *t : transferDisplayOrder(rows.data(), n)) {
@@ -208,7 +219,7 @@ void pollEngine()
             break;
         }
 
-        t_StatsBuffer &row = mainWidget->StatsBuffer[index++];
+        t_StatsBuffer &row = session.rows[index++];
         row.strStatus = status;
         row.slot = t->slot;
         row.id = t->id;
@@ -224,7 +235,6 @@ void pollEngine()
 hts_challenge_action wrapper_challenge(t_hts_callbackarg *carg, httrackp *opt,
         const hts_challenge *c)
 {
-    (void) carg;
     (void) opt;
     const QUrl target(QString::fromUtf8(c->target));
     const bool hitsLogin = c->hits_login != HTS_FALSE;
@@ -240,25 +250,25 @@ hts_challenge_action wrapper_challenge(t_hts_callbackarg *carg, httrackp *opt,
     r.login = QString::fromUtf8(c->login);
     r.open = target;
     r.start = QString::fromUtf8(c->bundle_url);
-    return mainWidget->postRelogin(r) ? HTS_CHALLENGE_PAUSE : HTS_CHALLENGE_CONTINUE;
+    return sessionOf(carg).window->postRelogin(r) ? HTS_CHALLENGE_PAUSE : HTS_CHALLENGE_CONTINUE;
 }
 
 
-void httraq_main()
+void httraq_main(EngineSession &session, bool relogin)
 {
     {
-        CHAIN_FUNCTION(mainWidget->global_opt, init, wrapper_init, nullptr);
-        CHAIN_FUNCTION(mainWidget->global_opt, end,  wrapper_end, nullptr);
-        CHAIN_FUNCTION(mainWidget->global_opt, query2, wrapper_query2, nullptr);
-        CHAIN_FUNCTION(mainWidget->global_opt, query3, wrapper_query3, nullptr);
-        CHAIN_FUNCTION(mainWidget->global_opt, pause, wrapper_pause, nullptr);
-        CHAIN_FUNCTION(mainWidget->global_opt, loop,  wrapper_loop, nullptr);
+        CHAIN_FUNCTION(session.opt(), init, wrapper_init, &session);
+        CHAIN_FUNCTION(session.opt(), end,  wrapper_end, &session);
+        CHAIN_FUNCTION(session.opt(), query2, wrapper_query2, &session);
+        CHAIN_FUNCTION(session.opt(), query3, wrapper_query3, &session);
+        CHAIN_FUNCTION(session.opt(), pause, wrapper_pause, &session);
+        CHAIN_FUNCTION(session.opt(), loop,  wrapper_loop, &session);
 
-        if (mainWidget->reloginOn) {
-            CHAIN_FUNCTION(mainWidget->global_opt, challenge, wrapper_challenge, nullptr);
+        if (relogin) {
+            CHAIN_FUNCTION(session.opt(), challenge, wrapper_challenge, &session);
         }
 
-        QByteArrayList words = commandArgv("httraqt", mainWidget->engineArgs);
+        QByteArrayList words = commandArgv("httraqt", session.args);
         std::vector<char *> argv;
 
         for (QByteArray &w : words) {
@@ -266,12 +276,12 @@ void httraq_main()
         }
 
         argv.push_back(nullptr);
-        hts_main2(int(words.size()), argv.data(), mainWidget->global_opt);
+        hts_main2(int(words.size()), argv.data(), session.opt());
 
         // threadFinished() frees the opt, so the engine's FTP workers must be gone first.
-        while (!hts_wait_stopped(mainWidget->global_opt, 1000)) {
+        while (!hts_wait_stopped(session.opt(), 1000)) {
         }
     }
-    mainWidget->termine = true;
+    session.ended = true;
 }
 

@@ -113,6 +113,20 @@ void run()
     }
 
     app->urlOpener = fakeOpener;
+#ifdef Q_OS_WIN
+    // QFile::link makes a shortcut here, and opening one runs its target.
+    QFile target(dir + "/target.exe");
+
+    if (!target.open(QIODevice::WriteOnly)) {
+        fail("cannot write target.exe");
+    }
+
+    target.close();
+
+    if (open(dir, "shortcut.lnk", QMessageBox::No, "target.exe") != "asked kept") {
+        fail("a shortcut to a program opens with no question");
+    }
+#endif
     const struct {
         const char *name;
         QMessageBox::StandardButton reply;
@@ -124,6 +138,15 @@ void run()
         {"photo.jpeg", QMessageBox::No, "opened"},
         {"notes.txt", QMessageBox::No, "opened"},
         {"page.v2.html", QMessageBox::No, "opened"},
+        {"run.cmd", QMessageBox::No, "asked kept"},
+        {"tool.ps1", QMessageBox::No, "asked kept"},
+        {"site.url", QMessageBox::No, "asked kept"},
+#ifdef Q_OS_WIN
+        {"app.lnk", QMessageBox::Yes, "kept"}, // only checks that an empty shortcut is ignored
+#else
+        {"app.lnk", QMessageBox::No, "asked kept"},
+#endif
+        {"INSTALL.EXE", QMessageBox::No, "asked kept"},
         {"setup.exe", QMessageBox::No, "asked kept"},
         {"setup.exe", QMessageBox::Yes, "asked opened"},
         {"photo.png.exe", QMessageBox::No, "asked kept"}, // only the last extension counts

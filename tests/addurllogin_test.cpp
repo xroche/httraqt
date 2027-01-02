@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Xavier Roche
 
+#include "testacl.h" // before httraqt.h, whose "using namespace std" makes the byte of windows.h ambiguous
 #include <cstdio>
 #include <cstring>
 #include <optional>
@@ -606,6 +607,17 @@ int main(int argc, char **argv)
     LoginProbe::dropProjectLogins(app, other);
     expect(HTTraQt::profileValue(other, "CurrentUrl") == "https://other.org/" && QFileInfo(otherProfile).lastModified() == otherTime,
            "a Clear with nothing to save leaves the profile alone");
+#ifdef Q_OS_WIN
+    // QSettings rewrites a profile beside the mirror, where the folder that everyone reads is never changed.
+    const QString shared = work.path() + "/shared";
+    const QString third = shared + "/third";
+    expect(QDir().mkpath(third) && shareWithEveryone(shared)
+           && writeFile(third + "/linprofile.ini", "CurrentUrl=https://other.org/#httrack-bundle=site\n")
+           && writeFile(third + "/site.hts", bundleHead), "a project in a folder that everyone reads");
+    LoginProbe::dropProjectLogins(app, third);
+    expect(HTTraQt::profileValue(third, "CurrentUrl") == "https://other.org/" && onlyOwnerReads(third + "/linprofile.ini"),
+           "Clear saves its addresses owner-only");
+#endif
 
 #ifndef Q_OS_WIN
     // A bundle that cannot be deleted keeps its suffix.
@@ -628,7 +640,7 @@ int main(int argc, char **argv)
            "a bundle, a cookies.txt and a list file are made for a mirror");
     const QByteArray mirrorBundle = fileText(bundle.fileName());
     const QByteArray mirrorJar = jarText();
-    app->global_opt = hts_create_opt();
+    app->engine.newOpt();
     LoginProbe::openQueue(app);
     yeses = 0;
     questions.clear();
@@ -668,7 +680,7 @@ int main(int argc, char **argv)
            && savedUrl() == openSuffixed && questions.isEmpty(), "the end of the mirror changes nothing after Clear login");
 
     // Done after Clear login rewrites the bundle, as any login does.
-    app->global_opt = hts_create_opt();
+    app->engine.newOpt();
     app->bundleDir = project;
     expect(clickButton(app, openLogin(app, QUrl("about:blank")), _LOGIN_CLEAR), "Clear login before a new login");
     LoginBundle relogin;
@@ -785,25 +797,27 @@ int main(int argc, char **argv)
     wall.bundle_url = "https://a.example/";
     // No event loop may run before closeQueue(), or the queued re-login would open a dialog.
     LoginProbe::openQueue(app);
+    t_hts_callbackarg carg{};
+    carg.userdef = &app->engine;
     wall.target = "ftp://a.example/login";
-    expect(wrapper_challenge(NULL, NULL, &wall) == HTS_CHALLENGE_CONTINUE, "a login wall at an ftp address continues");
+    expect(wrapper_challenge(&carg, NULL, &wall) == HTS_CHALLENGE_CONTINUE, "a login wall at an ftp address continues");
     wall.target = "https://a.example/login";
     wall.bundle_url = "";
-    expect(wrapper_challenge(NULL, NULL, &wall) == HTS_CHALLENGE_CONTINUE,
+    expect(wrapper_challenge(&carg, NULL, &wall) == HTS_CHALLENGE_CONTINUE,
            "a login wall of a bundle with no start address continues");
     wall.bundle_url = "https://a.example/";
     wall.target = "https://a.example/login?next=1";
     wall.hits_login = HTS_FALSE;
-    expect(wrapper_challenge(NULL, NULL, &wall) == HTS_CHALLENGE_CONTINUE, "a redirect off the login page continues");
+    expect(wrapper_challenge(&carg, NULL, &wall) == HTS_CHALLENGE_CONTINUE, "a redirect off the login page continues");
     wall.hits_login = HTS_TRUE;
-    expect(wrapper_challenge(NULL, NULL, &wall) == HTS_CHALLENGE_PAUSE, "a login wall pauses the crawl");
+    expect(wrapper_challenge(&carg, NULL, &wall) == HTS_CHALLENGE_PAUSE, "a login wall pauses the crawl");
     const std::optional<ReloginRequest> taken = LoginProbe::takeRelogin(app);
     expect(taken && taken->bundle == "a.example" && taken->login == "https://a.example/login"
            && taken->open == QUrl("https://a.example/login?next=1") && taken->start == "https://a.example/",
            "the re-login gets the bundle, its login page, the page to open and the start address");
-    expect(wrapper_challenge(NULL, NULL, &wall) == HTS_CHALLENGE_PAUSE, "a second wall waits for the open re-login");
+    expect(wrapper_challenge(&carg, NULL, &wall) == HTS_CHALLENGE_PAUSE, "a second wall waits for the open re-login");
     LoginProbe::closeQueue(app);
-    expect(wrapper_challenge(NULL, NULL, &wall) == HTS_CHALLENGE_CONTINUE, "after a stop, a login wall continues");
+    expect(wrapper_challenge(&carg, NULL, &wall) == HTS_CHALLENGE_CONTINUE, "after a stop, a login wall continues");
 #endif
 
     if (failures == 0) {

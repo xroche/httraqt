@@ -74,7 +74,7 @@ void setup(Page page)
 bool running()
 {
     const ProgressTab *progress = static_cast<ProgressTab *>(app->widgets[Progress]);
-    return app->currentTab == Progress && mirrorStoppable(app->global_opt, app->termine, app->soft_term_requested)
+    return app->currentTab == Progress && mirrorStoppable(app->engine.opt(), app->engine.ended, app->engine.stopRequested)
            && progress->l_process->text().endsWith(projects[round]);
 }
 

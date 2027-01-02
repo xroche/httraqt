@@ -190,7 +190,7 @@ void checkProjectErrors()
     QTimer answer;
     QObject::connect(&answer, &QTimer::timeout, &answer, [&boxText] {
         if (QMessageBox *m = question()) {
-            boxText = m->text();
+            boxText = m->text() + (m->icon() == QMessageBox::Warning ? "" : " (not a Warning icon)");
             m->accept();
         }
     });
@@ -238,6 +238,7 @@ void checkProjectErrors()
     app->dirView->setFocus(Qt::OtherFocusReason);
     page->testIt();
     expectFocus(projectBox("comboProjName"), "a missing name did not focus it");
+    expectBox(app->translate(_TYPENEWPROJ), "a missing name did not say so");
 }
 
 /// Leaving the name box keeps a typed name that differs from a project only by case.
@@ -297,9 +298,16 @@ void checkEmptyName()
         projectBox("comboProjName")->setEditText(name);
 
         if (app->buttonsWidget->nextButton->isEnabled() || info->text() != app->translate(_TYPENEWPROJ)
-                || noAlt(label->text()) != app->translate(_PROJNAME)) {
-            fail("Next is not greyed, or the info box does not ask for a name");
+                || noAlt(label->text()) != app->translate(_PROJNAME)
+                || projectBox("comboProjName")->accessibleDescription() != app->translate(_TYPENEWPROJ).simplified()) {
+            fail("Next is not greyed, or the info box and the name field do not ask for a name");
         }
+    }
+
+    projectBox("comboProjName")->setEditText("usable");
+
+    if (!projectBox("comboProjName")->accessibleDescription().isEmpty()) {
+        fail("a usable name still asks for a name");
     }
 
     QLabel *instruction = app->widgets[NewProject]->findChild<QLabel *>("labelInstruction");

@@ -42,14 +42,14 @@ int main(int argc, char **argv)
     expect(!act->isEnabled(), "it is disabled while no mirror runs");
     act->setEnabled(true); // as the progress page does, which this test cannot open without starting a mirror
 
-    app.StatsBuffer[0].strStatus.clear();
+    app.engine.rows[0].strStatus.clear();
     expect(!opensTransfer(app, act), "an empty first row opens nothing");
 
-    app.StatsBuffer[1].strStatus = "receive";
+    app.engine.rows[1].strStatus = "receive";
     expect(!opensTransfer(app, act), "it shows the first row only");
 
-    app.StatsBuffer[0].strStatus = "receive";
-    app.StatsBuffer[0].name = "index.html";
+    app.engine.rows[0].strStatus = "receive";
+    app.engine.rows[0].name = "index.html";
     expect(opensTransfer(app, act), "an active first row opens its details");
 
     app.show();
