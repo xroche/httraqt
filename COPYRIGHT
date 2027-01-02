@@ -23,6 +23,7 @@ Files: .clang-tidy
        ACCESSIBILITY.md
        CONTRIBUTING.md
        COPYRIGHT
+       LICENSES/LicenseRef-*
        NEWS.md
        PACKAGING.md
        README.md
@@ -109,7 +110,9 @@ License: FSFAP
  permitted in any medium without royalty provided the copyright notice and
  this notice are preserved. This file is offered as-is, without any warranty.
 
-Files: LICENSES/*
+Files: LICENSES/FSFAP.txt
+       LICENSES/GPL-3.0-*.txt
+       LICENSES/MIT.txt
        distribution/licenses/*
 Copyright: the authors of each license
 License: verbatim-license-text
@@ -117,7 +120,7 @@ License: verbatim-license-text
  the SPDX License List 3.29.0 (https://github.com/spdx/license-list-data).
 
 Files: tools/signing-roots.pem
-Copyright: Certum (Asseco Data Systems S.A.)
+Copyright: Asseco Data Systems S.A. (Certum), formerly Unizeto Technologies S.A.
            2026 Xavier Roche <roche@httrack.com>
 License: public-domain
  A root certificate is a public key with signed identity data, which
