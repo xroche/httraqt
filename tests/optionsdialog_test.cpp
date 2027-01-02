@@ -1498,10 +1498,13 @@ static void sizeAndPauseFields(HTTraQt *app)
 static void rangeRefused(HTTraQt *app)
 {
     QStringList boxes;
+    QLineEdit *watched = nullptr;
+    QString selectedAtBox; // some platforms drop the selection when the box takes the focus
     QTimer closer;
-    QObject::connect(&closer, &QTimer::timeout, &closer, [&boxes] {
+    QObject::connect(&closer, &QTimer::timeout, &closer, [&boxes, &watched, &selectedAtBox] {
         if (QMessageBox *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
             boxes << box->text();
+            selectedAtBox = watched != nullptr ? watched->selectedText() : QString();
             box->button(QMessageBox::Yes)->click();
         }
     });
@@ -1514,9 +1517,10 @@ static void rangeRefused(HTTraQt *app)
     QLocale::setDefault(QLocale(QLocale::English)); // "1,200" would have a group separator
     const QString range = cTranslator::translate(_NUMBER_RANGE).arg("0", "1200");
 
+    watched = box->lineEdit();
     typeIn(box, "2000");
     d.findChild<QPushButton *>("buttonOk")->click();
-    expect(boxes == QStringList{range} && d.isVisible() && (d.focusWidget() == box || d.focusWidget() == box->lineEdit()) && box->lineEdit()->selectedText() == "2000", "OK refuses 2000, selects it and names the range", boxes.join(" | "));
+    expect(boxes == QStringList{range} && d.isVisible() && (d.focusWidget() == box || d.focusWidget() == box->lineEdit()) && selectedAtBox == "2000", "OK refuses 2000, selects it and names the range", boxes.join(" | "));
     expect(cOptions::prOptions["TimeOut"] == timeout, "OK saves no option for 2000", cOptions::prOptions["TimeOut"].toString());
     boxes.clear();
 
