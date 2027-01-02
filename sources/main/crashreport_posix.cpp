@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2027 Xavier Roche
 
-// The handler runs in a damaged process, so it calls only async-signal-safe functions and backtrace(), which install loads.
-// An alarm kills the process if a loader lock still hangs it.
+// The handler runs in a damaged process, so it avoids allocation and locks, except in the Symbols section.
+// An alarm kills the process if a loader lock hangs it.
 
 #include <atomic>
 #include <cerrno>
@@ -34,9 +34,9 @@ char header[1024];
 struct sigaction previous[NSIG];
 pthread_key_t nameKey;
 bool nameKeyMade = false;
-// The first crashing thread claims the report for good, so a second crash waits or skips it.
+// The first crashing thread claims the report for good.
 std::atomic<bool> reportClaimed{false};
-std::atomic<pthread_t> reporter{};
+std::atomic<pthread_t> reportingThread{};
 
 void put(int fd, const char *s)
 {
@@ -258,7 +258,6 @@ void writeReport(int sig, const siginfo_t *info)
         put(fd, "\n");
     }
 
-    putModules(fd);
     put(fd, "Stack:\n");
     void *frames[64];
     const int n = backtrace(frames, 64);
@@ -269,6 +268,9 @@ void writeReport(int sig, const siginfo_t *info)
         put(fd, "\n");
     }
 
+    // Modules come after the stack, because macOS takes a dyld lock to list them.
+    putModules(fd);
+
     // Names come last, because finding them takes the loader lock, which a crashed thread may hold.
     put(fd, "Symbols:\n");
     backtrace_symbols_fd(frames, n, fd);
@@ -278,25 +280,28 @@ void writeReport(int sig, const siginfo_t *info)
 void onSignal(int sig, siginfo_t *info, void *)
 {
     const int saved = errno;
-    struct sigaction deflt = {};
-    deflt.sa_handler = SIG_DFL;
-    sigaction(SIGALRM, &deflt, nullptr);
+    // The launcher may have blocked SIGALRM, which would defeat the alarm.
+    struct sigaction alarmDefault = {};
+    alarmDefault.sa_handler = SIG_DFL;
+    sigaction(SIGALRM, &alarmDefault, nullptr);
+    sigset_t alarmOnly;
+    sigemptyset(&alarmOnly);
+    sigaddset(&alarmOnly, SIGALRM);
+    pthread_sigmask(SIG_UNBLOCK, &alarmOnly, nullptr);
     alarm(10);
     const pthread_t self = pthread_self();
 
-    // A fault inside the handler skips the report.
-    if (!(reportClaimed.load() && pthread_equal(reporter.load(), self))) {
-        for (int i = 0; i < 50; i++) {
-            if (!reportClaimed.exchange(true)) {
-                reporter = self;
-                writeReport(sig, info);
-                break;
-            }
-
-            const timespec tenth = {0, 100 * 1000 * 1000};
-            nanosleep(&tenth, nullptr);
-        }
+    // A fault inside the handler skips the report. Another thread waits 5 s for the first report, then writes none.
+    if (!reportClaimed.exchange(true)) {
+        reportingThread = self;
+        writeReport(sig, info);
+    } else if (!pthread_equal(reportingThread.load(), self)) {
+        const timespec wait = {5, 0};
+        nanosleep(&wait, nullptr);
     }
+
+    // The previous handler may recover or take its time, so the alarm stops here.
+    alarm(0);
 
     // Give the signal back to the system, a sanitizer or Apple's crash reporter.
     sigaction(sig, &previous[sig], nullptr);

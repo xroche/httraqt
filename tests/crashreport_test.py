@@ -7,6 +7,7 @@ Usage: crashreport_test.py APP
 """
 import os
 import pathlib
+import re
 import signal
 import subprocess
 import sys
@@ -14,6 +15,8 @@ import tempfile
 import time
 
 WINDOWS = sys.platform == "win32"
+ASAN = False
+START = (0, 0)
 FAILS = []
 
 
@@ -35,9 +38,9 @@ def run(app, crash_dir, kind=None):
     return p.returncode, p.stdout + p.stderr
 
 
-# A whole stack ends in one of these frames, listed in Symbols: (in Stack: on Windows).
+# A whole stack holds one of these frames, in Symbols: or on Windows in Stack:.
 if WINDOWS:
-    BASE_FRAMES = ["kernel32.dll"]
+    BASE_FRAMES = ["kernel32.dll"]  # compared in lower case
 elif sys.platform == "darwin":
     BASE_FRAMES = ["dyld", "thread_start", "_pthread_start"]
 else:
@@ -49,12 +52,58 @@ else:
     ]
 
 
-def crash(app, root, kind, signals, thread, codes):
+def is_asan(app):
+    with open(app, "rb") as f:
+        return b"__asan_init" in f.read()
+
+
+def start_offset(app):
+    """Returns the range of _start, which every main-thread stack reaches on Linux."""
+    nm = subprocess.run(["nm", "-S", app], capture_output=True, text=True, check=True)
+    for line in nm.stdout.splitlines():
+        fields = line.split()
+        if fields[-1] == "_start" and len(fields) == 4:
+            return int(fields[0], 16), int(fields[0], 16) + int(fields[1], 16)
+    sys.exit("no _start in %s" % app)
+
+
+def check_chained(kind, rc, codes, out):
+    """ASan's handler runs only if ours passes the fault on, and then it exits 1."""
+    if ASAN:
+        check(
+            rc == 1 and "AddressSanitizer" in out,
+            "%s: the fault did not reach ASan (exit code %d)" % (kind, rc),
+            out,
+        )
+    else:
+        check(rc in codes, "%s: want exit code in %s, got %d" % (kind, codes, rc), out)
+
+
+def crash(app, root, kind, signals, thread, codes, fault=True):
     rc, out = run(app, root / kind, kind)
-    # Under ASan the handler chains to ASan's, which exits 1.
-    codes = codes + [1] if "AddressSanitizer" in out else codes
-    check(rc in codes, "%s: want exit code in %s, got %d" % (kind, codes, rc), out)
+    if fault:
+        check_chained(kind, rc, codes, out)
+    else:
+        check(rc in codes, "%s: want exit code in %s, got %d" % (kind, codes, rc), out)
     report(root / kind, kind, signals, thread, kind != "overflow", out)
+    reports = sorted((root / kind).glob("crash-*.txt"))
+    if fault and not WINDOWS and reports:
+        text = reports[0].read_text(errors="replace")
+        check(
+            re.search(r"\), code [1-9][0-9]*, address 0x", text) is not None,
+            "%s: a fault has a positive code and an address" % kind,
+            text,
+        )
+
+
+def reaches_base(names, thread):
+    if not sys.platform.startswith("linux"):
+        return any(b in f.lower() for f in names for b in BASE_FRAMES)
+    if thread != "main":
+        # glibc exports no name for its thread start, so its frame reads libc.so.6(+0x...).
+        return bool(names) and "libc.so" in names[-1]
+    last = re.search(r"httraqt\(\+0x([0-9a-f]+)\)", names[-1]) if names else None
+    return last is not None and START[0] < int(last.group(1), 16) <= START[1]
 
 
 def report(crash_dir, kind, signals, thread, whole_stack=True, out=""):
@@ -83,7 +132,14 @@ def report(crash_dir, kind, signals, thread, whole_stack=True, out=""):
         check(section in text, "%s: no %s section" % (kind, section.strip()), text)
     if any(section not in text for section in sections):
         return
-    stack = text.split("Stack:\n", 1)[1].split("Symbols:\n", 1)[0].splitlines()
+    # A hang while listing modules or names must not lose the raw stack above them.
+    check(
+        sorted(sections, key=text.index) == ["Stack:\n", "Modules:\n", "Symbols:\n"]
+        or WINDOWS,
+        "%s: want Stack:, then Modules:, then Symbols:" % kind,
+        text,
+    )
+    stack = text.split("Stack:\n", 1)[1].split("Modules:\n", 1)[0].splitlines()
     names = stack if WINDOWS else text.split("Symbols:\n", 1)[1].splitlines()
     check(len(stack) >= 3, "%s: the stack has under 3 frames" % kind, text)
     check(
@@ -92,11 +148,11 @@ def report(crash_dir, kind, signals, thread, whole_stack=True, out=""):
         text,
     )
     if whole_stack:
-        # glibc exports no name for start_thread, so its frame reads libc.so.6(+0x...).
-        reached = any(b in f for f in names for b in BASE_FRAMES) or (
-            sys.platform.startswith("linux") and names and "libc.so" in names[-1]
+        check(
+            reaches_base(names, thread),
+            "%s: the stack does not reach its first frame" % kind,
+            text,
         )
-        check(reached, "%s: the stack does not reach its first frame" % kind, text)
     if kind == "assert":
         check(
             "Engine assertion: crash test at crashreport.cpp:" in text,
@@ -115,7 +171,7 @@ def report(crash_dir, kind, signals, thread, whole_stack=True, out=""):
             dump.exists() and dump.read_bytes()[:4] == b"MDMP", "%s: no minidump" % kind
         )
     elif sys.platform.startswith("linux"):
-        modules = text.split("Modules:\n", 1)[1].split("Stack:\n", 1)[0]
+        modules = text.split("Modules:\n", 1)[1].split("Symbols:\n", 1)[0]
         check("httraqt" in modules, "%s: the modules do not list httraqt" % kind, text)
 
 
@@ -144,8 +200,7 @@ def killed(app, root):
     p = start(app, root / "kill")
     p.send_signal(signal.SIGSEGV)
     out = p.communicate(timeout=60)[0].decode(errors="replace")
-    codes = [-signal.SIGSEGV, 1] if "AddressSanitizer" in out else [-signal.SIGSEGV]
-    check(p.returncode in codes, "kill: got exit code %d" % p.returncode, out)
+    check_chained("kill", p.returncode, [-signal.SIGSEGV], out)
     report(root / "kill", "kill", ["(SIGSEGV)"], "main")
     reports = sorted((root / "kill").glob("crash-*.txt"))
     if reports:
@@ -174,22 +229,31 @@ def ignored(app, root):
 
 
 def main():
+    global ASAN, START
     app = sys.argv[1]
+    ASAN = is_asan(app)
+    if sys.platform.startswith("linux"):
+        START = start_offset(app)
     with tempfile.TemporaryDirectory() as tmp:
         root = pathlib.Path(tmp)
         segv = ["Exception: 0xc0000005"] if WINDOWS else ["(SIGSEGV)", "(SIGBUS)"]
         abrt = ["Signal: SIGABRT"] if WINDOWS else ["(SIGABRT)"]
         if WINDOWS:
             segv_rc = [0xC0000005, 0xC0000005 - (1 << 32)]
-            abrt_rc = [3]
+            # abort() fast-fails with 0xC0000409 unless its fault report is turned off.
+            abrt_rc = [3, 0xC0000409, 0xC0000409 - (1 << 32)]
         else:
             segv_rc = [-signal.SIGSEGV, -signal.SIGBUS]
             abrt_rc = [-signal.SIGABRT]
         crash(app, root, "segv", segv, "main", codes=segv_rc)
-        crash(app, root, "abort", abrt, "main", codes=abrt_rc)
-        crash(app, root, "assert", abrt, "main", codes=abrt_rc)
+        crash(app, root, "abort", abrt, "main", codes=abrt_rc, fault=False)
+        crash(app, root, "assert", abrt, "main", codes=abrt_rc, fault=False)
         crash(app, root, "thread", segv, "engine", codes=segv_rc)
-        if not WINDOWS:
+        if WINDOWS:
+            overflow = ["Exception: 0xc00000fd"]
+            overflow_rc = [0xC00000FD, 0xC00000FD - (1 << 32)]
+            crash(app, root, "overflow", overflow, "main", codes=overflow_rc)
+        else:
             crash(app, root, "overflow", segv, "main", codes=segv_rc)
             killed(app, root)
             ignored(app, root)

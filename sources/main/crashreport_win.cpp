@@ -18,13 +18,14 @@ namespace
 {
 wchar_t dirPath[MAX_PATH];
 char header[1024];
-// Set by the first thread that writes a report. The buffers below are static, so only that thread may use them.
+// The first crashing thread claims the report, because the static buffers below allow one writer.
 std::atomic<bool> reportClaimed{false};
 thread_local const char *threadName = nullptr;
 LPTOP_LEVEL_EXCEPTION_FILTER previousFilter = nullptr;
 
-// The dump thread's request: the file, the crashed thread and its exception.
+// writeReport() fills these, then sets dumpRequested. A null dumpRequested means there is no dump thread.
 HANDLE dumpRequested = nullptr;
+HANDLE dumpThreadHandle = nullptr;
 HANDLE dumpDone = nullptr;
 HANDLE dumpFile = INVALID_HANDLE_VALUE;
 MINIDUMP_EXCEPTION_INFORMATION dumpException;
@@ -70,7 +71,7 @@ void putAddress(HANDLE f, const void *address)
 /// Writes the .txt report and the .dmp minidump. @p ep is nullptr for an abort().
 void writeReport(EXCEPTION_POINTERS *ep)
 {
-    // A second thread that crashes meanwhile waits, at most 5 s, so the first report gets written, and writes none.
+    // A later crash waits 5 s for the first report, then writes none.
     if (reportClaimed.exchange(true)) {
         Sleep(5000);
         return;
@@ -132,9 +133,20 @@ void writeReport(EXCEPTION_POINTERS *ep)
         dumpException = {GetCurrentThreadId(), ep, FALSE};
         dumpHasException = ep != nullptr;
         SetEvent(dumpRequested);
-        WaitForSingleObject(dumpDone, 10000);
-        CloseHandle(dump);
+        const HANDLE ends[] = {dumpDone, dumpThreadHandle};
+
+        // The dump thread is gone when the process is exiting. After a timeout it may still write, so keep the file open.
+        if (WaitForMultipleObjects(2, ends, FALSE, 10000) != WAIT_TIMEOUT) {
+            CloseHandle(dump);
+        }
     }
+}
+
+// After a stack overflow the handler runs on what is left of the stack, so keep enough for it.
+void reserveOverflowStack()
+{
+    ULONG size = 64 * 1024;
+    SetThreadStackGuarantee(&size);
 }
 
 LONG WINAPI onException(EXCEPTION_POINTERS *ep)
@@ -165,17 +177,21 @@ bool installPlatform(const QString &dir, const QByteArray &text)
     dumpRequested = CreateEventW(nullptr, TRUE, FALSE, nullptr);
     dumpDone = CreateEventW(nullptr, TRUE, FALSE, nullptr);
 
-    HANDLE thread = dumpRequested != nullptr && dumpDone != nullptr
-                    ? CreateThread(nullptr, 64 * 1024, dumpThread, nullptr, 0, nullptr)
-                    : nullptr;
+    dumpThreadHandle = dumpRequested != nullptr && dumpDone != nullptr
+                       ? CreateThread(nullptr, 64 * 1024, dumpThread, nullptr, 0, nullptr)
+                       : nullptr;
 
-    if (thread != nullptr) {
-        CloseHandle(thread);
-    } else {
+    if (dumpThreadHandle == nullptr) {
         dumpRequested = nullptr;
     }
 
-    previousFilter = SetUnhandledExceptionFilter(onException);
+    reserveOverflowStack();
+    const LPTOP_LEVEL_EXCEPTION_FILTER previous = SetUnhandledExceptionFilter(onException);
+
+    if (previous != onException) {
+        previousFilter = previous;
+    }
+
     signal(SIGABRT, onAbort);
     return true;
 }
@@ -185,9 +201,9 @@ void setThreadName(const char *name)
     threadName = name;
 }
 
-// Windows runs the handler on the thread's own stack.
 void *threadEnter()
 {
+    reserveOverflowStack();
     return nullptr;
 }
 
