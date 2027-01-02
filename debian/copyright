@@ -17,15 +17,22 @@ Comment:
 
 Files: .clang-tidy
        .flake8
-       .github/actions/*
-       .github/dependabot.yml
-       .github/workflows/*
+       .gitattributes
+       .github/*
+       .gitignore
        ACCESSIBILITY.md
        CONTRIBUTING.md
+       COPYRIGHT
+       LICENSES/LicenseRef-*
        NEWS.md
+       PACKAGING.md
+       README.md
        REUSE.toml
+       SECURITY.md
+       ci/*
        desktop/httraqt-mime.xml
        distribution/*.py
+       distribution/*.sha
        distribution/fedora/*
        distribution/macos/*
        distribution/windows/*
@@ -65,10 +72,6 @@ Files: sources/main/CMakeLists.txt
        sources/main/includes/options.h
        sources/main/includes/translator*.h
        sources/main/includes/wini.h
-       tests/profiles/*
-       tests/screen*.json
-       tools/signing-roots.pem
-       tools/screenshots/README.md
 Copyright: 2012-2023 Eduard Kalinowski <eduard_kalinowski@yahoo.de>
            2026 Xavier Roche <roche@httrack.com>
 License: GPL-3.0-only
@@ -107,11 +110,21 @@ License: FSFAP
  permitted in any medium without royalty provided the copyright notice and
  this notice are preserved. This file is offered as-is, without any warranty.
 
-Files: distribution/licenses/*
+Files: LICENSES/FSFAP.txt
+       LICENSES/GPL-3.0-*.txt
+       LICENSES/MIT.txt
+       distribution/licenses/*
 Copyright: the authors of each license
 License: verbatim-license-text
  Each file is the text of the license it names, copied without change from
  the SPDX License List 3.29.0 (https://github.com/spdx/license-list-data).
+
+Files: tools/signing-roots.pem
+Copyright: Asseco Data Systems S.A. (Certum), formerly Unizeto Technologies S.A.
+           2026 Xavier Roche <roche@httrack.com>
+License: public-domain
+ A root certificate is a public key with signed identity data, which
+ Certum publishes for anyone to install. It is not a creative work.
 
 Files: debian/*
 Copyright: 2013-2026 Anton Gladky <gladk@debian.org>

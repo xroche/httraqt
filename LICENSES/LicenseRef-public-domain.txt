@@ -1,0 +1,2 @@
+A root certificate is a public key with signed identity data, which
+Certum publishes for anyone to install. It is not a creative work.

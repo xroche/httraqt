@@ -12,15 +12,22 @@ SPDX-License-Identifier = "GPL-3.0-only"
 path = [
     ".clang-tidy",
     ".flake8",
-    ".github/actions/**",
-    ".github/dependabot.yml",
-    ".github/workflows/**",
+    ".gitattributes",
+    ".github/**",
+    ".gitignore",
     "ACCESSIBILITY.md",
     "CONTRIBUTING.md",
+    "COPYRIGHT",
+    "LICENSES/LicenseRef-**",
     "NEWS.md",
+    "PACKAGING.md",
+    "README.md",
     "REUSE.toml",
+    "SECURITY.md",
+    "ci/**",
     "desktop/httraqt-mime.xml",
     "distribution/**.py",
+    "distribution/**.sha",
     "distribution/fedora/**",
     "distribution/macos/**",
     "distribution/windows/**",
@@ -62,10 +69,6 @@ path = [
     "sources/main/options.cpp",
     "sources/main/translator.cpp",
     "sources/main/wini.cpp",
-    "tests/profiles/**",
-    "tests/screen**.json",
-    "tools/screenshots/README.md",
-    "tools/signing-roots.pem",
 ]
 SPDX-FileCopyrightText = ["2012-2023 Eduard Kalinowski <eduard_kalinowski@yahoo.de>", "2026 Xavier Roche <roche@httrack.com>"]
 SPDX-License-Identifier = "GPL-3.0-only"
@@ -110,7 +113,17 @@ SPDX-License-Identifier = "FSFAP"
 
 [[annotations]]
 path = [
+    "LICENSES/FSFAP.txt",
+    "LICENSES/GPL-3.0-**.txt",
+    "LICENSES/MIT.txt",
     "distribution/licenses/**",
 ]
 SPDX-FileCopyrightText = ["the authors of each license"]
 SPDX-License-Identifier = "LicenseRef-verbatim-license-text"
+
+[[annotations]]
+path = [
+    "tools/signing-roots.pem",
+]
+SPDX-FileCopyrightText = ["Asseco Data Systems S.A. (Certum), formerly Unizeto Technologies S.A.", "2026 Xavier Roche <roche@httrack.com>"]
+SPDX-License-Identifier = "LicenseRef-public-domain"
