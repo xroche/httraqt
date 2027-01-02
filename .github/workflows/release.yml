@@ -546,11 +546,16 @@ jobs:
       - name: Create the draft release
         env:
           GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
         run: |
           set -euo pipefail
-          version=${TAG#v}
-          python3 tools/release-assets.py "$version" "$RUNNER_TEMP/dl" "$RUNNER_TEMP/assets"
-          gh release create "$TAG" "$RUNNER_TEMP"/assets/* --draft --verify-tag \
-            --title "HTTraQt $version" --notes "Check the downloads with SHA256SUMS."
+          # A draft does not hold its tag, so a re-run would add a second draft.
+          if gh api --paginate "repos/{owner}/{repo}/releases" --jq '.[].tag_name' | grep -Fxq -- "$TAG"; then
+            echo "::error::a release for $TAG exists already: delete its draft, then re-run"
+            exit 1
+          fi
+          python3 tools/release-assets.py "$TAG" "$RUNNER_TEMP/dl" "$RUNNER_TEMP/assets"
+          pre=()
+          case "$TAG" in *-*) pre=(--prerelease) ;; esac
+          gh release create "$TAG" "$RUNNER_TEMP"/assets/* --draft --verify-tag "${pre[@]}" \
+            --title "HTTraQt ${TAG#v}" --notes "Check the downloads with SHA256SUMS."
