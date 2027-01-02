@@ -16,7 +16,9 @@
 #include <QDialogButtonBox>
 #include <QDir>
 #include <QDropEvent>
+#include <QElapsedTimer>
 #include <QGroupBox>
+#include <QImage>
 #include <QKeyEvent>
 #include <QLineEdit>
 #include <QLocale>
@@ -602,6 +604,32 @@ static void projectNameInfo(HTTraQt *app)
     type(name, "c");
     expect(tab->label03->text() == markup && tab->label03->textFormat() == Qt::PlainText, "a project's URL is shown as plain text",
            tab->label03->text());
+
+    // On Windows an image on a share sends the NTLM hash. An image shown as rich text sets the label's height.
+    const int tallPx = 400;
+    const QString png = base.path() + "/tall.png";
+    QImage tall(8, tallPx, QImage::Format_RGB32);
+    tall.fill(Qt::red);
+    expect(tall.save(png), "the test writes an image", png);
+#ifdef Q_OS_WIN
+    const QString image = "//localhost/" + png.left(1) + "$" + png.mid(2); // C:/x is \\localhost\C$\x
+#else
+    const QString image = png;
+#endif
+    QLabel rich("<img src=\"" + image + "\">");
+    rich.setTextFormat(Qt::RichText);
+    expect(rich.sizeHint().height() >= tallPx, "the test sees a rich text label load an image", image);
+    const QString urlWithImages = "<img src=\"" + image + "\"><img src=\"\\\\192.0.2.1\\s\\a.png\">http://e.test/";
+    app->currentProject = "e";
+    app->SetProfile("CurrentUrl", urlWithImages);
+    app->writeSettings(false);
+    app->currentProject = "b";
+    QElapsedTimer shown;
+    shown.start();
+    type(name, "e");
+    const int height = tab->label03->sizeHint().height();
+    expect(tab->label03->text() == urlWithImages && height < tallPx && shown.elapsed() < 3000, "a project's URL loads no image",
+           QString("%1 px, %2 ms").arg(height).arg(shown.elapsed()));
 
     name->selectAll();
     QKeyEvent erase(QEvent::KeyPress, Qt::Key_Backspace, Qt::NoModifier);
@@ -1491,15 +1519,91 @@ static void sizeAndPauseFields(HTTraQt *app)
 }
 
 
+// Does OK, or "Save as default", refuse a number out of its range, name the range and save nothing?
+static void rangeRefused(HTTraQt *app)
+{
+    QStringList boxes;
+    QTimer closer;
+    QObject::connect(&closer, &QTimer::timeout, &closer, [&boxes] {
+        if (QMessageBox *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
+            boxes << box->text();
+            box->button(QMessageBox::Yes)->click();
+        }
+    });
+    closer.start(20);
+    app->initOptions();
+    const QVariant timeout = cOptions::prOptions["TimeOut"];
+    OptionsDialog d(app);
+    d.show();
+    QComboBox *box = d.findChild<QComboBox *>("labelTimeout");
+    QLocale::setDefault(QLocale(QLocale::English)); // "1,200" would have a group separator
+    const QString range = cTranslator::translate(_NUMBER_RANGE).arg("0", "1200");
+
+    for (const QString typed : {"2000", "9999"}) { // the second refusal lost the selection on close
+        typeIn(box, typed);
+        d.findChild<QPushButton *>("buttonOk")->click();
+        expect(boxes == QStringList{range} && d.isVisible() && (d.focusWidget() == box || d.focusWidget() == box->lineEdit()) && box->lineEdit()->selectedText() == typed, "OK refuses " + typed + ", selects it and names the range", boxes.join(" | "));
+        expect(cOptions::prOptions["TimeOut"] == timeout, "OK saves no option for " + typed, cOptions::prOptions["TimeOut"].toString());
+        boxes.clear();
+    }
+
+    QSettings saved = userSettings();
+    const QStringList keys = saved.allKeys();
+    QMap<QString, QVariant> before;
+
+    for (const QString &k : keys) {
+        before[k] = saved.value(k);
+    }
+
+    d.findChild<QPushButton *>("pushDefault")->click();
+    saved.sync();
+    QMap<QString, QVariant> after;
+
+    for (const QString &k : saved.allKeys()) {
+        after[k] = saved.value(k);
+    }
+
+    expect(boxes == QStringList{range} && after == before, "Save as default refuses it and saves nothing", boxes.join(" | "));
+    boxes.clear();
+    typeIn(box, "1200");
+    QComboBox *links = d.findChild<QComboBox *>("comboMaxLinks"); // on the Limits page, with a 10-digit maximum
+    typeIn(links, "2147483648");
+    d.findChild<QPushButton *>("buttonOk")->click();
+    expect(boxes == QStringList{cTranslator::translate(_NUMBER_RANGE).arg("0", "2147483647")} && links->isVisible(), "OK refuses a Limits value past 2147483647", boxes.join(" | "));
+    boxes.clear();
+    typeIn(links, "");
+    QComboBox *rate = d.findChild<QComboBox *>("comboMaxConn"); // its range ends at FLT_MAX
+    typeIn(rate, "340282346638528959811704183484516925440");
+    d.findChild<QPushButton *>("buttonOk")->click();
+    expect(boxes == QStringList{cTranslator::translate(_NUMBER_REFUSED)}, "OK refuses a rate past FLT_MAX without the range", boxes.join(" | "));
+    boxes.clear();
+    typeIn(rate, "");
+    d.findChild<QPushButton *>("buttonOk")->click();
+    expect(boxes.isEmpty() && !d.isVisible() && cOptions::prOptions["TimeOut"].toInt() == 1200, "OK takes 1200", boxes.join(" | "));
+
+    // The engine takes a loaded value past the range, so OK keeps it.
+    cOptions::prOptions["TimeOut"] = 3600;
+    OptionsDialog loaded(app);
+    loaded.show();
+    loaded.findChild<QPushButton *>("buttonOk")->click();
+    expect(boxes.isEmpty() && cOptions::prOptions["TimeOut"].toInt() == 3600, "OK keeps a loaded 3600", boxes.join(" | "));
+    QLocale::setDefault(QLocale::c());
+}
+
+
 // Does "Save as default" change the defaults only, so Cancel still leaves the project as it was?
 static void saveDefaultKeepsProject(HTTraQt *app)
 {
-    QTimer answerer; // types the build string, then answers No to selecting it
-    QObject::connect(&answerer, &QTimer::timeout, &answerer, [] {
+    QTimer answerer; // types the build string, answers No to selecting it, and saveAnswer to saving the defaults
+    int asked = 0;
+    QMessageBox::StandardButton saveAnswer = QMessageBox::No;
+    QObject::connect(&answerer, &QTimer::timeout, &answerer, [&asked, &saveAnswer] {
         QWidget *w = QApplication::activeModalWidget();
 
         if (QMessageBox *box = qobject_cast<QMessageBox *>(w)) {
-            box->button(QMessageBox::No)->click();
+            const bool saving = box->text() == cTranslator::translate(_SAVEDEFAULT);
+            asked += saving && box->defaultButton() == box->button(QMessageBox::No);
+            box->button(saving ? saveAnswer : QMessageBox::No)->click();
         } else if (w != nullptr && w->objectName() == "BuildStringDialog") {
             w->findChild<QLineEdit *>("lineEdit")->setText("%h/default");
             w->findChild<QPushButton *>("okButton")->click();
@@ -1511,6 +1615,12 @@ static void saveDefaultKeepsProject(HTTraQt *app)
     OptionsDialog d(app);
     d.findChild<QCheckBox *>("label1022")->setChecked(true);
     d.findChild<QPushButton *>("label1209")->click(); // the build string is saved by the page's own code, not the widget table
+    userSettings().remove("Near");
+    userSettings().remove("BuildString");
+    d.findChild<QPushButton *>("pushDefault")->click();
+    expect(asked == 1 && !userSettings().contains("Near") && !userSettings().contains("BuildString"),
+           "Save as default asks first with No as default, and No saves nothing");
+    saveAnswer = QMessageBox::Yes;
     d.findChild<QPushButton *>("pushDefault")->click();
     const auto projectKept = [] {
         return cOptions::prOptions["Near"].toInt() == 0 && cOptions::prOptions["BuildString"] == "%h/project";
@@ -2796,6 +2906,7 @@ int main(int argc, char *argv[])
     typedLimits(app);
     typedNumbers(app);
     sizeAndPauseFields(app);
+    rangeRefused(app);
     connectionsField(app);
     unparsedNumber(app);
     mimePresets(app);

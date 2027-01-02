@@ -14,8 +14,10 @@
 #include <QHeaderView>
 #include <QHelpEvent>
 #include <QImage>
+#include <QProxyStyle>
 #include <QPushButton>
 #include <QStandardPaths>
+#include <QStyleOptionViewItem>
 #include <QThread>
 #include <QToolTip>
 #include "httraqt.h"
@@ -48,6 +50,25 @@ QImage drawn(QTableWidget *sheet, int row, int column)
     QCoreApplication::processEvents();
     return sheet->viewport()->grab(sheet->visualRect(sheet->model()->index(row, column))).toImage();
 }
+
+// Records the text of each item view cell the style draws.
+class TextRecorder : public QProxyStyle
+{
+    public:
+        mutable QStringList texts;
+
+        void drawControl(ControlElement element, const QStyleOption *option, QPainter *painter,
+                         const QWidget *widget) const override
+        {
+            if (const QStyleOptionViewItem *item = qstyleoption_cast<const QStyleOptionViewItem *>(option)) {
+                if (element == CE_ItemViewItem) {
+                    texts.append(item->text);
+                }
+            }
+
+            QProxyStyle::drawControl(element, option, painter, widget);
+        }
+};
 
 QPushButton *skipButton(QTableWidget *sheet, int row)
 {
@@ -220,6 +241,34 @@ int main(int argc, char **argv)
 
     expect(sheet->columnWidth(FILENAME_COLUMN) == sheet->viewport()->width() - others, "the file column takes the free width",
            QString("%1 != %2 - %3").arg(sheet->columnWidth(FILENAME_COLUMN)).arg(sheet->viewport()->width()).arg(others));
+
+    // A right-to-left layout draws the URL as if isolated.
+    sheet->setLayoutDirection(Qt::RightToLeft);
+    QTableWidgetItem *file = sheet->item(1, FILENAME_COLUMN);
+    const QString before = file->text();
+    const QString url = "127.0.0.1:18099/page4.html";
+    file->setText(url);
+    TextRecorder *recorder = new TextRecorder();
+    sheet->setStyle(recorder);
+    drawn(sheet, 1, FILENAME_COLUMN);
+    sheet->setStyle(nullptr);
+    const QString wrapped = QChar(0x2068) + url + QChar(0x2069);
+    expect(recorder->texts.contains(wrapped), "a right-to-left layout isolates the file", recorder->texts.join(" | "));
+    delete recorder;
+    const QImage plain = drawn(sheet, 1, FILENAME_COLUMN);
+    file->setText(QChar(0x2068) + url + QChar(0x2069));
+    const QImage isolated = drawn(sheet, 1, FILENAME_COLUMN);
+    file->setText(QChar(0x2067) + url + QChar(0x2069));
+    const QImage reversed = drawn(sheet, 1, FILENAME_COLUMN);
+    file->setText(before);
+    sheet->unsetLayoutDirection();
+    const QString drawing = QString("same as isolated %1, differs from reversed %2").arg(plain == isolated).arg(plain != reversed);
+#ifdef Q_OS_WIN
+    // TODO: Windows CI draws these cells differently, so only print the result there.
+    std::printf("NOTE: right-to-left file drawing: %s\n", qPrintable(drawing));
+#else
+    expect(!plain.isNull() && plain == isolated && plain != reversed, "a right-to-left layout keeps the file's order", drawing);
+#endif
 
     // The bar shows its value, and greys while the mirror is paused.
     app.engine.rows[1].sizeTotal = 2048;

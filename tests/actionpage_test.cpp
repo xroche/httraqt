@@ -4,6 +4,7 @@
 // This test checks the URL page's action combo: Update on a cached project, the Continue check, its description, and what keeps or restores it.
 // It also checks that screen readers read the page titles as headings.
 
+#include "testacl.h" // before httraqt.h, whose "using namespace std" makes the byte of windows.h ambiguous
 #include <cstdio>
 #include <cstdlib>
 #include <QAbstractButton>
@@ -313,6 +314,45 @@ int main(int argc, char **argv)
         if (combo()->currentIndex() != Download) {
             fail("a new project took the action from the defaults");
         }
+
+#ifdef Q_OS_WIN
+        // A project under a base folder that everyone reads. Each check prints, so one failure does not hide the next.
+        const QString shared = base + "/shared";
+        QFile old(shared + "/old/hts-cache/winprofile.ini");
+
+        if (!QDir().mkpath(shared) || !shareWithEveryone(shared) || !QDir().mkpath(shared + "/old/hts-cache")
+                || !old.open(QIODevice::WriteOnly) || old.write("[Main]\n") < 0) {
+            fail("cannot make the shared projects");
+        }
+
+        old.close();
+        app->currentWorkDir = shared;
+        bool aclOk = true;
+        const auto check = [&aclOk](bool ok, const char *what) {
+            if (!ok) {
+                std::printf("FAIL: %s\n", what);
+                aclOk = false;
+            }
+        };
+
+        for (const char *name : {"new", "old"}) {
+            app->currentProject = name;
+            const QString cache = shared + "/" + name + "/hts-cache";
+            check(app->writeSettings(false), "a project in a shared folder is saved");
+            check(onlyOwnerReads(cache + "/winprofile.ini"), "its winprofile.ini is owner-only");
+            check(onlyOwnerReads(cache), "its hts-cache is owner-only");
+        }
+
+        // Save options as writes outside hts-cache, where the folder keeps its rights.
+        check(app->saveOptionsTo(shared + "/saved.ini") && onlyOwnerReads(shared + "/saved.ini"), "a profile saved as is owner-only");
+        check(app->saveOptionsTo(shared + "/saved.ini") && onlyOwnerReads(shared + "/saved.ini"), "and stays so when saved again");
+
+        if (!aclOk) {
+            fail("a saved profile is readable by others");
+        }
+
+        app->currentWorkDir = base;
+#endif
 
         app->writeSettings(true);
 

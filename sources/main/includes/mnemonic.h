@@ -15,7 +15,9 @@ class QWidget;
 /// Each pair is a text and its preferred letter. The text gets its preferred letter when it holds it,
 /// else its first letter no earlier text took. A null letter means no preferred letter.
 /// A text left with no free letter takes one from an earlier text that can move to another of its own.
-/// Only letters with a case can be Alt letters, so Chinese and Japanese texts get none.
+/// Only letters with a case can be Alt letters. Except on macOS, a text with no cased letter, such as Chinese or
+/// Japanese, gets "(&X)" before its final colon or ellipsis. X is the first free one of its preferred letter, the
+/// first letter of its English catalog text, and A to Z.
 /// A text that already holds an '&' letter, as some catalog texts do, stays as it is and reserves that letter.
 /// An '&' before no letter, as in "Save & exit", becomes "&&" so that it shows.
 QStringList withMnemonics(const QList<QPair<QString, QChar> > &items);

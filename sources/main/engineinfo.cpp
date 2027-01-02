@@ -5,7 +5,10 @@
 #include <htsglobal.h>
 #include <htsopt.h>
 
+#include <QSysInfo>
+
 #include "includes/engineinfo.h"
+#include "version.h"
 
 QString engineVersionText(const char *version, const char *features)
 {
@@ -28,6 +31,53 @@ QUrl updateUrl(const QString &language)
 #endif
 
     return QUrl(QString::asprintf(HTS_UPDATE_WEBSITE, platform, language.toUtf8().constData()));
+}
+
+static const char newIssue[] = "https://github.com/xroche/httraqt/issues/new?template=";
+
+// Encodes every reserved character, so GitHub never reads '+' as a space.
+static QByteArray queryItem(const char *id, const QString &value)
+{
+    return '&' + QByteArray(id) + '=' + QUrl::toPercentEncoding(value);
+}
+
+QUrl bugReportUrl(const QString &crash)
+{
+    // Windows may cut a longer URL with no error, so crash is cut first to keep the whole URL under this.
+    const qsizetype maxLength = 1999;
+    QByteArray url = QByteArray(newIssue).append("bug.yml");
+
+    url += queryItem("httraqt", QStringLiteral(HTTQTVERSION));
+    url += queryItem("httrack", engineVersionText(hts_version(), hts_is_available()));
+    url += queryItem("os", QSysInfo::prettyProductName() + ", " + QSysInfo::currentCpuArchitecture());
+    url += queryItem("qt", QString::fromLatin1(qVersion()));
+
+    const QByteArray crashKey = "&crash=";
+    QByteArray cut;
+
+    for (qsizetype i = 0; i < crash.size();) {
+        // Never split a surrogate pair.
+        const qsizetype n = crash.at(i).isHighSurrogate() && i + 1 < crash.size() ? 2 : 1;
+        const QByteArray encoded = QUrl::toPercentEncoding(crash.mid(i, n));
+
+        if (encoded.size() > maxLength - url.size() - crashKey.size() - cut.size()) {
+            break;
+        }
+
+        cut += encoded;
+        i += n;
+    }
+
+    if (!cut.isEmpty()) {
+        url += crashKey + cut;
+    }
+
+    return QUrl::fromEncoded(url, QUrl::StrictMode);
+}
+
+QUrl featureRequestUrl()
+{
+    return QUrl::fromEncoded(QByteArray(newIssue).append("feature.yml"), QUrl::StrictMode);
 }
 
 const httrackp *engineDefaults()

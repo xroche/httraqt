@@ -36,6 +36,38 @@ int main()
     // first, before any engine call
     expectWords("www.example.com#httrack-bundle=example.com", {}, "a login for the site's own domain, before any mirror");
 
+    // The Web Addresses box refuses what the engine cannot copy, and names it.
+    const struct {
+        const char *box;
+        const char *refused;
+    } addresses[] = {
+        {"www.example.com HTTPS://a/ ftp://b/ file:///tmp/x localhost:8080 [::1]:80/ bob:pw@host:1/ //c/", nullptr},
+        {"a/ +mailto:x http://h?a=b:c http://h#x:y -mime:x b/", nullptr},
+        {"a/\nmailto:x", "mailto:x"},
+        {"a/ gopher://b/", "gopher://b/"},
+        {"http:///x", "http:///x"},
+        {"https://", "https://"},
+        {"http://u@/", "http://u@/"},
+        {"host:port/", "host:port/"},
+        {"[::1", "[::1"},
+        {"a/ http:// b/", "http://"},
+        {"http://u:p?w@h/ http://u:a?b#c\\d@h/ //u:p#w@h u:p?w@h:80/x http://h\\x http://u:p@ss@h/ a/?x=y@z", nullptr},
+        {"a/ -%X X-Key:abc -%b ::1 -@H a:1,b:2 -%C a:8080=b -%F <!--x:y-->", nullptr},
+        {"a/ -* mailto:x", "mailto:x"},
+        {"svn+ssh://h/", "svn+ssh://h/"},
+        {"h:65535/ h:65536/", "h:65536/"},
+        {"http:127.0.0.1:80/x HTTP:h/ Ftp:h file:x h:018777/", nullptr},
+        {"h:1/ h:0/", "h:0/"},
+        {"h:99999999999/", "h:99999999999/"},
+        {"http://u:a/b@h/", "http://u:a/b@h/"},
+    };
+
+    for (const auto &a : addresses) {
+        int at = -1;
+        const QString got = refusedAddress(a.box, &at);
+        expect(a.refused == nullptr ? got.isNull() : got == a.refused && QString(a.box).mid(at, got.size()) == got, a.box);
+    }
+
     // The split must be the engine's own.
     for (const char *text : {"a b", "  +*.gif\t-*.png\r\n+x\v\f-y ", "", " \n ", "a,b c=d", "\"q r\""}) {
         QStringList engine;

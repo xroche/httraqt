@@ -31,8 +31,7 @@ std::optional<QString> copyCookiesIntoProject(const QString &chosen, const QStri
     }
 
     if (from.canonicalFilePath() == QFileInfo(jar).canonicalFilePath()) {
-        makePrivateFile(jar);
-        return jar;
+        return makePrivateFile(jar) ? std::optional<QString>(jar) : std::nullopt;
     }
 
     QFile in(path);

@@ -28,6 +28,7 @@
 #include "includes/attention.h"
 
 #include "includes/cmdquote.h"
+#include "includes/crashreport.h"
 #include <QMutexLocker>
 
 #include <time.h>
@@ -257,6 +258,7 @@ hts_challenge_action wrapper_challenge(t_hts_callbackarg *carg, httrackp *opt,
 void httraq_main(EngineSession &session, bool relogin)
 {
     {
+        CrashThread named("engine");
         CHAIN_FUNCTION(session.opt(), init, wrapper_init, &session);
         CHAIN_FUNCTION(session.opt(), end,  wrapper_end, &session);
         CHAIN_FUNCTION(session.opt(), query2, wrapper_query2, &session);

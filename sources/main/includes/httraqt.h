@@ -70,6 +70,7 @@ using namespace std;
 #include "htsbrowserlogin.h"
 #include "relogin.h"
 #include "mirrorend.h"
+#include "mirrorlock.h"
 
 #include "ui_mainForm.h"
 
@@ -198,6 +199,10 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         /// Only the macOS Window menu shows Minimize and Zoom.
         QAction *minimizeAct = nullptr;
         QAction *zoomAct = nullptr;
+        /// Window > Show project tree, on every system.
+        QAction *treeAct = nullptr;
+        /// The menu reopens the tree at this width, and 0 means its size hint.
+        int treeWidth = 0;
         void setLangGUI();
         void translateActions();
         void translateActions(QAction* act, int id);
@@ -261,7 +266,7 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         /// Opens a URL in the browser and returns false when none opened. Tests replace it.
         bool (*urlOpener)(const QUrl &url) = QDesktopServices::openUrl;
         /// Opens @p url in the browser, or says that no browser opened.
-        void openInBrowser(const QUrl &url);
+        void openInBrowser(const QUrl &url, QWidget *parent = nullptr);
         /// Opens help page @p url in the browser, or says over @p parent (default: this window) that the help was not found.
         void openHelp(const QUrl &url, QWidget *parent = nullptr);
         /// Makes F1 in @p dialog open help page @p url, as WinHTTrack's dialogs do.
@@ -298,8 +303,10 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
         /// As in WinHTTrack, a double-clicked .whtt opens as a project and any other file in its own program.
         /// A file that is not a web page, an image, a style sheet or a text asks first.
         void openTreeItem(const QModelIndex &index);
-        /// Switches panes, as WinHTTrack's F6 does. An empty tree is skipped.
+        /// Switches panes, as WinHTTrack's F6 does. An empty or closed tree is skipped.
         void switchPane();
+        /// Opens or closes the project tree pane, so that no splitter drag is needed.
+        void showTree(bool on);
         void setLang(QAction* mnu);
         /// Asks during a mirror, or before dropping changed wizard input. A running mirror stops first.
         void quit();
@@ -431,7 +438,7 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
 
 
     public:
-        QPixmap mainpix;
+        QIcon bannerIcon;
         QTimer *timerProgressUpdate;
         QTimer *timerDirRefresh;
         enum Page { StartPage, NewProjPage, OptionsPage, ConfirmPage, ProgressPage, FinalPage, PageCount }; // index in widgets[]
@@ -490,6 +497,7 @@ class HTTraQt: public QMainWindow, public Ui::MainWindow, public cTranslator, pu
 
     public:
         EngineSession engine;
+        MirrorLock mirrorLock;
         bool quitConfirmed = false;
         /// Has a project name passed the project page? File > New then starts a second program.
         bool projectChosen = false;

@@ -254,6 +254,8 @@
     <addaction name="checkAct"/>
     <addaction name="contentAct"/>
     <addaction name="stepByStepAct"/>
+    <addaction name="reportBugAct"/>
+    <addaction name="suggestAct"/>
     <addaction name="separator"/>
     <addaction name="aboutAct"/>
     <addaction name="aboutQtAct"/>
@@ -384,6 +386,16 @@
   <action name="aboutAct">
    <property name="text">
     <string>About HTTraQt</string>
+   </property>
+  </action>
+  <action name="reportBugAct">
+   <property name="text">
+    <string>Report a bug</string>
+   </property>
+  </action>
+  <action name="suggestAct">
+   <property name="text">
+    <string>Suggest an improvement</string>
    </property>
   </action>
   <action name="checkAct">

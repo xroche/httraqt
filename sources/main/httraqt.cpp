@@ -204,6 +204,7 @@ void HTTraQt::launch()
     connect(engine.thread.get(), &QThread::finished, this, &HTTraQt::threadFinished);
 
     keepAwakeStart();
+    mirrorLock.hold(currentProjectDir());
     engine.thread->start();
     statusBar()->clearMessage(); // the idle text now names the mirror
 }
@@ -309,8 +310,9 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
 
     readGUISettings();
 
-    // QIcon picks the @2x file on a HiDPI screen, QPixmap does not.
-    mainpix = QPixmap(QIcon(":/icons/httrack-banner.png").pixmap(QSize(280, 70), qApp->devicePixelRatio()));
+    // Both files, so the banner stays sharp on a screen with a higher scale than the one it started on.
+    bannerIcon.addFile(":/icons/httrack-banner.png");
+    bannerIcon.addFile(":/icons/httrack-banner@2x.png");
 
     // The 16 to 24 px files are hinted by hand, so each size gets its own file.
     QIcon icon;
@@ -425,7 +427,7 @@ HTTraQt::HTTraQt(QWidget* parent, Qt::WindowFlags flags)
 
     // Without catalogs the built-in English is expected, so only a failed catalog load is an error.
     if (!langLoaded && !catalogs.isEmpty()) {
-        MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), translate(_LANGFILE_FAILED), QMessageBox::Critical);
+        MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), translate(_LANGFILE_FAILED), QMessageBox::Warning);
 
         currentLang = "English";
         selectedLang = "en";
@@ -452,6 +454,7 @@ void HTTraQt::threadFinished()
     const QString message = readMirrorError(engine.opt());
     const QString reason = readMirrorReason(engine.opt());
     keepAwakeStop();
+    mirrorLock.release();
     abortRelogin();
 
     // Cancel the options dialog like WinHTTrack does, because its OK can no longer reach the mirror.
@@ -516,6 +519,29 @@ void HTTraQt::threadFinished()
     }
 }
 
+
+
+void HTTraQt::showTree(bool on)
+{
+    QList<int> sizes = splitter_2->sizes();
+    const int total = sizes.value(0) + sizes.value(1);
+
+    if (on) {
+        const int width = treeWidth > 0 ? treeWidth : dirView->sizeHint().width();
+        splitter_2->setSizes({width, qMax(0, total - width)});
+        updateDirViewFocus();
+        return;
+    }
+
+    treeWidth = sizes.value(0);
+
+    if (dirView->hasFocus()) {
+        switchPane(); // the focus must not stay in a closed pane
+    }
+
+    splitter_2->setSizes({0, total});
+    updateDirViewFocus();
+}
 
 
 void HTTraQt::switchPane()
@@ -716,6 +742,14 @@ void HTTraQt::createActions()
     menuWindow->insertSeparator(hideAct);
 #endif
 
+    treeAct = new QAction(this);
+    treeAct->setCheckable(true);
+    menuWindow->insertAction(hideAct, treeAct); // after the macOS Minimize and Zoom, which come first there
+    menuWindow->insertSeparator(hideAct);
+    connect(menuWindow, &QMenu::aboutToShow, this, [this] { treeAct->setChecked(splitter_2->sizes().value(0) > 0); });
+    connect(treeAct, &QAction::triggered, this, &HTTraQt::showTree);
+    connect(splitter_2, &QSplitter::splitterMoved, this, &HTTraQt::updateDirViewFocus);
+
     restAct = new QAction(translate(_OPEN), this);
     connect(restAct, &QAction::triggered, this, &HTTraQt::restoreWindow);
 
@@ -731,6 +765,14 @@ void HTTraQt::createActions()
     connect(contentAct, &QAction::triggered, this, &HTTraQt::contens);
 
     connect(stepByStepAct, &QAction::triggered, this, &HTTraQt::stepByStep);
+
+    connect(reportBugAct, &QAction::triggered, this, [this] {
+        openInBrowser(bugReportUrl());
+    });
+
+    connect(suggestAct, &QAction::triggered, this, [this] {
+        openInBrowser(featureRequestUrl());
+    });
 
     connect(aboutAct, &QAction::triggered, this, &HTTraQt::about);
 
@@ -952,10 +994,10 @@ void HTTraQt::contens()
 }
 
 
-void HTTraQt::openInBrowser(const QUrl &url)
+void HTTraQt::openInBrowser(const QUrl &url, QWidget *parent)
 {
     if (!urlOpener(url)) {
-        MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), translate(_NOBROWSER).arg(url.isLocalFile() ? QDir::toNativeSeparators(url.toLocalFile()) : url.toDisplayString()), QMessageBox::Warning);
+        MessageBox::exec(parent ? parent : this, QStringLiteral(PROGRAM_NAME), translate(_NOBROWSER).arg(url.isLocalFile() ? QDir::toNativeSeparators(url.toLocalFile()) : url.toDisplayString()), QMessageBox::Warning);
     }
 }
 
@@ -1440,8 +1482,8 @@ void HTTraQt::aboutQt()
 
 void HTTraQt::linkBanner(QToolButton *banner)
 {
-    banner->setIcon(QIcon(mainpix));
-    banner->setIconSize(mainpix.deviceIndependentSize().toSize());
+    banner->setIcon(bannerIcon);
+    banner->setIconSize(QSize(280, 70));
     banner->setFixedSize(banner->iconSize() + QSize(12, 12)); // the focus frame needs room around the logo
     banner->setAutoRaise(true);
     banner->setCursor(Qt::PointingHandCursor);
@@ -1491,6 +1533,12 @@ void HTTraQt::setDirViewRoot(const QString &dir)
 
 void HTTraQt::updateDirViewFocus()
 {
+    // The page cannot be closed, so a laid-out splitter gives it a width.
+    if (splitter_2->sizes().value(0) == 0 && splitter_2->sizes().value(1) > 0) {
+        dirView->setFocusPolicy(Qt::NoFocus); // Tab and F6 skip a closed tree
+        return;
+    }
+
     dirView->setFocusPolicy(dModel.rowCount(dirView->rootIndex()) > 0 ? dirViewFocus : Qt::ClickFocus);
 }
 

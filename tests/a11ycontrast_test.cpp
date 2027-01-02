@@ -41,6 +41,7 @@ static const QMap<QString, QString> lookGaps = {
     {"dark HighlightedText on Highlight", "Qt's own selection colours, which the app does not set"},
     {"light HighlightedText on Highlight", "Qt's own selection colours, which the app does not set"},
     {"dark AboutDialog::label link", "Qt's dark link colour, which the app does not set"},
+    {"dark AboutDialog::label_3 link", "Qt's dark link colour, which the app does not set"},
     {"light PlaceholderText on Base", "Qt's half-transparent placeholder, which the app does not recolour yet"},
 };
 

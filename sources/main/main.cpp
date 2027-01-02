@@ -29,6 +29,7 @@
 #include <QObject>
 #include <QString>
 #include "includes/httraqt.h"
+#include "includes/crashreport.h"
 #include "includes/engineinfo.h"
 #include "includes/projectfiles.h"
 #include "includes/readablehelp.h"
@@ -82,6 +83,12 @@ int main(int argc, char *argv[])
     }
 
     app.setApplicationVersion(QString(HTTQTVERSION) + ", HTTrack engine " + engineVersionText(hts_version(), hts_is_available()));
+    if (!installCrashHandler()) {
+        fputs(qPrintable("httraqt: no crash reports, cannot write to " + crashReportDir() + "\n"), stderr);
+    }
+
+    // Test hook: crash now, to check the report.
+    crashForTest(qEnvironmentVariable("HTTRAQT_CRASH_TEST"));
     QCommandLineParser parser;
     setupCommandLine(parser);
     // process() would exit on an unknown option.

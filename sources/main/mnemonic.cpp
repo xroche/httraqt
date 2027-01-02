@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Xavier Roche
 
 #include "includes/mnemonic.h"
+#include "includes/translator.h"
 
 #include <QAbstractButton>
 #include <QHash>
@@ -33,6 +34,7 @@ static bool isCased(QChar c)
 }
 
 // Returns @p text with "&&" for each '&' that marks no letter, as in "Save & exit", so Qt shows it.
+// An '&' before a letter with no case, as in the Chinese catalog's "&语言", is dropped.
 static QString literalAmpersands(const QString &text)
 {
     QString out;
@@ -43,6 +45,8 @@ static QString literalAmpersands(const QString &text)
         } else if (i + 1 < text.size() && (text[i + 1] == '&' || isCased(text[i + 1]))) {
             out += text.mid(i, 2);
             i++;
+        } else if (i + 1 < text.size() && text[i + 1].isLetter()) {
+            continue;
         } else {
             out += "&&";
         }
@@ -50,6 +54,41 @@ static QString literalAmpersands(const QString &text)
 
     return out;
 }
+
+// Does @p text hold letters, but none that can be an Alt letter, as a Chinese or Japanese text?
+static bool uncased(const QString &text)
+{
+    bool letters = false;
+
+    for (const QChar c : text) {
+        if (isCased(c)) {
+            return false;
+        }
+
+        letters = letters || c.isLetter();
+    }
+
+    return letters;
+}
+
+// Returns @p text with "(&X)" before its trailing colon or ellipsis, as Chinese and Japanese Windows programs do.
+// @p text must hold a letter.
+static QString withLetterSuffix(const QString &text, QChar letter)
+{
+    int end = text.size();
+
+    while (QString(":\uFF1A.\u2026 ").contains(text[end - 1])) {
+        end--;
+    }
+
+    return text.left(end) + "(&" + letter + ")" + text.mid(end);
+}
+
+#ifdef Q_OS_MACOS
+static const bool letterSuffix = false;
+#else
+static const bool letterSuffix = true;
+#endif
 
 enum { Nobody = -2, Catalog = -1 };
 
@@ -76,6 +115,18 @@ static bool place(int i, const QStringList &texts, QList<int> &at, QHash<QChar, 
     }
 
     return false;
+}
+
+// Returns the first letter of the English catalog text shown as @p text, or a null letter.
+static QChar englishLetter(const QString &text)
+{
+    for (const QChar c : cTranslator::englishOf(text)) {
+        if (c.isLetter()) {
+            return c.toUpper();
+        }
+    }
+
+    return QChar();
 }
 
 QStringList withMnemonics(const QList<QPair<QString, QChar> > &items)
@@ -132,6 +183,28 @@ QStringList withMnemonics(const QList<QPair<QString, QChar> > &items)
         }
     }
 
+    // These come last, so cased texts keep their letters. macOS shows no Alt letter, so "(X)" would be noise there.
+    for (int i = 0; i < texts.size() && letterSuffix; i++) {
+        if (!uncased(texts[i])) {
+            continue;
+        }
+
+        QString candidates = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+        const QChar want = items[i].second.isNull() ? englishLetter(items[i].first) : items[i].second.toUpper();
+
+        if (candidates.contains(want)) {
+            candidates.prepend(want);
+        }
+
+        for (const QChar c : candidates) {
+            if (!owner.contains(c)) {
+                owner[c] = i;
+                texts[i] = withLetterSuffix(texts[i], c);
+                break;
+            }
+        }
+    }
+
     for (int i = 0; i < texts.size(); i++) {
         if (at[i] >= 0) {
             texts[i].insert(at[i], '&');
@@ -140,6 +213,7 @@ QStringList withMnemonics(const QList<QPair<QString, QChar> > &items)
 
     return texts;
 }
+
 
 
 // The text the widget had before giveMnemonics() added its '&', and the text it set.
@@ -196,7 +270,8 @@ void giveMnemonics(const QList<QWidget *> &scopes, const QStringList &taken)
     for (QWidget *w : widgets) {
         const QString text = mnemonicText(w);
         // A text this function lettered goes back to its own, so a second call does not add a second '&'.
-        items << qMakePair(text == w->property(textSet).toString() ? w->property(textBefore).toString() : text, QChar());
+        const QString own = text == w->property(textSet).toString() ? w->property(textBefore).toString() : text;
+        items << qMakePair(own, QChar());
     }
 
     const QStringList texts = withMnemonics(items);

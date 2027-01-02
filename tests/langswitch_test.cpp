@@ -10,6 +10,7 @@
 #include <QActionGroup>
 #include <QApplication>
 #include <QFile>
+#include <QMessageBox>
 #include <QInputDialog>
 #include <QSettings>
 #include <QStatusBar>
@@ -202,7 +203,8 @@ int main(int argc, char *argv[])
     const QString names = tmp.filePath("names.txt");
     QFile namesFile(names);
 
-    if (!namesFile.open(QIODevice::WriteOnly) || namesFile.write("Hours\nTest-Stunden\nProjects\nTest-Projekte\n") <= 0) {
+    if (!namesFile.open(QIODevice::WriteOnly) || namesFile.write("Hours\nTest-Stunden\nProjects\nTest-Projekte\n"
+                                                                            "Type a new project name, \\r\\nor select existing project to update/resume\nTest-Name\n") <= 0) {
         std::printf("FAIL: cannot write the test catalog\n");
         return 1;
     }
@@ -244,6 +246,44 @@ int main(int argc, char *argv[])
 
     if (!quiet.isEmpty() || warnings != QStringList() << "httraqt: no Qt catalog for fr, so Qt's own texts stay in English") {
         std::printf("FAIL: the Qt catalog warnings are '%s'\n", qPrintable(warnings.join("' '")));
+        failures++;
+    }
+
+    // A catalog that fails to load warns, and English replaces it in the GUI and the menu.
+    for (auto &c : app->catalogs) {
+        if (c.fileBase == "Deutsch") {
+            c.engineFile = names;
+        }
+    }
+
+    app->activatePage(1); // before the switch, so only the switch can translate the name's hint
+    pick(app, "Deutsch");
+    const QWidget *name = app->findChild<QWidget *>("comboProjName");
+
+    if (name == nullptr || name->accessibleDescription() != "Test-Name") {
+        std::printf("FAIL: after a switch the empty project name asks '%s'\n", name ? qPrintable(name->accessibleDescription()) : "(none)");
+        failures++;
+    }
+
+    QStringList boxes;
+    QTimer answer;
+    QObject::connect(&answer, &QTimer::timeout, &answer, [&boxes] {
+        if (QMessageBox *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
+            boxes << box->text() + (box->icon() == QMessageBox::Warning ? " (warning)" : "");
+            box->accept();
+        }
+    });
+    answer.start(20);
+    pick(app, "Francais");
+    answer.stop();
+    const QWidget *hoursNow = app->findChild<QWidget *>("labelHH");
+
+    expectQt("Cancel", 0, "a failed catalog");
+
+    if (boxes != QStringList(QString(cTranslator::engText[_LANGFILE_FAILED]) + " (warning)") || app->currentLang != "English"
+            || checkedLanguage(app) != "English" || hoursNow == nullptr || hoursNow->accessibleName() != "Hours") {
+        std::printf("FAIL: a failed catalog gave the boxes '%s' and left %s, checked %s\n", qPrintable(boxes.join("' '")),
+                    qPrintable(app->currentLang), qPrintable(checkedLanguage(app)));
         failures++;
     }
 

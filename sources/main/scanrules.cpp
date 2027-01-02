@@ -44,6 +44,63 @@ QStringList engineWords(const QString &text)
 }
 
 
+// Can the engine copy @p word? It puts "http://" before an address with no scheme it knows.
+static bool copiableAddress(const QString &word)
+{
+    static const QRegularExpression known("^(http|https|ftp|file):(//)?", QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression other("^[A-Za-z][A-Za-z0-9+.-]*://");
+    static const QRegularExpression hostAndPort("^(\\[[^\\]]*\\]|[^:\\[\\]]+)(:([0-9]*))?$");
+    const QRegularExpressionMatch m = known.match(word);
+
+    if (m.hasMatch() ? m.captured(1).toLower() == "file" : other.match(word).hasMatch()) {
+        return m.hasMatch();
+    }
+
+    // As the engine reads it: "//host" is "http://host", and the login runs to the last '@' before the first '/'.
+    QString rest = word.mid(m.hasMatch() ? m.capturedLength() : word.startsWith("//") ? 2 : 0);
+    rest = rest.mid(rest.left(rest.indexOf('/')).lastIndexOf('@') + 1); // left(-1) is the whole string
+    const QRegularExpressionMatch host = hostAndPort.match(rest.section(QRegularExpression("[/?#\\\\]"), 0, 0));
+    bool ok = false;
+    const int port = host.captured(3).toInt(&ok);
+    return host.hasMatch() && (host.captured(3).isEmpty() || (ok && port >= 1 && port <= 65535));
+}
+
+
+QString refusedAddress(const QString &box, int *at)
+{
+    const int n = box.size();
+    bool optionValue = false;
+
+    for (int i = 0; i < n;) {
+        while (i < n && isEngineBlank(box[i])) {
+            i++;
+        }
+
+        const int start = i;
+
+        while (i < n && !isEngineBlank(box[i])) {
+            i++;
+        }
+
+        const QString word = box.mid(start, i - start);
+        const bool rule = word.startsWith('+') || word.startsWith('-');
+
+        if (!word.isEmpty() && !rule && !optionValue && !copiableAddress(word)) {
+            if (at != nullptr) {
+                *at = start;
+            }
+
+            return word;
+        }
+
+        // A filter holds '*', '/' or '.', so this is an option, and the next word may be its value.
+        optionValue = word.startsWith('-') && !word.contains(QRegularExpression("[*/.]"));
+    }
+
+    return QString();
+}
+
+
 bool rulesHoldPreset(const QString &box, const QString &preset)
 {
     const QStringList rules = engineWords(preset);

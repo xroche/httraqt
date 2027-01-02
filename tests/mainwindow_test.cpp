@@ -190,7 +190,7 @@ void checkProjectErrors()
     QTimer answer;
     QObject::connect(&answer, &QTimer::timeout, &answer, [&boxText] {
         if (QMessageBox *m = question()) {
-            boxText = m->text();
+            boxText = m->text() + (m->icon() == QMessageBox::Warning ? "" : " (not a Warning icon)");
             m->accept();
         }
     });
@@ -238,6 +238,7 @@ void checkProjectErrors()
     app->dirView->setFocus(Qt::OtherFocusReason);
     page->testIt();
     expectFocus(projectBox("comboProjName"), "a missing name did not focus it");
+    expectBox(app->translate(_TYPENEWPROJ), "a missing name did not say so");
 }
 
 /// Leaving the name box keeps a typed name that differs from a project only by case.
@@ -297,9 +298,16 @@ void checkEmptyName()
         projectBox("comboProjName")->setEditText(name);
 
         if (app->buttonsWidget->nextButton->isEnabled() || info->text() != app->translate(_TYPENEWPROJ)
-                || noAlt(label->text()) != app->translate(_PROJNAME)) {
-            fail("Next is not greyed, or the info box does not ask for a name");
+                || noAlt(label->text()) != app->translate(_PROJNAME)
+                || projectBox("comboProjName")->accessibleDescription() != app->translate(_TYPENEWPROJ).simplified()) {
+            fail("Next is not greyed, or the info box and the name field do not ask for a name");
         }
+    }
+
+    projectBox("comboProjName")->setEditText("usable");
+
+    if (!projectBox("comboProjName")->accessibleDescription().isEmpty()) {
+        fail("a usable name still asks for a name");
     }
 
     QLabel *instruction = app->widgets[NewProject]->findChild<QLabel *>("labelInstruction");
@@ -614,11 +622,22 @@ void checkWindow()
     }
 
     const QToolButton *bannerButton = app->widgets[Start]->findChild<QToolButton *>("bannerButton");
-    const QImage shown = bannerButton->icon().pixmap(bannerButton->iconSize(), app->devicePixelRatio()).toImage();
-    const bool bannerWhole = bannerButton->iconSize() == QSize(280, 70) && shown == app->mainpix.toImage();
+    const auto bannerAt = [bannerButton](qreal ratio) {
+        return bannerButton->icon().pixmap(bannerButton->iconSize(), ratio).toImage().convertToFormat(QImage::Format_ARGB32);
+    };
+    const QImage one = QImage(":/icons/httrack-banner.png").convertToFormat(QImage::Format_ARGB32);
+    const QImage two = QImage(":/icons/httrack-banner@2x.png").convertToFormat(QImage::Format_ARGB32);
 
-    if (!bannerWhole || app->mainpix.deviceIndependentSize() != QSizeF(280, 70) || app->mainpix.devicePixelRatio() != app->devicePixelRatio()) {
-        fail("the welcome page has no 280x70 banner at the screen's pixel ratio, shown whole");
+    if (bannerButton->iconSize() != QSize(280, 70) || one.size() != QSize(280, 70) || bannerAt(1) != one || bannerAt(2) != two) {
+        fail("the welcome page has no 280x70 banner drawn from its file at each pixel ratio");
+    }
+
+    for (QWidget *field : {app->widgets[NewProject]->findChild<QWidget *>("comboProjName"), app->widgets[NewProject]->findChild<QWidget *>("comboProjCat"),
+                           app->widgets[NewProject]->findChild<QWidget *>("editBasePath"), app->widgets[Options]->findChild<QWidget *>("label1286")
+                          }) {
+        if (field == nullptr || field->maximumWidth() != QWIDGETSIZE_MAX) {
+            fail("a text field of the first pages has a maximum width");
+        }
     }
 
     // macOS draws a push button taller than its hint as a square bevel button.

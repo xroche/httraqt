@@ -102,17 +102,24 @@ void HTTraQt::setLang(QAction* mnu)
     mnu = langGroup->checkedAction();
     currentLang = mnu->data().toString();
 
-    if (getLangTable() == false) {
-        qDebug() << "setLang" << false;
+    // As at startup, a catalog that fails to load leaves English. With no catalog at all, English is built in.
+    const bool failed = !getLangTable() && findCatalog(catalogs, currentLang) >= 0;
+
+    if (failed) {
+        currentLang = "English";
+
+        for (QAction *act : actLangSelect) {
+            if (act->data().toString() == currentLang) {
+                act->setChecked(true);
+            }
+        }
     }
 
-    disconnect(langGroup, &QActionGroup::triggered, this, &HTTraQt::setLang);
-
-    mnu->setChecked(true);
-
-    connect(langGroup, &QActionGroup::triggered, this, &HTTraQt::setLang);
-
     setLangGUI();
+
+    if (failed) {
+        MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), translate(_LANGFILE_FAILED), QMessageBox::Warning);
+    }
 }
 
 
@@ -363,6 +370,7 @@ void HTTraQt::translateActions()
     // httrack's catalogs have no Minimize or Zoom, so Qt's own catalogs translate them.
     minimizeAct->setText(QCoreApplication::translate("QMdiSubWindow", "Minimize"));
     zoomAct->setText(QCoreApplication::translate("QShortcut", "Zoom"));
+    translateActions(treeAct, _SHOW_TREE);
     translateActions(hideAct, _HIDE);
     translateActions(restAct, _OPEN);
     translateActions(trayExitAct, quitCommandId);
@@ -372,6 +380,8 @@ void HTTraQt::translateActions()
     translateActions(checkAct, _CHECK_UPDATES);
     translateActions(stepByStepAct, _STEPBYSTEP);
     translateActions(contentAct, _CONTENTS);
+    translateActions(reportBugAct, _REPORT_A_BUG);
+    translateActions(suggestAct, _SUGGEST_IMPROVEMENT);
     translateActions(aboutAct, _ABOUTPROG);
     translateActions(aboutQtAct, _ABOUTQT);
 
@@ -414,6 +424,8 @@ void HTTraQt::translateActions()
     checkAct->setStatusTip(tip(_CHECK_UPDATES));
     contentAct->setStatusTip(tip(_CONTENTS));
     stepByStepAct->setStatusTip(tip(_STEPBYSTEP));
+    reportBugAct->setStatusTip(tip(_REPORT_A_BUG));
+    suggestAct->setStatusTip(tip(_SUGGEST_IMPROVEMENT));
     aboutAct->setStatusTip(tip(_ABOUTPROG));
     aboutQtAct->setStatusTip(tip(_ABOUTQT));
 }

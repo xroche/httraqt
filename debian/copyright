@@ -44,6 +44,7 @@ Files: .clang-tidy
        sources/main/browserlogin.cpp
        sources/main/catalogs.cpp
        sources/main/cookiesjar.cpp
+       sources/main/crashreport*.cpp
        sources/main/droppedurls.cpp
        sources/main/emphasis.cpp
        sources/main/engine*.cpp
@@ -59,6 +60,7 @@ Files: .clang-tidy
        sources/main/loginbackend.cpp
        sources/main/loginbundle.cpp
        sources/main/mirrorend.cpp
+       sources/main/mirrorlock.cpp
        sources/main/mnemonic.cpp
        sources/main/progresstext.cpp
        sources/main/projectfiles.cpp
@@ -85,6 +87,7 @@ Files: .clang-tidy
        sources/main/includes/catalogs.h
        sources/main/includes/cmdquote.h
        sources/main/includes/cookiesjar.h
+       sources/main/includes/crashreport*.h
        sources/main/includes/droppedurls.h
        sources/main/includes/emphasis.h
        sources/main/includes/engine*.h
@@ -100,6 +103,7 @@ Files: .clang-tidy
        sources/main/includes/loginbackend.h
        sources/main/includes/loginbundle.h
        sources/main/includes/mirrorend.h
+       sources/main/includes/mirrorlock.h
        sources/main/includes/mnemonic.h
        sources/main/includes/progresstext.h
        sources/main/includes/projectfiles.h
@@ -129,6 +133,7 @@ Files: .clang-tidy
        tests/*.cpp
        tests/*.h
        tests/*.mm
+       tests/crashreport_test.py
        tests/gen_reuse_toml_test.py
        tests/orca/README.md
        tests/orca/orca_walk.py

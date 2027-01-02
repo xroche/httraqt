@@ -24,6 +24,7 @@
 #include <QDropEvent>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QGuiApplication>
 #include <QMimeData>
 #include <QSettings>
 #include "includes/httraqt.h"
@@ -178,9 +179,35 @@ void HTTraQt::dropEvent(QDropEvent *event)
 }
 
 
+namespace
+{
+// A large mirror takes a while to delete.
+struct WaitCursor {
+    WaitCursor()
+    {
+        QGuiApplication::setOverrideCursor(Qt::WaitCursor);
+    }
+    ~WaitCursor()
+    {
+        QGuiApplication::restoreOverrideCursor();
+    }
+};
+}
+
+
 void HTTraQt::deleteProject()
 {
-    const QStringList paths = QFileDialog::getOpenFileNames(this, QString(translate(_DELPROJ)).remove('&'), currentWorkDir, projectFilter());
+    const QString title = cTranslator::withoutEllipsis(QString(translate(_DELPROJ)).remove('&'));
+    QFileDialog dialog(this, title, currentWorkDir, projectFilter());
+    dialog.setFileMode(QFileDialog::ExistingFiles);
+    dialog.setSupportedSchemes({QStringLiteral("file")});
+    dialog.setLabelText(QFileDialog::Accept, title);
+
+    if (dialog.exec() != QDialog::Accepted) {
+        return;
+    }
+
+    const QStringList paths = dialog.selectedFiles();
 
     if (paths.size() == 1) {
         deleteProjectPath(paths.first());
@@ -192,7 +219,8 @@ void HTTraQt::deleteProject()
 
 bool HTTraQt::projectInUse(const ProjectRef &project) const
 {
-    return currentTab >= 2 && folderHolds(project.dir(), currentProjectDir());
+    // This window's project counts from page 2 on, before its mirror is marked.
+    return (currentTab >= 2 && folderHolds(project.dir(), currentProjectDir())) || mirrorRunsIn(project.dir());
 }
 
 
@@ -267,12 +295,18 @@ void HTTraQt::deleteProjectPath(const QString &path)
 
     // Before the move, so the login's cookies never wait in the trash.
     forgetProjectLogin(project->dir());
-    bool taken = trashProject(*project);
+    bool taken = [&] {
+        WaitCursor wait;
+        return trashProject(*project);
+    }();
 
     if (!taken && MessageBox::confirm(this, QStringLiteral(PROGRAM_NAME), translate(_DELETE_FOREVER) + "\n" + shown, translate(_DELETE))) {
         QString failed = shown;
         const bool allowed = deleteStillAllowed(*project, takes);
-        taken = allowed && removeProject(*project, &failed);
+        if (allowed) {
+            WaitCursor wait;
+            taken = projectRemover(*project, &failed);
+        }
 
         if (!taken) {
 #ifdef Q_OS_WIN
@@ -332,29 +366,35 @@ void HTTraQt::deleteProjectPaths(const QStringList &paths)
     QStringList noTrashShown;
     QStringList bases;
 
-    for (const Asked &a : asked) {
-        if (!deleteStillAllowed(a.project, a.takes)) {
-            failed << a.shown;
-            continue;
-        }
+    {
+        WaitCursor wait;
 
-        forgetProjectLogin(a.project.dir());
+        for (const Asked &a : asked) {
+            if (!deleteStillAllowed(a.project, a.takes)) {
+                failed << a.shown;
+                continue;
+            }
 
-        if (trashProject(a.project)) {
-            projectDeleted(a.wasOpen);
-            bases << a.project.baseDir;
-        } else {
-            noTrash << a;
-            noTrashShown << a.shown;
+            forgetProjectLogin(a.project.dir());
+
+            if (trashProject(a.project)) {
+                projectDeleted(a.wasOpen);
+                bases << a.project.baseDir;
+            } else {
+                noTrash << a;
+                noTrashShown << a.shown;
+            }
         }
     }
 
     if (!noTrash.isEmpty()
         && MessageBox::confirmWords(this, QStringLiteral(PROGRAM_NAME), translate(_DELETE_FOREVER_MANY), noTrashShown.join('\n'), translate(_DELETE))) {
+        WaitCursor wait;
+
         for (const Asked &a : noTrash) {
             QString failedPath;
 
-            if (deleteStillAllowed(a.project, a.takes) && removeProject(a.project, &failedPath)) {
+            if (deleteStillAllowed(a.project, a.takes) && projectRemover(a.project, &failedPath)) {
                 projectDeleted(a.wasOpen);
                 bases << a.project.baseDir;
             } else {
@@ -531,7 +571,7 @@ void HTTraQt::rebuildRecentMenu()
     recentMenu->clear();
 
     for (int i = 0; i < recent.size(); i++) {
-        QAction *act = recentMenu->addAction(QString("&%1 %2").arg(i + 1).arg(QDir::toNativeSeparators(recent.at(i))));
+        QAction *act = recentMenu->addAction(QString("&%1 %2").arg(i + 1).arg(QDir::toNativeSeparators(recent.at(i)).replace('&', "&&")));
         act->setData(recent.at(i));
     }
 

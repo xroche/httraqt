@@ -7,7 +7,9 @@
 #include <QAbstractButton>
 #include <QApplication>
 #include <QClipboard>
+#include <QDialog>
 #include <QLabel>
+#include <QPlainTextEdit>
 #include <QLineEdit>
 #include <QMimeData>
 #include <QMessageBox>
@@ -72,6 +74,9 @@ int main(int argc, char **argv)
             }
 
             m->accept();
+        } else if (QPlainTextEdit *words = w != nullptr ? w->findChild<QPlainTextEdit *>("wordList") : nullptr) {
+            gotBox = w->findChild<QLabel *>("wordsAbove")->text() + "\n" + words->toPlainText();
+            static_cast<QDialog *>(w)->accept();
         }
     });
     answer.start(50);
@@ -116,9 +121,16 @@ int main(int argc, char **argv)
     };
     QApplication::clipboard()->clear();
     expectBox([tab] { QMetaObject::invokeMethod(tab, "onGetClipboard"); }, _CLIPBOARD_NO_URL, "an empty clipboard");
-    // QUrl refuses "[::1" both bare and after http://.
+    // The engine cannot copy "[::1", and the box names it.
     tab->textEdit->setPlainText("[::1");
-    expectBox([tab] { tab->testIt(); }, _NO_URLS, "a box with no address");
+    wantBox = true;
+    tab->testIt();
+    wantBox = false;
+
+    if (gotBox != QString(app->translate(_ADDRESS_REFUSED)).replace("\n%1", "\n[::1")) {
+        std::printf("FAIL: a wrong address shows \"%s\"\n", qPrintable(gotBox));
+        failures++;
+    }
 
     // Typing several lines keeps the caret where the user types.
     app->activatePage(2);

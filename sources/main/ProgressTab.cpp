@@ -107,6 +107,18 @@ class TransferDelegate : public QStyledItemDelegate
             style->drawControl(QStyle::CE_ProgressBar, &bar, painter, widget);
         }
 
+    protected:
+        void initStyleOption(QStyleOptionViewItem *option, const QModelIndex &index) const override
+        {
+            QStyledItemDelegate::initStyleOption(option, index);
+
+            // Isolated with its own direction, so a URL reads left to right in a right-to-left layout.
+            if (index.column() == FILENAME_COLUMN && !option->text.isEmpty()) {
+                option->text = QChar(0x2068) + option->text + QChar(0x2069);
+            }
+        }
+
+    public:
         bool helpEvent(QHelpEvent *event, QAbstractItemView *view, const QStyleOptionViewItem &option,
                        const QModelIndex &index) override
         {

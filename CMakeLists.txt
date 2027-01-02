@@ -163,6 +163,9 @@ FOREACH(src
 )
     HTTRAQT_OBJECTS(obj_${src} SOURCES ${MAIN_DIR}/${src}.cpp LIBS Qt6::Core)
 ENDFOREACH()
+IF(WIN32)
+    TARGET_LINK_LIBRARIES(obj_projectfiles PUBLIC advapi32)
+ENDIF()
 FOREACH(src
     acceptrows
     addurls
@@ -201,6 +204,12 @@ ELSEIF(APPLE)
     TARGET_SOURCES(obj_foldericon PRIVATE ${MAIN_DIR}/foldericon_mac.mm)
     SET_SOURCE_FILES_PROPERTIES(${MAIN_DIR}/foldericon_mac.mm PROPERTIES COMPILE_OPTIONS -fobjc-arc)
     TARGET_LINK_LIBRARIES(obj_foldericon PUBLIC "-framework AppKit")
+ENDIF()
+IF(WIN32)
+    HTTRAQT_OBJECTS(obj_crashreport SOURCES ${MAIN_DIR}/crashreport.cpp ${MAIN_DIR}/crashreport_win.cpp LIBS Qt6::Core Httrack::httrack)
+    TARGET_LINK_LIBRARIES(obj_crashreport PUBLIC dbghelp)
+ELSE()
+    HTTRAQT_OBJECTS(obj_crashreport SOURCES ${MAIN_DIR}/crashreport.cpp ${MAIN_DIR}/crashreport_posix.cpp LIBS Qt6::Core Httrack::httrack)
 ENDIF()
 HTTRAQT_OBJECTS(obj_attention SOURCES ${MAIN_DIR}/attention.cpp LIBS Qt6::Widgets)
 HTTRAQT_OBJECTS(obj_readablehelp SOURCES ${MAIN_DIR}/readablehelp.cpp LIBS Qt6::Widgets)
@@ -404,7 +413,7 @@ HTTRAQT_ADD_TEST(droppedurls LIBS obj_droppedurls obj_projectfiles obj_scanrules
 HTTRAQT_ADD_TEST(addurls LIBS obj_addurls Qt6::Core Httrack::httrack)
 HTTRAQT_ADD_TEST(cookiesjar LIBS obj_cookiesjar obj_projectfiles Qt6::Core)
 HTTRAQT_ADD_TEST(proxyfield LIBS obj_proxyfield Qt6::Core)
-HTTRAQT_ADD_TEST(mnemonic LIBS obj_mnemonic Qt6::Widgets ENV QT_QPA_PLATFORM=offscreen)
+HTTRAQT_ADD_TEST(mnemonic LIBS obj_mnemonic obj_translator Qt6::Widgets Httrack::httrack ENV QT_QPA_PLATFORM=offscreen)
 HTTRAQT_ADD_TEST(systemproxy LIBS obj_systemproxy Qt6::Core)
 HTTRAQT_ADD_TEST(mirrorend LIBS obj_mirrorend obj_translator Qt6::Widgets Httrack::httrack PROPERTIES TIMEOUT 120)
 HTTRAQT_ADD_TEST(urllogin LIBS obj_urllogin Qt6::Core Httrack::httrack)
@@ -428,6 +437,10 @@ IF(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     HTTRAQT_ADD_TEST(projectfiles_nostatx EXE projectfiles_nostatx HOME projectfiles_nostatx)
 ENDIF()
 HTTRAQT_ADD_TEST(engineinfo LIBS obj_engineinfo Qt6::Core Httrack::httrack)
+# A release tarball has no .github/ folder.
+IF(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/.github/ISSUE_TEMPLATE/bug.yml)
+    HTTRAQT_ADD_TEST(bugreport LIBS obj_engineinfo Qt6::Core Httrack::httrack ARGS ${CMAKE_CURRENT_SOURCE_DIR}/.github/ISSUE_TEMPLATE/bug.yml)
+ENDIF()
 HTTRAQT_ADD_TEST(loginbundle LIBS obj_loginbundle obj_projectfiles obj_scanrules Qt6::Network Httrack::httrack)
 HTTRAQT_ADD_TEST(relogin LIBS obj_relogin Qt6::Core)
 # A loadable backend for the loader checks. FAKE_BL_MODE picks what its entry point returns.
@@ -704,6 +717,8 @@ IF(Python3_Interpreter_FOUND)
     HTTRAQT_ADD_TEST(smoke_mirror COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/smoke_mirror.py
         $<TARGET_FILE:${CMAKE_PROJECT_NAME}> HOME smoke_mirror ENV QT_QPA_PLATFORM=offscreen
         PROPERTIES TIMEOUT 900)
+    HTTRAQT_ADD_TEST(crashreport COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/crashreport_test.py
+        $<TARGET_FILE:${CMAKE_PROJECT_NAME}> HOME crashreport PROPERTIES TIMEOUT 600)
     HTTRAQT_ADD_TEST(prune_locales COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/prune_locales_test.py)
     HTTRAQT_ADD_TEST(whatsnew COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/whatsnew_test.py)
     FIND_PACKAGE(Git)
