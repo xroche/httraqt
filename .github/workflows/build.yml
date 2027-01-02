@@ -939,8 +939,8 @@ jobs:
           foreach ($proj in @("httraqt", "profile_test")) {
             if (-not (Select-String -SimpleMatch -Quiet -Path "$env:RUNNER_TEMP\bld\$proj.vcxproj" -Pattern "<TreatWarningAsError>true</TreatWarningAsError>")) { throw "$proj does not build with /WX" }
           }
-          # The Release link writes a PDB and still drops unused code.
-          foreach ($tag in "GenerateDebugInformation", "OptimizeReferences", "EnableCOMDATFolding") {
+          # The Release link still drops unused code. Only Release sets these two.
+          foreach ($tag in "OptimizeReferences", "EnableCOMDATFolding") {
             if (-not (Select-String -SimpleMatch -Quiet -Path "$env:RUNNER_TEMP\bld\httraqt.vcxproj" -Pattern "<$tag>true</$tag>")) { throw "httraqt.vcxproj has no $tag" }
           }
           cmake --build "$env:RUNNER_TEMP\bld" --config Release --parallel
