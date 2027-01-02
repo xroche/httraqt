@@ -38,7 +38,7 @@ Get-ChildItem "$($crtDir.FullName)\*.dll" | Where-Object { (& "$PSScriptRoot\pe-
 & windeployqt --release --no-compiler-runtime --exclude-plugins qtposition_nmea --no-opengl-sw --no-system-d3d-compiler `
     --skip-plugin-types qmltooling "$stage\httraqt.exe"
 if ($LASTEXITCODE -ne 0) { throw "windeployqt failed" }
-# Qt has no WebEngine for Windows ARM64, so the ARM64 package logs in only through WhttBrowserLogin.dll.
+# The release builds have no Qt WebEngine and log in only through WhttBrowserLogin.dll. A local build may still have it.
 $webEngine = Test-Path "$stage\Qt6WebEngineCore.dll"
 if ($webEngine) {
     # The login window has no developer tools.

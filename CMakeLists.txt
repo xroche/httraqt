@@ -618,6 +618,10 @@ FOREACH(mode refuse hostport login file intranet bundle userdef rules rulesmany 
         PROPERTIES WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/tests)
 ENDFOREACH()
 
+SET(HTTRACK_BROWSERLOGIN_DIR "" CACHE PATH "httrack's tests/browserlogin folder, for the loginflow and blsuite tests")
+SET(HTTRAQT_BLSUITE_WEBVIEW2 "" CACHE FILEPATH "WhttBrowserLogin.dll with the test table, for the blsuite_webview2 tests")
+FIND_PACKAGE(Python3 COMPONENTS Interpreter)
+
 IF(HTTRAQT_LOGIN_BROWSER_BUILT)
     HTTRAQT_ADD_TEST(loginbrowser LIBS obj_browserlogin obj_loginbundle obj_projectfiles obj_scanrules Qt6::WebEngineWidgets Httrack::httrack)
 
@@ -661,8 +665,6 @@ IF(HTTRAQT_LOGIN_BROWSER_BUILT)
     HTTRAQT_ADD_TEST(reloginclear APP HOME reloginclear ENV QT_QPA_PLATFORM=offscreen ${TEST_C_LOCALE}
         PROPERTIES TIMEOUT 300)
 
-    SET(HTTRACK_BROWSERLOGIN_DIR "" CACHE PATH "httrack's tests/browserlogin folder, for the loginflow tests")
-    FIND_PACKAGE(Python3 COMPONENTS Interpreter)
     IF(NOT EXISTS "${HTTRACK_BROWSERLOGIN_DIR}/blserver.py")
         MESSAGE(WARNING "No blserver.py in HTTRACK_BROWSERLOGIN_DIR: the loginflow tests do not run")
     ELSEIF(NOT Python3_Interpreter_FOUND)
@@ -674,12 +676,18 @@ IF(HTTRAQT_LOGIN_BROWSER_BUILT)
             ENV QT_QPA_PLATFORM=offscreen ${TEST_C_LOCALE} PROPERTIES TIMEOUT 300 SKIP_RETURN_CODE 77)
     ENDFOREACH()
 
-    # httrack's conformance suite, built from the httrack clone rather than a copy.
-    SET(blsuite_tests)
+    # The tests that open a web page. The sanitizer job runs them apart, see build.yml.
+    SET_TESTS_PROPERTIES(addurllogin fontsize fontsize_de loginbrowser loginflow_https loginflow_login loginflow_nodisk loginflow_nologin
+        reloginclear qtbrowserlogin ${qtbrowserlogin_modes}
+        PROPERTIES LABELS webengine)
+ENDIF()
+
+# httrack's conformance suite, built from the httrack clone rather than a copy.
+IF(HTTRAQT_LOGIN_BROWSER_BUILT OR HTTRAQT_BLSUITE_WEBVIEW2)
     IF(NOT EXISTS "${HTTRACK_BROWSERLOGIN_DIR}/blsuite.c")
-        MESSAGE(WARNING "No blsuite.c in HTTRACK_BROWSERLOGIN_DIR: the blsuite_qt tests do not run")
+        MESSAGE(WARNING "No blsuite.c in HTTRACK_BROWSERLOGIN_DIR: the blsuite tests do not run")
     ELSEIF(NOT Python3_Interpreter_FOUND)
-        MESSAGE(WARNING "No Python 3 interpreter: the blsuite_qt tests do not run")
+        MESSAGE(WARNING "No Python 3 interpreter: the blsuite tests do not run")
     ELSE()
         FIND_PACKAGE(Threads REQUIRED)
         ADD_LIBRARY(obj_blsuite OBJECT ${HTTRACK_BROWSERLOGIN_DIR}/blsuite.c)
@@ -688,35 +696,32 @@ IF(HTTRAQT_LOGIN_BROWSER_BUILT)
         # httrack owns this file, so its warnings are reported there rather than failing our build.
         SET_TARGET_PROPERTIES(obj_blsuite PROPERTIES COMPILE_WARNING_AS_ERROR OFF)
         SET(blsuite_args "${HTTRACK_BROWSERLOGIN_DIR}" "${Python3_EXECUTABLE}")
-        HTTRAQT_ADD_TEST(blsuite_qt EXE blsuite ARGS ${blsuite_args} HOME blsuite_qt
-            LIBS obj_blsuite obj_qtbrowserlogin_test obj_loginbundle obj_projectfiles obj_scanrules Qt6::WebEngineWidgets
-            Httrack::httrack PROPERTIES TIMEOUT 1200)
-        HTTRAQT_ADD_TEST(blsuite_qt_absent EXE blsuite ARGS ${blsuite_args} --absent-leg HOME blsuite_qt_absent
-            PROPERTIES TIMEOUT 300)
-        TARGET_COMPILE_DEFINITIONS(blsuite_test PRIVATE HTS_BROWSER_LOGIN_TEST)
-        IF(WIN32)
-            TARGET_LINK_LIBRARIES(blsuite_test shell32)
+        IF(HTTRAQT_LOGIN_BROWSER_BUILT)
+            HTTRAQT_ADD_TEST(blsuite_qt EXE blsuite ARGS ${blsuite_args} HOME blsuite_qt
+                LIBS obj_blsuite obj_qtbrowserlogin_test obj_loginbundle obj_projectfiles obj_scanrules Qt6::WebEngineWidgets
+                Httrack::httrack PROPERTIES TIMEOUT 1200)
+            HTTRAQT_ADD_TEST(blsuite_qt_absent EXE blsuite ARGS ${blsuite_args} --absent-leg HOME blsuite_qt_absent
+                PROPERTIES TIMEOUT 300)
+            SET(blsuite_qt_tests blsuite_qt blsuite_qt_absent)
+            SET_TESTS_PROPERTIES(${blsuite_qt_tests} PROPERTIES LABELS webengine)
+            IF(NOT APPLE)
+                SET_TESTS_PROPERTIES(${blsuite_qt_tests} PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;${TEST_C_LOCALE}")
+            ENDIF()
         ENDIF()
-        SET(blsuite_tests blsuite_qt blsuite_qt_absent)
-        IF(NOT APPLE)
-            SET_TESTS_PROPERTIES(${blsuite_tests} PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;${TEST_C_LOCALE}")
-        ENDIF()
-        SET(HTTRAQT_BLSUITE_WEBVIEW2 "" CACHE FILEPATH "WhttBrowserLogin.dll with the test table, for the blsuite_webview2 tests")
         IF(HTTRAQT_BLSUITE_WEBVIEW2)
             # The windows platform, not offscreen, so COM starts as it does in the app.
             SET(wv2_args ${blsuite_args} --backend "${HTTRAQT_BLSUITE_WEBVIEW2}")
             HTTRAQT_ADD_TEST(blsuite_webview2 EXE blsuite ARGS ${wv2_args} HOME blsuite_webview2 ENV ${TEST_C_LOCALE}
-                PROPERTIES TIMEOUT 1200)
+                LIBS obj_blsuite Qt6::Widgets Httrack::httrack PROPERTIES TIMEOUT 1200)
             HTTRAQT_ADD_TEST(blsuite_webview2_absent EXE blsuite ARGS ${wv2_args} --absent-leg HOME blsuite_webview2_absent
                 ENV ${TEST_C_LOCALE} PROPERTIES TIMEOUT 300)
-            LIST(APPEND blsuite_tests blsuite_webview2 blsuite_webview2_absent)
+        ENDIF()
+        TARGET_COMPILE_DEFINITIONS(blsuite_test PRIVATE HTS_BROWSER_LOGIN_TEST)
+        TARGET_INCLUDE_DIRECTORIES(blsuite_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests/browserlogin)
+        IF(WIN32)
+            TARGET_LINK_LIBRARIES(blsuite_test shell32)
         ENDIF()
     ENDIF()
-
-    # The tests that open a web page. The sanitizer job runs them apart, see build.yml.
-    SET_TESTS_PROPERTIES(addurllogin fontsize fontsize_de loginbrowser loginflow_https loginflow_login loginflow_nodisk loginflow_nologin
-        reloginclear qtbrowserlogin ${qtbrowserlogin_modes} ${blsuite_tests}
-        PROPERTIES LABELS webengine)
 ENDIF()
 
 FOREACH(saved off on)

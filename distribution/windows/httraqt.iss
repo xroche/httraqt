@@ -40,17 +40,22 @@ SignTool=certum
 SignedUninstaller=yes
 #endif
 
-#if Arch == "arm64"
 [InstallDelete]
-; Both builds install to one folder, so an x64 install's WebEngine files would stay behind.
+; Older x64 builds shipped Qt WebEngine, and an update must not leave its files behind.
 Type: files; Name: "{app}\Qt6WebEngine*.dll"
+Type: files; Name: "{app}\Qt6WebChannel.dll"
+Type: files; Name: "{app}\Qt6Positioning.dll"
+Type: files; Name: "{app}\Qt6Qml*.dll"
+Type: files; Name: "{app}\Qt6Quick*.dll"
+Type: files; Name: "{app}\Qt6OpenGL.dll"
+Type: files; Name: "{app}\Qt6PrintSupport.dll"
+Type: filesandordirs; Name: "{app}\position"
 Type: files; Name: "{app}\QtWebEngineProcess.exe"
 Type: files; Name: "{app}\resources\qtwebengine*.pak"
 Type: files; Name: "{app}\resources\icudtl.dat"
 Type: files; Name: "{app}\resources\v8_context_snapshot*.bin"
 Type: dirifempty; Name: "{app}\resources"
 Type: filesandordirs; Name: "{app}\translations\qtwebengine_locales"
-#endif
 
 [Files]
 ; An upgrade keeps the files of the old version, so a file a later version stops shipping needs an [InstallDelete] row.
