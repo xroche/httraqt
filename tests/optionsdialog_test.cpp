@@ -420,8 +420,9 @@ static void treeActivate(HTTraQt *app)
     QStringList shown;
     QTimer answer;
     QObject::connect(&answer, &QTimer::timeout, &answer, [&shown] {
-        if (QMessageBox *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
-            shown << box->text();
+        QDialog *box = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+        if (QPlainTextEdit *words = box ? box->findChild<QPlainTextEdit *>("wordList") : nullptr) {
+            shown << box->findChild<QLabel *>("wordsAbove")->text() + "\n" + words->toPlainText();
             box->accept();
         }
     });
@@ -431,7 +432,7 @@ static void treeActivate(HTTraQt *app)
     };
     emit app->dirView->activated(app->dModel.index(notes));
     app->urlOpener = QDesktopServices::openUrl;
-    expect(shown == QStringList(app->translate(_NOBROWSER).arg(QDir::toNativeSeparators(notes))),
+    expect(shown == QStringList(app->translate(_NOBROWSER).section("%1", 0, 0).trimmed() + "\n" + QDir::toNativeSeparators(notes)),
            "a file that does not open says so", shown.join(" "));
 
     QDesktopServices::unsetUrlHandler("file");

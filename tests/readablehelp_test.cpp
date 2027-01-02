@@ -55,6 +55,13 @@ static void placeholderColour()
     expect(contrastRatio(dark, night) >= 4.5 && dark.lightness() < 255, "the dark placeholder passes and is not the text colour");
     expect(readablePlaceholder(QColor(0x80, 0x80, 0x80), Qt::white) == QColor(0x80, 0x80, 0x80), "weak text gives the text colour");
 
+    // Dark Fusion: the highlight blue as link, on its window and base.
+    const QColor blue(48, 140, 198), window(50, 50, 50), base(35, 35, 35);
+    const QColor link = readableLink(blue, QColor(240, 240, 240), window, base);
+    expect(contrastRatio(blue, window) < 4.5, "control: the dark Fusion link fails 4.5:1");
+    expect(contrastRatio(link, window) >= 4.5 && contrastRatio(link, base) >= 4.5 && link.blue() > link.red(), "the dark link passes on both backgrounds and stays blue");
+    expect(readableLink(Qt::blue, Qt::black, Qt::white, Qt::white) == QColor(Qt::blue), "a readable link keeps its colour");
+
     expect(!placeholderReadable(), "control: Fusion's own placeholder fails 4.5:1");
     installReadableHelp();
     expect(placeholderReadable(), "the light placeholder reaches 4.5:1");
