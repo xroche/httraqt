@@ -120,6 +120,10 @@ void reportLine(void *ctx, blsuite_verdict verdict, const char *caseName, const 
 
     std::fflush(stdout);
     std::fflush(stderr);
+#ifdef Q_OS_WIN
+    // _Exit unloads DLLs, where the WebView2 backend's static COM objects can deadlock (#535).
+    TerminateProcess(GetCurrentProcess(), static_cast<UINT>(code));
+#endif
     std::_Exit(code);
 }
 
