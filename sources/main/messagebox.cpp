@@ -117,7 +117,7 @@ int MessageBox::wordsBox(QWidget *parent, const QString &title, QStyle::Standard
     list->setObjectName("wordList");
     list->setReadOnly(true);
     list->setTextInteractionFlags(Qt::TextSelectableByMouse | Qt::TextSelectableByKeyboard); // a caret shows the focus
-    // The box reads its message but not the list, which may be long.
+    // The description leaves out the list, because it can be too long to read aloud.
     QStringList message;
 
     for (const QString &t : {aboveText.trimmed(), belowText.trimmed()}) {

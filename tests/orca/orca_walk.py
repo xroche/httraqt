@@ -467,7 +467,7 @@ def script(w):
     if w.quick:
         return
     w.tab_to("Web Addresses: (URL)")
-    # A refused address opens the words box, which must read its message.
+    # Orca must speak the refused-address box's message.
     w.xdo("type", "gopher://x")
     w.tab_to("Next")
     said = w.press("space")

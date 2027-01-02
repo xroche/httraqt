@@ -155,9 +155,13 @@ void checkWordsBoxes()
     }, "the words question opens again");
     expect(!answer, "Enter in the word list answers No");
 
-    for (const auto &[above, said] : {std::pair<QString, QString> {"above", "above\nbelow"}, {" ", "below"}}) {
-        withDialog([above = above] {
-            MessageBox::askWords(app, "q", above, "word", "below");
+    struct WordsText {
+        QString above, below, said;
+    };
+
+    for (const auto &[above, below, said] : {WordsText {" above ", " below ", "above\nbelow"}, {" ", "below", "below"}, {"above", "", "above"}}) {
+        withDialog([above = above, below = below] {
+            MessageBox::askWords(app, "q", above, "word", below);
         }, [said = said](QDialog * d) {
             QAccessibleInterface *box = QAccessible::queryAccessibleInterface(d);
             QAccessibleInterface *list = QAccessible::queryAccessibleInterface(d->findChild<QWidget *>("wordList"));
