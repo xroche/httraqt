@@ -380,6 +380,7 @@ void HTTraQt::translateActions()
     translateActions(checkAct, _CHECK_UPDATES);
     translateActions(stepByStepAct, _STEPBYSTEP);
     translateActions(contentAct, _CONTENTS);
+    translateActions(reportBugAct, _REPORT_A_BUG);
     translateActions(aboutAct, _ABOUTPROG);
     translateActions(aboutQtAct, _ABOUTQT);
 
@@ -422,6 +423,7 @@ void HTTraQt::translateActions()
     checkAct->setStatusTip(tip(_CHECK_UPDATES));
     contentAct->setStatusTip(tip(_CONTENTS));
     stepByStepAct->setStatusTip(tip(_STEPBYSTEP));
+    reportBugAct->setStatusTip(tip(_REPORT_A_BUG));
     aboutAct->setStatusTip(tip(_ABOUTPROG));
     aboutQtAct->setStatusTip(tip(_ABOUTQT));
 }

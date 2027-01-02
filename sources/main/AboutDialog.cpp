@@ -45,6 +45,10 @@ AboutDialog::AboutDialog(QWidget *parent, Qt::WindowFlags fl)
 
     translateDialog();
     connect(pushButton, &QPushButton::clicked, this, &AboutDialog::reject);
+    // The href has no query, so the click builds the prefilled URL.
+    connect(label_3, &QLabel::linkActivated, this, [this] {
+        mainWindow->openInBrowser(bugReportUrl(), this);
+    });
     this->mainWindow->linkBanner(bannerButton);
 
     giveMnemonics({this});
@@ -86,11 +90,12 @@ void AboutDialog::translateDialog()
 
     QString t = "<b>" + translate(_HOW_THANK) + "</b><br><br>"
                 "- " + translate(_SHARE_LINK) + "<br>"
-                "- " + translate(_REPORT_BUG) + "<br>"
+                "- <a href=\"" + bugReportUrl().toString(QUrl::RemoveQuery) + "\">" + translate(_REPORT_BUG) + "</a><br>"
                 "- " + translate(_MAKE_DONATE) + "<br>"
                 "- " + translate(_MAKE_TRANSLATION);
 
     label_3->setText(t);
     label_3->setTextFormat(Qt::RichText);
+    label_3->setTextInteractionFlags(Qt::TextBrowserInteraction);
 }
 
