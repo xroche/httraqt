@@ -7,6 +7,7 @@
 #include <QFileInfo>
 #ifdef Q_OS_WIN
 #include <QProcess>
+#include <windows.h>
 #endif
 #include <QStandardPaths>
 #include <QTemporaryDir>
@@ -56,7 +57,11 @@ static bool moveFolder(const QString &from, const QString &to)
             return true;
         }
 
+#ifdef Q_OS_WIN
+        std::fprintf(stderr, "projectfiles: retrying the move of %s, error %lu\n", qPrintable(from), GetLastError());
+#else
         std::fprintf(stderr, "projectfiles: retrying the move of %s\n", qPrintable(from));
+#endif
         QThread::msleep(100);
     }
 
