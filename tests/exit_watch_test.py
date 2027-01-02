@@ -57,7 +57,7 @@ CASES = [
     ("child holds the output", HOLDER, 1, "a child held its output", 20),
 ]
 
-# Windows has no signals, and no process group for the wrapper to kill.
+# Signals and process groups exist on POSIX only, crash codes on Windows only.
 if os.name == "posix":
     CASES += [
         (
@@ -69,6 +69,16 @@ if os.name == "posix":
         ),
         ("hang kills the helper", SERVER, 1, "did not exit 2 s after", 20),
     ]
+else:
+    CASES.append(
+        (
+            "crash code",
+            "import ctypes as c; c.windll.kernel32.ExitProcess(c.c_uint(0xC0000005))",
+            1,
+            "status 0xc0000005",
+            10,
+        )
+    )
 
 
 def alive(pid):
