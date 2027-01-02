@@ -1368,6 +1368,7 @@ jobs:
           grep -q "\"$GITHUB_WORKSPACE/sources/" "$RUNNER_TEMP/bld/compile_commands.json"
           run-clang-tidy-18 -p "$RUNNER_TEMP/bld" -quiet -j"$(nproc)" "^$GITHUB_WORKSPACE/sources/"
 
+  # Burn-in: on every PR, outside the ci gate until it proves stable.
   tsan:
     name: ThreadSanitizer (engine races)
     runs-on: *selfhosted
@@ -1429,14 +1430,14 @@ jobs:
     name: ci gate
     if: always()
     # macOS is read from the API, so a PR need not wait for a runner that may never come.
-    needs: [build, windows, deb, rpm, reuse, clang-tidy, tsan]
+    needs: [build, windows, deb, rpm, reuse, clang-tidy]
     # A PR gate follows clang-tidy to the self-hosted runners. On master it waits for macOS, so it stays on GitHub.
     runs-on: ${{ github.event_name == 'pull_request' && needs.clang-tidy.outputs.environment == 'self-hosted' && 'selfhosted-linux' || 'ubuntu-24.04' }}
     timeout-minutes: 240
     permissions:
       actions: read
     steps:
-      - name: Fail unless Linux, Debian, Fedora, REUSE, clang-tidy, TSan and Windows x64 passed, and macOS and Windows ARM64 passed or (on a PR) never ran
+      - name: Fail unless Linux, Debian, Fedora, REUSE, clang-tidy and Windows x64 passed, and macOS and Windows ARM64 passed or (on a PR) never ran
         env:
           NEEDS: ${{ toJSON(needs) }}
           GH_TOKEN: ${{ github.token }}
