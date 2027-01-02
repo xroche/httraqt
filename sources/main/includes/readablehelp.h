@@ -13,7 +13,7 @@ double contrastRatio(const QColor &a, const QColor &b);
 /// Returns @p text if even @p text has less.
 QColor readablePlaceholder(const QColor &text, const QColor &base);
 
-/// Returns @p link if it has 4.5:1 on @p window and @p base, else the first colour toward @p text that has.
+/// Returns the first colour from @p link toward @p text with 4.5:1 on @p window and @p base, or @p text.
 QColor readableLink(const QColor &link, const QColor &text, const QColor &window, const QColor &base);
 
 /// Installs an application event filter that keeps tooltips, placeholder text and links readable.

@@ -15,7 +15,7 @@ This file lists the changes in HTTraQt. httrack's history.txt lists the changes 
 + New: the options dialog lists its pages on the side and shows help for the focused option under the page (#415, #450)
 + New: F1 opens httrack's help at the current step. Escape asks to stop the mirror, Ctrl+P pauses it, and Ctrl+Q quits (not on Windows) (#37, #101, #110, #125, #201, #371, #404)
 + New: screen readers name every field and speak the chosen language. With Qt 6.8 or later they announce pause, stop, errors and the end (#367, #432, #434, #439, #451)
-+ New: HTTraQt follows the desktop font size and shows a clear focus ring. Links stay readable on a dark theme. A question that deletes something defaults to No (#81, #372, #377, #438, #441)
++ New: HTTraQt follows the desktop font size and shows a clear focus ring. Links stay readable on a dark theme. A question that deletes something defaults to No (#81, #372, #377, #438, #441, #516)
 + New: a project starts unnamed and gets WinHTTrack's defaults. It is saved only at Finish, and Cancel and Quit ask before they drop your typing (#45, #155, #162, #280, #417, #421)
 + New: File > Open and recent projects work, and Delete moves projects to the trash. A double-click on a .whtt file opens it. You can drop URLs, files or project folders on the window (#46, #49, #61, #183, #396, #418)
 + New: the project list also shows mirrors made with the httrack command line (#156)

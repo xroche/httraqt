@@ -422,8 +422,11 @@ static void treeActivate(HTTraQt *app)
     QObject::connect(&answer, &QTimer::timeout, &answer, [&shown] {
         QDialog *box = qobject_cast<QDialog *>(QApplication::activeModalWidget());
         if (QPlainTextEdit *words = box ? box->findChild<QPlainTextEdit *>("wordList") : nullptr) {
-            shown << box->findChild<QLabel *>("wordsAbove")->text() + "\n" + words->toPlainText();
+            shown << box->findChild<QLabel *>("wordsAbove")->text() + "\n" + words->toPlainText() + "\n" + box->findChild<QLabel *>("wordsBelow")->text();
             box->accept();
+        } else if (box) {
+            shown << QStringLiteral("unexpected ") + box->metaObject()->className(); // fails at once rather than hangs
+            box->reject();
         }
     });
     answer.start(50);
@@ -432,7 +435,7 @@ static void treeActivate(HTTraQt *app)
     };
     emit app->dirView->activated(app->dModel.index(notes));
     app->urlOpener = QDesktopServices::openUrl;
-    expect(shown == QStringList(app->translate(_NOBROWSER).section("%1", 0, 0).trimmed() + "\n" + QDir::toNativeSeparators(notes)),
+    expect(shown == QStringList("Cannot open a web browser for\n" + QDir::toNativeSeparators(notes) + "\n"),
            "a file that does not open says so", shown.join(" "));
 
     QDesktopServices::unsetUrlHandler("file");

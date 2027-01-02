@@ -41,12 +41,10 @@ static QColor firstReadable(const QColor &from, const QColor &to, const QColor &
     return to;
 }
 
-
 QColor readablePlaceholder(const QColor &text, const QColor &base)
 {
     return firstReadable(base, text, base, base);
 }
-
 
 QColor readableLink(const QColor &link, const QColor &text, const QColor &window, const QColor &base)
 {

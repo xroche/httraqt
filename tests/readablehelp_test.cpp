@@ -35,6 +35,21 @@ static bool placeholderReadable()
     return ok;
 }
 
+// Do both link colours have 4.5:1 on the window and the base, active or not?
+static bool linksReadable()
+{
+    const QPalette pal = QApplication::palette();
+    bool ok = true;
+
+    for (const QPalette::ColorGroup g : {QPalette::Active, QPalette::Inactive}) {
+        for (const QPalette::ColorRole r : {QPalette::Link, QPalette::LinkVisited}) {
+            ok = ok && contrastRatio(pal.color(g, r), pal.color(g, QPalette::Window)) >= 4.5 && contrastRatio(pal.color(g, r), pal.color(g, QPalette::Base)) >= 4.5;
+        }
+    }
+
+    return ok;
+}
+
 // Shows @p w's tooltip as a resting pointer would.
 static void hover(QWidget *w)
 {
@@ -61,6 +76,9 @@ static void placeholderColour()
     expect(contrastRatio(blue, window) < 4.5, "control: the dark Fusion link fails 4.5:1");
     expect(contrastRatio(link, window) >= 4.5 && contrastRatio(link, base) >= 4.5 && link.blue() > link.red(), "the dark link passes on both backgrounds and stays blue");
     expect(readableLink(Qt::blue, Qt::black, Qt::white, Qt::white) == QColor(Qt::blue), "a readable link keeps its colour");
+    const QColor sky(0x80, 0xa0, 0xff), grey(0x5a, 0x5a, 0x5a);
+    expect(contrastRatio(sky, Qt::black) >= 4.5 && contrastRatio(sky, grey) < 4.5, "control: the sky link passes on black, not on grey");
+    expect(contrastRatio(readableLink(sky, Qt::white, Qt::black, grey), grey) >= 4.5, "a link that fails only on the base is changed");
 
     expect(!placeholderReadable(), "control: Fusion's own placeholder fails 4.5:1");
     installReadableHelp();
@@ -70,8 +88,12 @@ static void placeholderColour()
     pal.setColor(QPalette::Text, Qt::white);
     pal.setColor(QPalette::Base, night);
     pal.setColor(QPalette::PlaceholderText, QColor(0x55, 0x55, 0x55));
+    pal.setColor(QPalette::Window, QColor(50, 50, 50));
+    pal.setColor(QPalette::Link, blue);
+    pal.setColor(QPalette::LinkVisited, blue);
     QApplication::setPalette(pal);
     expect(placeholderReadable(), "a dark palette gets a readable placeholder");
+    expect(linksReadable(), "a dark palette gets readable links, active or not");
     expect(QApplication::palette().color(QPalette::Base) == night, "the dark palette keeps its base");
 }
 

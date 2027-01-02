@@ -9,8 +9,8 @@
 #include <QContextMenuEvent>
 #include <QDir>
 #include <QFile>
-#include <QMenuBar>
 #include <QLabel>
+#include <QMenuBar>
 #include <QMessageBox>
 #include <QPlainTextEdit>
 #include <QStandardPaths>
@@ -133,7 +133,7 @@ int main(int argc, char **argv)
             m->accept();
         } else if (QDialog *d = qobject_cast<QDialog *>(QApplication::activeModalWidget())) {
             if (QPlainTextEdit *words = d->findChild<QPlainTextEdit *>("wordList")) {
-                boxes << d->findChild<QLabel *>("wordsAbove")->text() + "\n" + words->toPlainText();
+                boxes << d->findChild<QLabel *>("wordsAbove")->text() + "\n" + words->toPlainText() + "\n" + d->findChild<QLabel *>("wordsBelow")->text();
                 boxParents << d->parentWidget();
                 d->accept();
             }
@@ -384,7 +384,7 @@ int main(int argc, char **argv)
     boxes.clear();
     opened.clear();
     QMetaObject::invokeMethod(app, "checkUpdates");
-    expect(boxes.size() == 1 && opened.size() == 1 && boxes[0] == "Cannot open a web browser for\n" + opened[0].toDisplayString(),
+    expect(boxes.size() == 1 && opened.size() == 1 && boxes[0] == "Cannot open a web browser for\n" + opened[0].toDisplayString() + "\n",
            "the update check says that no browser opened");
     browserWorks = true;
     boxes.clear();
@@ -397,7 +397,7 @@ int main(int argc, char **argv)
     boxes.clear();
     opened.clear();
     QMetaObject::invokeMethod(app, "browseSites");
-    expect(boxes.size() == 1 && opened.size() == 1 && boxes[0] == "Cannot open a web browser for\n" + QDir::toNativeSeparators(opened[0].toLocalFile()),
+    expect(boxes.size() == 1 && opened.size() == 1 && boxes[0] == "Cannot open a web browser for\n" + QDir::toNativeSeparators(opened[0].toLocalFile()) + "\n",
            "Browse sites says that no browser opened");
     browserWorks = true;
 
