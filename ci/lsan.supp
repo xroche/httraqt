@@ -1,1 +1,3 @@
 # LeakSanitizer suppressions for the sanitizers job in .github/workflows/build.yml. Each entry is a leak outside our code.
+# Qt caches a fontconfig pattern whose elements fontconfig 2.15 reaches by offset, which LSan cannot follow, so the live pattern reads as a leak.
+leak:getMatchPatternForFallback
