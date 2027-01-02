@@ -1175,25 +1175,25 @@ jobs:
         if: ${{ !inputs.release }} # a release build uses no bytes another run cached
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
-          path: /var/tmp/ccache
-          key: ccache-deb-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: ccache-deb-
+          path: /tmp/ccache
+          key: ccache-deb-${{ runner.environment }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: ccache-deb-${{ runner.environment }}-
 
-      # The build runs in a random folder under /tmp, as another user.
+      # The build runs in a random folder under /tmp, as another user. A slot's /var is too small.
       - name: Set up the compiler cache
         run: |
           set -euo pipefail
           {
-            echo "CCACHE_DIR=/var/tmp/ccache"
+            echo "CCACHE_DIR=/tmp/ccache"
             echo "CCACHE_MAXSIZE=500M"
             echo "CCACHE_BASEDIR=/tmp"
             echo "CCACHE_NOHASHDIR=1"
             echo "CCACHE_UMASK=000"
           } >> "$GITHUB_ENV"
           echo "/usr/lib/ccache" >> "$GITHUB_PATH"
-          mkdir -p /var/tmp/ccache
-          chmod -R a+rwX /var/tmp/ccache
-          CCACHE_DIR=/var/tmp/ccache ccache --zero-stats
+          mkdir -p /tmp/ccache
+          chmod -R a+rwX /tmp/ccache
+          CCACHE_DIR=/tmp/ccache ccache --zero-stats
 
       - name: Package libhttrack master
         run: |
@@ -1269,7 +1269,8 @@ jobs:
           useradd -m builder
           install -d -o builder "$RUNNER_TEMP/debs"
           su builder -c 'env | grep -E "^(CCACHE|PATH)"; ccache -p | grep -E "cache_dir|disable|umask"' || true
-          export CCACHE_LOGFILE=/var/tmp/ccache-debug.log
+          df -h /var /tmp || true
+          export CCACHE_LOGFILE=/tmp/ccache-debug.log
           touch "$CCACHE_LOGFILE"; chmod 666 "$CCACHE_LOGFILE"
           su builder -c 'git config --global --add safe.directory "$GITHUB_WORKSPACE" &&
             DEB_BUILD_OPTIONS="noautodbgsym parallel=$(nproc)" bash tools/mkdeb.sh "$RUNNER_TEMP/debs"'
@@ -1285,8 +1286,8 @@ jobs:
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         if: ${{ !cancelled() }}
         with:
-          path: /var/tmp/ccache
-          key: ccache-deb-${{ github.run_id }}-${{ github.run_attempt }}
+          path: /tmp/ccache
+          key: ccache-deb-${{ runner.environment }}-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Install the package and mirror a local site with it
         run: |
@@ -1330,7 +1331,9 @@ jobs:
           set -euo pipefail
           dnf -y install git-core rpm-build rpmlint glibc-langpack-en \
             gcc gcc-c++ make autoconf automake libtool autoconf-archive \
-            zlib-devel openssl-devel brotli-devel libzstd-devel ccache tar zstd
+            zlib-devel openssl-devel brotli-devel libzstd-devel ccache tar
+          # actions/cache runs zstd, which refuses a libzstd newer than itself.
+          dnf -y upgrade zstd
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -1340,25 +1343,25 @@ jobs:
         if: ${{ !inputs.release }} # a release build uses no bytes another run cached
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
-          path: /var/tmp/ccache
-          key: ccache-rpm-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: ccache-rpm-
+          path: /tmp/ccache
+          key: ccache-rpm-${{ runner.environment }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: ccache-rpm-${{ runner.environment }}-
 
-      # The build runs in a random folder under /tmp, as another user.
+      # The build runs in a random folder under /tmp, as another user. A slot's /var is too small.
       - name: Set up the compiler cache
         run: |
           set -euo pipefail
           {
-            echo "CCACHE_DIR=/var/tmp/ccache"
+            echo "CCACHE_DIR=/tmp/ccache"
             echo "CCACHE_MAXSIZE=500M"
             echo "CCACHE_BASEDIR=/tmp"
             echo "CCACHE_NOHASHDIR=1"
             echo "CCACHE_UMASK=000"
           } >> "$GITHUB_ENV"
           echo "/usr/lib64/ccache" >> "$GITHUB_PATH"
-          mkdir -p /var/tmp/ccache
-          chmod -R a+rwX /var/tmp/ccache
-          CCACHE_DIR=/var/tmp/ccache ccache --zero-stats
+          mkdir -p /tmp/ccache
+          chmod -R a+rwX /tmp/ccache
+          CCACHE_DIR=/tmp/ccache ccache --zero-stats
 
       # Fedora's httrack is older than 3.53, so this stands in for a future httrack package.
       - name: Install libhttrack ${{ env.HTTRACK_REF }} into /usr
@@ -1408,8 +1411,8 @@ jobs:
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         if: ${{ !cancelled() }}
         with:
-          path: /var/tmp/ccache
-          key: ccache-rpm-${{ github.run_id }}-${{ github.run_attempt }}
+          path: /tmp/ccache
+          key: ccache-rpm-${{ runner.environment }}-${{ github.run_id }}-${{ github.run_attempt }}
 
   clang-tidy:
     name: clang-tidy
