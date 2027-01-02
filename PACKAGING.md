@@ -9,7 +9,7 @@ HTTraQt takes the version number of the httrack release it needs. GUI-only fixes
 ## Build dependencies
 
 - CMake 3.18 or later, pkg-config, a C compiler and a C++17 compiler.
-- Qt 6 with the Widgets and Network modules, DBus on Linux, and Test for the tests.
+- Qt 6.4 or later with the Widgets and Network modules, DBus on Linux, and Test for the tests.
 - libhttrack 3.53 or later, with its headers and `libhttrack.pc`. CMake finds it through pkg-config, so `PKG_CONFIG_PATH` selects the engine.
 - Qt WebEngine (optional). It adds the "Log in with a browser" button.
 
