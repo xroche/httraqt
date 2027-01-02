@@ -128,7 +128,11 @@ int main(int argc, char *argv[])
         return app.exec();
     }
 
-    mainWidget->offerLanguage();
+    // The quit hook's exit() would close this question and then the crash dialog at once.
+    if (quitAfterMs <= 0) {
+        mainWidget->offerLanguage();
+    }
+
     const QString crashReport = takeNewCrashReport(crashReportDir());
 
     if (!crashReport.isEmpty()) {
