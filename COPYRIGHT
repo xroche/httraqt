@@ -41,7 +41,7 @@ Files: .clang-tidy
        tools/*
 Copyright: 2026 Xavier Roche <roche@httrack.com>
 License: GPL-3.0-or-later
-Comment: Files the fork added, each with an SPDX header.
+Comment: Files the fork added.
 
 Files: sources/main/CMakeLists.txt
        sources/main/*Tab.cpp
@@ -72,7 +72,7 @@ Files: sources/main/CMakeLists.txt
 Copyright: 2012-2023 Eduard Kalinowski <eduard_kalinowski@yahoo.de>
            2026 Xavier Roche <roche@httrack.com>
 License: GPL-3.0-only
-Comment: Files in the folders above that the fork did not add.
+Comment: Exceptions to the paragraph above.
 
 Files: tests/browserlogin/*
 Copyright: 2026 Xavier Roche and other contributors
