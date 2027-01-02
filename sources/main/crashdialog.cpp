@@ -24,16 +24,22 @@
 
 namespace
 {
-// Names the newest report already shown. It does not match crash-*, so old-report cleanup keeps it.
+// It holds the last shown name. Cleanup only removes crash-*.
 const char shownFile[] = "shown";
 const int summaryFrames = 8;
 
-QString withoutFolders(QString line)
+// Drops a path up to its last folder separator. Mangled symbols hold none, so folders with spaces go too.
+QString baseName(const QString &path)
 {
-    static const QRegularExpression folders(R"((?:[A-Za-z]:)?[^\s(\[]*[/\\])");
-    static const QRegularExpression addresses(R"(\[0x[0-9A-Fa-f]+\]|\b0x[0-9A-Fa-f]{9,}\b)");
+    return path.mid(qMax(path.lastIndexOf('/'), path.lastIndexOf('\\')) + 1);
+}
+
+// Drops absolute addresses, of 9 hex digits or more. Shorter values are offsets and stay.
+QString withoutAddresses(QString line)
+{
+    static const QRegularExpression addresses(R"(, address 0x[0-9a-f]+|\[0x[0-9A-Fa-f]+\]|\b0x[0-9A-Fa-f]{9,}\b)");
     static const QRegularExpression spaces(R"(\s+)");
-    return line.remove(addresses).remove(folders).replace(spaces, " ").trimmed();
+    return line.remove(addresses).replace(spaces, " ").trimmed();
 }
 
 QStringList section(const QStringList &lines, const QString &title)
@@ -89,11 +95,13 @@ QString crashSummary(const QString &report)
     for (const QString &line : lines) {
         if (line.startsWith("Signal: ") || line.startsWith("Exception: ") || line.startsWith("Thread: ")
             || line.startsWith("Engine assertion: ")) {
-            summary << withoutFolders(QString(line).remove(QRegularExpression(", address 0x[0-9a-f]+")));
+            // An assertion ends with the engine's source file, whose folders may hold a user name.
+            const qsizetype at = line.lastIndexOf(" at ");
+            summary << withoutAddresses(line.startsWith("Engine assertion: ") && at > 0 ? line.left(at + 4) + baseName(line.mid(at + 4)) : line);
         }
     }
 
-    // Windows names its frames in Stack:, the others in Symbols:.
+    // Only Windows reports lack Symbols:.
     QStringList frames = section(lines, "Symbols:");
 
     if (frames.isEmpty()) {
@@ -112,7 +120,7 @@ QString crashSummary(const QString &report)
 
     for (const QString &frame : std::as_const(frames)) {
         // macOS numbers its frames.
-        const QString clean = withoutFolders(frame).remove(QRegularExpression(R"(^\d+ )"));
+        const QString clean = baseName(withoutAddresses(frame)).remove(QRegularExpression(R"(^\d+ )"));
 
         // A bare address means nothing without the module list, which a summary leaves out.
         if (clean.isEmpty() || clean.startsWith("0x")) {
@@ -146,12 +154,15 @@ CrashDialog::CrashDialog(const QString &reportPath, const std::function<void(con
     view->setReadOnly(true);
     // Keyboard and screen reader users read the report with the caret.
     view->setTextInteractionFlags(Qt::TextSelectableByMouse | Qt::TextSelectableByKeyboard);
-    view->setTabChangesFocus(true);
     view->setLineWrapMode(QPlainTextEdit::NoWrap);
-    view->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
+    // The fixed font keeps the user's text size.
+    QFont fixed = QFontDatabase::systemFont(QFontDatabase::FixedFont);
+    fixed.setPointSizeF(view->font().pointSizeF());
+    view->setFont(fixed);
     view->setAccessibleName(windowTitle());
     QLabel *warning = new QLabel(cTranslator::translate(_CRASH_WARNING), this);
     warning->setWordWrap(true);
+    view->setAccessibleDescription(saved->text() + ' ' + warning->text());
 
     QDialogButtonBox *buttons = new QDialogButtonBox(QDialogButtonBox::Close, this);
     QPushButton *close = buttons->button(QDialogButtonBox::Close);
@@ -159,7 +170,7 @@ CrashDialog::CrashDialog(const QString &reportPath, const std::function<void(con
     close->setDefault(true);
     QPushButton *copy = buttons->addButton(cTranslator::translate(_COPY_REPORT), QDialogButtonBox::ActionRole);
     QPushButton *folder = buttons->addButton(cTranslator::translate(_OPEN_FOLDER), QDialogButtonBox::ActionRole);
-    QPushButton *report = buttons->addButton(cTranslator::translate(_REPORT_A_BUG), QDialogButtonBox::ActionRole);
+    QPushButton *reportBug = buttons->addButton(cTranslator::translate(_REPORT_A_BUG), QDialogButtonBox::ActionRole);
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
     connect(copy, &QPushButton::clicked, this, [text]() {
         QGuiApplication::clipboard()->setText(text);
@@ -167,7 +178,7 @@ CrashDialog::CrashDialog(const QString &reportPath, const std::function<void(con
     connect(folder, &QPushButton::clicked, this, [open, reportPath]() {
         open(QUrl::fromLocalFile(QFileInfo(reportPath).absolutePath()));
     });
-    connect(report, &QPushButton::clicked, this, [open, text]() {
+    connect(reportBug, &QPushButton::clicked, this, [open, text]() {
         open(bugReportUrl(crashSummary(text)));
     });
 

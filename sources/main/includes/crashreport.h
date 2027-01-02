@@ -27,7 +27,7 @@ class CrashThread
         void *stack;
 };
 
-/// Test hook: crashes in the way @p kind names (segv, abort, assert, overflow, thread, and hang outside Windows). Returns only for an unknown kind.
+/// Test hook: crashes in the way @p kind names (segv, abort, assert, overflow, thread, hang). Unknown kinds and hang on Windows return.
 void crashForTest(const QString &kind);
 
 #endif

@@ -17,7 +17,7 @@
 namespace crashreport
 {
 char assertion[512] = "";
-volatile bool hangForTest = false;
+volatile sig_atomic_t hangForTest = 0;
 }
 
 namespace
@@ -131,7 +131,7 @@ void crashForTest(const QString &kind)
         std::abort();
     } else if (kind == "hang") {
 #ifndef _WIN32
-        crashreport::hangForTest = true;
+        crashreport::hangForTest = 1;
         segv();
 #endif
     } else if (kind == "overflow") {

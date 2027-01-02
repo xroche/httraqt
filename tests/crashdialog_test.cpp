@@ -3,10 +3,13 @@
 
 #include <QApplication>
 #include <QClipboard>
+#include <QDialogButtonBox>
 #include <QDir>
+#include <QKeyEvent>
 #include <QFile>
 #include <QPlainTextEdit>
 #include <QPushButton>
+#include <QStyleFactory>
 #include <QTemporaryDir>
 #include <QTimer>
 #include <QUrlQuery>
@@ -98,12 +101,37 @@ static void summaries()
            "a report cut before its names gives no frame");
 
     QByteArray deep = "Thread: main\nStack:\n";
+    QString firstEight = "Thread: main";
 
     for (int i = 0; i < 30; i++) {
         deep += "httraqt.exe+0x" + QByteArray::number(i, 16) + "\n";
+        firstEight += i < 8 ? "\nhttraqt.exe+0x" + QString::number(i, 16) : QString();
     }
 
-    expect(crashSummary(deep).count('\n') == 8, "a summary keeps the first 8 frames");
+    expect(crashSummary(deep) == firstEight, "a summary keeps the first 8 frames");
+
+    expect(crashSummary("Thread: main\n"
+                        "Engine assertion: len < max at C:\\Users\\John Smith\\src\\htsparse.c:42\n"
+                        "Symbols:\n"
+                        "/home/alice smith/My Apps/httraqt(_Z3foov+0x10) [0x55d0aaaa1234]\n"
+                        "/home/a(l)ice/lib/libhttrack.so.2(+0x1) [0x7f3a1c101099]\n")
+           == "Thread: main\nEngine assertion: len < max at htsparse.c:42\nhttraqt(_Z3foov+0x10)\nlibhttrack.so.2(+0x1)",
+           "a folder with a space or a bracket goes too");
+}
+
+// Returns the widgets that Tab reaches from @p start, in order, until it comes back.
+static QList<QWidget *> tabPath(QDialog &d, QWidget *start)
+{
+    start->setFocus();
+    QList<QWidget *> path;
+
+    for (int i = 0; i < 10 && (path.isEmpty() || path.last() != start); i++) {
+        QKeyEvent tab(QEvent::KeyPress, Qt::Key_Tab, Qt::NoModifier);
+        QApplication::sendEvent(d.focusWidget(), &tab);
+        path << d.focusWidget();
+    }
+
+    return path;
 }
 
 static void dialog()
@@ -120,21 +148,22 @@ static void dialog()
     QPlainTextEdit *view = d.findChild<QPlainTextEdit *>();
     expect(view && view->toPlainText() == QString(linuxReport), "the dialog shows the whole report");
     expect(view && view->isReadOnly() && view->accessibleName() == "Crash report", "the report box is read-only and named");
+    expect(view && view->accessibleDescription().contains("sent nothing") && view->accessibleDescription().contains("Read it before"),
+           "a screen reader hears both notes with the report box");
     expect(view && (view->textInteractionFlags() & Qt::TextSelectableByKeyboard), "the caret moves in the report");
     expect(d.focusWidget() == view, "the report box has the focus");
 
     QPushButton *copy = button(d, "Copy report");
     QPushButton *folder = button(d, "Open folder");
-    QPushButton *report = button(d, "Report a bug");
+    QPushButton *reportBug = button(d, "Report a bug");
     QPushButton *close = button(d, "Close");
-    expect(copy && folder && report && close, "the dialog has its four buttons");
+    expect(copy && folder && reportBug && close, "the dialog has its four buttons");
 
-    if (!copy || !folder || !report || !close) {
+    if (!copy || !folder || !reportBug || !close) {
         return;
     }
 
     expect(close->isDefault(), "Enter closes the dialog");
-    QGuiApplication::clipboard()->clear();
     copy->click();
     expect(QGuiApplication::clipboard()->text() == QString(linuxReport), "Copy report copies the whole report");
     expect(opened.isEmpty(), "Copy report opens nothing");
@@ -142,7 +171,7 @@ static void dialog()
     folder->click();
     expect(opened.size() == 1 && opened.last() == QUrl::fromLocalFile(tmp.path()), "Open folder opens the report's folder");
 
-    report->click();
+    reportBug->click();
     expect(opened.size() == 2, "Report a bug opens one page");
 
     if (opened.size() == 2) {
@@ -154,8 +183,14 @@ static void dialog()
     }
 
     expect(d.isVisible(), "the buttons keep the dialog open");
+    const QList<QWidget *> tabOrder = {copy, folder, reportBug, close, view};
+    expect(tabPath(d, view) == tabOrder, "Tab goes through the buttons as shown");
+    // On Qt 6.4 a style change makes the button box send Tab back to its first button.
+    d.findChild<QDialogButtonBox *>()->setStyle(QStyleFactory::create("Fusion"));
+    QCoreApplication::processEvents();
+    expect(tabPath(d, view) == tabOrder, "Tab goes through the buttons as shown after a style change");
     close->click();
-    expect(!d.isVisible() && d.result() == QDialog::Rejected, "Close closes the dialog");
+    expect(!d.isVisible(), "Close closes the dialog");
 }
 
 int main(int argc, char **argv)

@@ -230,7 +230,7 @@ def ignored(app, root):
 
 
 def hung(app, root):
-    """The handler's alarm ends a handler that hangs, even when the parent blocked and ignored SIGALRM."""
+    """The alarm ends a hung handler, even with SIGALRM blocked and ignored."""
 
     def no_alarm():
         signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGALRM})
@@ -303,7 +303,7 @@ def main():
             ignored(app, root)
             hung(app, root)
 
-        # A clean run writes no report, keeps only the 10 newest, and shows the newest once.
+        # A clean run writes no report, keeps 10, and marks the newest.
         clean = root / "clean"
         clean.mkdir()
         for day in range(1, 13):

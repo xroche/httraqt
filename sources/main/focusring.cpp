@@ -85,7 +85,9 @@ void installFocusRing()
     qApp->installEventFilter(new FocusRing(qApp));
 }
 
-void tabThroughButtons(const QList<QWidget *> &before, QDialogButtonBox *box, const QList<QWidget *> &after)
+namespace
+{
+void orderTabs(const QList<QWidget *> &before, QDialogButtonBox *box, const QList<QWidget *> &after)
 {
     QList<QAbstractButton *> buttons = box->buttons();
     std::sort(buttons.begin(), buttons.end(), [box](QAbstractButton * a, QAbstractButton * b) {
@@ -100,4 +102,36 @@ void tabThroughButtons(const QList<QWidget *> &before, QDialogButtonBox *box, co
     for (qsizetype i = 1; i < order.size(); i++) {
         QWidget::setTabOrder(order[i - 1], order[i]);
     }
+}
+
+// Orders Tab again after a style change, which gives the box its proxy back.
+class TabReorder : public QObject
+{
+    public:
+        TabReorder(const QList<QWidget *> &before, QDialogButtonBox *box, const QList<QWidget *> &after)
+            : QObject(box), box(box), before(before), after(after) {}
+
+        bool eventFilter(QObject *, QEvent *event) override
+        {
+            if (event->type() == QEvent::StyleChange) {
+                // The box sets its proxy after the filters run.
+                QMetaObject::invokeMethod(this, [this] {
+                    orderTabs(before, box, after);
+                }, Qt::QueuedConnection);
+            }
+
+            return false;
+        }
+
+    private:
+        QDialogButtonBox *box;
+        QList<QWidget *> before;
+        QList<QWidget *> after;
+};
+}
+
+void tabThroughButtons(const QList<QWidget *> &before, QDialogButtonBox *box, const QList<QWidget *> &after)
+{
+    orderTabs(before, box, after);
+    box->installEventFilter(new TabReorder(before, box, after));
 }

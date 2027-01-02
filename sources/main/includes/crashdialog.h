@@ -9,8 +9,8 @@
 #include <QString>
 #include <QUrl>
 
-/// Returns the path of the newest report in @p dir that no earlier call returned, or "" if there is none.
-/// It records that report as seen in @p dir, so the next start does not show it again.
+/// Returns the newest report in @p dir, or "" if it is absent or was already returned.
+/// It records that report as seen in @p dir.
 QString takeNewCrashReport(const QString &dir);
 
 /// Returns a short summary of @p report for a public bug report: the signal, the thread and the first frames.
