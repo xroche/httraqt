@@ -68,6 +68,69 @@ void putAddress(HANDLE f, const void *address)
     put(f, line);
 }
 
+/// Writes the stack that crashed, one frame per line.
+void putStack(HANDLE f, EXCEPTION_POINTERS *ep)
+{
+#if defined(_M_X64) || defined(_M_ARM64)
+    // A backtrace from the filter stops at the exception dispatcher on ARM64, so unwind from the crash's own registers.
+    static CONTEXT context;
+
+    if (ep != nullptr) {
+        context = *ep->ContextRecord;
+    } else {
+        RtlCaptureContext(&context);
+    }
+
+    for (int i = 0; i < 64; i++) {
+#if defined(_M_X64)
+        DWORD64 &pc = context.Rip;
+        DWORD64 &sp = context.Rsp;
+#else
+        DWORD64 &pc = context.Pc;
+        DWORD64 &sp = context.Sp;
+#endif
+
+        if (pc == 0) {
+            break;
+        }
+
+        putAddress(f, reinterpret_cast<const void *>(pc));
+        put(f, "\n");
+        const DWORD64 oldPc = pc;
+        const DWORD64 oldSp = sp;
+        DWORD64 imageBase = 0;
+        PRUNTIME_FUNCTION function = RtlLookupFunctionEntry(pc, &imageBase, nullptr);
+
+        if (function != nullptr) {
+            void *handlerData = nullptr;
+            DWORD64 establisherFrame = 0;
+            RtlVirtualUnwind(UNW_FLAG_NHANDLER, imageBase, pc, function, &context, &handlerData, &establisherFrame,
+                             nullptr);
+        } else {
+            // A leaf function keeps its return address on the stack top (x64) or in the link register (ARM64).
+#if defined(_M_X64)
+            pc = *reinterpret_cast<const DWORD64 *>(sp);
+            sp += 8;
+#else
+            pc = context.Lr;
+#endif
+        }
+
+        if (pc == oldPc && sp == oldSp) {
+            break;
+        }
+    }
+#else
+    static void *frames[64];
+    const USHORT n = CaptureStackBackTrace(0, 64, frames, nullptr);
+
+    for (USHORT i = 0; i < n; i++) {
+        putAddress(f, frames[i]);
+        put(f, "\n");
+    }
+#endif
+}
+
 /// Writes the .txt report and the .dmp minidump. @p ep is nullptr for an abort().
 void writeReport(EXCEPTION_POINTERS *ep)
 {
@@ -113,15 +176,8 @@ void writeReport(EXCEPTION_POINTERS *ep)
         put(f, "\n");
     }
 
-    // This is the handler's own stack, which sits on top of the stack that crashed.
     put(f, "Stack:\n");
-    static void *frames[64];
-    const USHORT n = CaptureStackBackTrace(0, 64, frames, nullptr);
-
-    for (USHORT i = 0; i < n; i++) {
-        putAddress(f, frames[i]);
-        put(f, "\n");
-    }
+    putStack(f, ep);
 
     CloseHandle(f);
     _snwprintf_s(name, _countof(name), _TRUNCATE, L"%ls.dmp", base);

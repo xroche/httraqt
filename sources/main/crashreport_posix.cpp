@@ -215,7 +215,7 @@ void putModules(int fd)
 #endif
 }
 
-/// Was the signal sent by a process rather than raised by a fault?
+/// Was the signal sent by a process rather than raised by a fault? macOS gives a sent SIGSEGV a fault's code, so it cannot tell.
 bool wasSent(const siginfo_t *info)
 {
     return info->si_code <= 0 || info->si_code == SI_USER || info->si_code == SI_QUEUE;
@@ -306,10 +306,14 @@ void onSignal(int sig, siginfo_t *info, void *)
     // Give the signal back to the system, a sanitizer or Apple's crash reporter.
     sigaction(sig, &previous[sig], nullptr);
 
-    // A fault happens again on return, but a sent signal does not.
+    // A fault happens again on return, but a sent signal does not, and macOS cannot tell them apart.
+#ifdef __APPLE__
+    raise(sig);
+#else
     if (wasSent(info) || sig == SIGABRT) {
         raise(sig);
     }
+#endif
 
     errno = saved;
 }

@@ -205,8 +205,9 @@ def killed(app, root):
     reports = sorted((root / "kill").glob("crash-*.txt"))
     if reports:
         text = reports[0].read_text(errors="replace")
-        check("address" not in text, "kill: a sent signal has no address", text)
+        # macOS gives a sent SIGSEGV a fault's code and address.
         if sys.platform.startswith("linux"):
+            check("address" not in text, "kill: a sent signal has no address", text)
             check("(SIGSEGV), code 0\n" in text, "kill: want code 0 (SI_USER)", text)
 
 
