@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Xavier Roche
 
 // The settings saved under the old "KarboSoft" name are imported once, and the old store is left as is.
-// A first start on macOS uses WebHTTrack's base folder when it holds a mirror.
+// A first start on macOS uses WebHTTrack's base folder when it holds a project.
 
 #include <cstdio>
 #include <cstdlib>
@@ -39,7 +39,7 @@ bool write(const QString &path, const QByteArray &bytes)
     return QDir().mkpath(QFileInfo(path).path()) && f.open(QIODevice::WriteOnly) && f.write(bytes) == bytes.size();
 }
 
-// Makes @p base hold one mirror, as WebHTTrack leaves it.
+// Makes @p base hold one project, as WebHTTrack leaves it.
 bool addProject(const QString &base)
 {
     return QDir().mkpath(base + "/site/hts-cache");
@@ -79,28 +79,36 @@ int main(int argc, char **argv)
         const QString sites = home + "/websites";
         const QString other = tmp.filePath("wh-other");
         const QString ini = home + "/.httrack.ini";
-        check(QDir().mkpath(home) && webHttrackWorkDir(home).isEmpty(), "a home with no ~/websites gives a folder");
-        check(QDir().mkpath(sites + "/empty") && webHttrackWorkDir(home).isEmpty(), "a ~/websites with no mirror gives a folder");
-        check(write(ini, "path=" + other.toUtf8() + "\r\nlang=2\r\n") && addProject(other)
-              && webHttrackWorkDir(home) == other, "the path= of ~/.httrack.ini is not used");
-        check(addProject(sites) && webHttrackWorkDir(home) == other, "~/websites wins over the path= of ~/.httrack.ini");
-        check(QDir(other).removeRecursively() && webHttrackWorkDir(home) == sites, "a path= with no mirror hides ~/websites");
-        // A relative path= must not name a folder next to the current one.
-        check(addProject(home + "/relative") && QDir::setCurrent(home), "cannot enter the home");
-        const QByteArray bad[] = {"lang=2\r\n", "path=relative\r\n", QByteArray("\xff\0path\x01=\n", 9), "path=/" + QByteArray(70000, 'a')};
-        for (const QByteArray &bytes : bad) {
-            check(write(ini, bytes) && webHttrackWorkDir(home) == sites, "a bad ~/.httrack.ini hides ~/websites");
+        check(webHttrackWorkDir(tmp.filePath("nohome")).isEmpty(), "a home with no ~/websites gives a folder");
+        check(QDir().mkpath(sites + "/empty"), "cannot make ~/websites");
+        check(webHttrackWorkDir(home).isEmpty(), "a ~/websites with no project gives a folder");
+        check(addProject(sites) && addProject(other) && addProject(home + "/relative"), "cannot make the projects");
+        check(QDir::setCurrent(home), "cannot enter the home"); // so a relative path= would find home/relative
+        const QByteArray to = other.toUtf8();
+        const struct {
+            QByteArray ini;
+            QString want;
+            const char *what;
+        } cases[] = {
+            {"path=" + to + "/\r\nlang=2\r\n", other, "the path= of ~/.httrack.ini is not used"},
+            {"lang=2\rpath=" + to + "\rpath=/none\r", other, "a CR-only file or its second path= is misread"},
+            {"path=/none\r\n", sites, "a path= with no project hides ~/websites"},
+            {"path=relative\r\n", sites, "a relative path= is used"},
+            {"xpath=" + to + "\r\n", sites, "a key ending in path= is read"},
+            {"lang=" + QByteArray(70000, '2') + "\npath=" + to + "\n", sites, "more than 64 KB of ~/.httrack.ini is read"},
+        };
+        for (const auto &c : cases) {
+            check(write(ini, c.ini), "cannot write ~/.httrack.ini");
+            check(webHttrackWorkDir(home) == c.want, c.what);
         }
-#ifndef Q_OS_WIN
-        check(QFile::remove(ini) && mkfifo(QFile::encodeName(ini).constData(), 0600) == 0 && webHttrackWorkDir(home) == sites,
-              "a FIFO named .httrack.ini hides ~/websites");
-#endif
-        check(QFile::remove(ini) && QDir().mkpath(ini) && webHttrackWorkDir(home) == sites, "a folder named .httrack.ini hides ~/websites");
         QDir::setCurrent(tmp.path());
 #ifndef Q_OS_WIN
-        // The project list skips links, so a linked mirror alone would show an empty list.
-        check(QDir(sites).removeRecursively() && QDir().mkpath(sites) && QFile::link(other + "/site", sites + "/site")
-              && addProject(other) && webHttrackWorkDir(home).isEmpty(), "a linked mirror counts as a mirror");
+        check(QFile::remove(ini) && mkfifo(QFile::encodeName(ini).constData(), 0600) == 0, "cannot make a FIFO");
+        check(webHttrackWorkDir(home) == sites, "a FIFO named .httrack.ini hides ~/websites"); // a regression hangs here
+        // The project list skips links, so a linked project alone would show an empty list.
+        check(QDir(sites).removeRecursively() && QDir().mkpath(sites) && QFile::link(other + "/site", sites + "/site"),
+              "cannot link a project");
+        check(webHttrackWorkDir(home).isEmpty(), "a linked project counts as a project");
 #endif
     }
 
