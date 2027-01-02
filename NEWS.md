@@ -9,7 +9,7 @@ This file lists the changes in HTTraQt. httrack's history.txt lists the changes 
 + Changed: a new install keeps projects in ~/websites on Linux, as WebHTTrack does, and in Documents/My Web Sites on macOS. A saved base folder stays (#397, #505)
 + Changed: during a mirror, Exit in the tray menu stops the mirror, not the program. The "PC off when finished" box is gone (#18, #133)
 + New: "Log in with a browser..." opens the site in a browser window, and the mirror uses your login. A mirror that reaches a login page pauses and asks you to log in again (#29, #32, #34, #36, #167, #170)
-+ New: logins use WebView2 on Windows, WKWebView on macOS, else Qt WebEngine, with the browser profile in memory only. The project folder keeps the login cookies. Windows needs WebView2, and the macOS login needs macOS 12 or later (#171, #272, #294, #307, #363, #383, #464)
++ New: logins use WebView2 on Windows, WKWebView on macOS, else Qt WebEngine, with the browser profile in memory only. The project folder keeps the login cookies. Windows needs WebView2, and the macOS login needs macOS 12 or later (#171, #272, #294, #307, #363, #383, #464, #541)
 + New: "Clear login" signs out only the login window, and Delete project removes the saved login. Sign-in popups work, but Google refuses embedded sign-in. HTTraQt warns when a login ends on another host (#169, #171, #217, #303, #429, #435)
 + New: every action works from the keyboard, and each page opens with the focus on its first field. Except on macOS, menus and buttons have Alt letters, and Chinese and Japanese labels show theirs as (X) (#299, #366, #369, #373, #378, #446, #505)
 + New: the options dialog lists its pages on the side and shows help for the focused option under the page (#415, #450)

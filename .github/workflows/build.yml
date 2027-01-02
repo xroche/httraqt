@@ -813,6 +813,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # Both Windows builds log in through WebView2 only, so they ship no Qt WebEngine.
           - arch: x64
             runner: windows-2022
             platform: x64
@@ -820,7 +821,6 @@ jobs:
             qt-arch: win64_msvc2022_64
             qt-modules: ''
             login: 'off, Qt WebEngine not found'
-          # Both Windows builds log in through WebView2 only, so they ship no Qt WebEngine.
           - arch: arm64
             runner: windows-11-arm
             platform: ARM64
@@ -1047,7 +1047,8 @@ jobs:
             return $dll.FileName
           }
           # The Windows packages log in through WebView2 only.
-          $web = Get-ChildItem -Recurse $app -Include "Qt6WebEngine*", "QtWebEngineProcess.exe", "*.pak", "Qt6Quick*", "Qt6Qml*"
+          $web = Get-ChildItem -Recurse $app -Include "Qt6WebEngine*", "Qt6WebChannel*", "Qt6Positioning*", "Qt6Quick*", "Qt6Qml*", "Qt6OpenGL*", "Qt6PrintSupport*",
+            "QtWebEngineProcess.exe", "*.pak", "icudtl.dat", "v8_context_snapshot*", "qtposition_*"
           if ($web) { throw "the package ships Qt WebEngine files:`n$(($web | ForEach-Object FullName) -join "`n")" }
           # windeployqt ships only qwindows, so add qoffscreen for this step.
           Copy-Item "$env:QT_ROOT_DIR\plugins\platforms\qoffscreen.dll" "$app\platforms\"
@@ -1112,10 +1113,13 @@ jobs:
           $cmd = (Get-Item "$prog\shell\open\command").GetValue("")
           if ($cmd -ne "`"$app\httraqt.exe`" `"%1`"") { throw "the open command is '$cmd'" }
           # An update removes what an older x64 package shipped for Qt WebEngine.
-          $stale = "Qt6WebEngineCore.dll", "Qt6Quick.dll", "QtWebEngineProcess.exe", "resources\qtwebengine_resources.pak", "position\qtposition_winrt.dll"
+          # One file per [InstallDelete] row of httraqt.iss.
+          $stale = "Qt6WebEngineCore.dll", "Qt6WebChannel.dll", "Qt6Positioning.dll", "Qt6QmlModels.dll", "Qt6Quick.dll", "Qt6OpenGL.dll",
+            "Qt6PrintSupport.dll", "position\qtposition_winrt.dll", "QtWebEngineProcess.exe", "resources\qtwebengine_resources.pak",
+            "resources\icudtl.dat", "resources\v8_context_snapshot.bin", "translations\qtwebengine_locales\fr.pak"
           foreach ($f in $stale) { New-Item -Force "$app\$f" | Out-Null }
           Install
-          foreach ($f in $stale) { if (Test-Path "$app\$f") { throw "the update left $f" } }
+          foreach ($f in $stale + "resources", "position") { if (Test-Path "$app\$f") { throw "the update left $f" } }
           if ((Owner) -ne "HTTraQt.Project") { throw ".whtt opens with '$(Owner)' after a reinstall" }
           Uninstall
           if (Test-Path $ext) { throw "the uninstaller left the .whtt key" }

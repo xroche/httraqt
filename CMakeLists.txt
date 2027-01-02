@@ -715,9 +715,9 @@ IF(HTTRAQT_LOGIN_BROWSER_BUILT OR HTTRAQT_BLSUITE_WEBVIEW2)
                 LIBS obj_blsuite Qt6::Widgets Httrack::httrack PROPERTIES TIMEOUT 1200)
             HTTRAQT_ADD_TEST(blsuite_webview2_absent EXE blsuite ARGS ${wv2_args} --absent-leg HOME blsuite_webview2_absent
                 ENV ${TEST_C_LOCALE} PROPERTIES TIMEOUT 300)
+            SET_TESTS_PROPERTIES(blsuite_webview2 blsuite_webview2_absent PROPERTIES LABELS webengine) # they open a browser
         ENDIF()
         TARGET_COMPILE_DEFINITIONS(blsuite_test PRIVATE HTS_BROWSER_LOGIN_TEST)
-        TARGET_INCLUDE_DIRECTORIES(blsuite_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests/browserlogin)
         IF(WIN32)
             TARGET_LINK_LIBRARIES(blsuite_test shell32)
         ENDIF()
