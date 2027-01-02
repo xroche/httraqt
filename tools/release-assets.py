@@ -50,7 +50,7 @@ def main():
         sums.append(
             f"{hashlib.sha256((out / name).read_bytes()).hexdigest()}  {name}\n"
         )
-    (out / "SHA256SUMS").write_text("".join(sums))
+    (out / "SHA256SUMS").write_bytes("".join(sums).encode())
     print("".join(sums), end="")
 
 
