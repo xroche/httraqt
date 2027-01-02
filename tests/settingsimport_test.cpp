@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Xavier Roche
 
 // The settings saved under the old "KarboSoft" name are imported once, and the old store is left as is.
+// A first start on macOS uses WebHTTrack's base folder when it holds a project.
 
 #include <cstdio>
 #include <cstdlib>
@@ -14,6 +15,9 @@
 #include <QSettings>
 #include <QStandardPaths>
 #include <QTemporaryDir>
+#ifndef Q_OS_WIN
+#include <sys/stat.h>
+#endif
 #include "httraqt.h"
 #include "usersettings.h"
 
@@ -27,6 +31,18 @@ void check(bool ok, const char *what)
         std::printf("FAIL: %s\n", what);
         failures++;
     }
+}
+
+bool write(const QString &path, const QByteArray &bytes)
+{
+    QFile f(path);
+    return QDir().mkpath(QFileInfo(path).path()) && f.open(QIODevice::WriteOnly) && f.write(bytes) == bytes.size();
+}
+
+// Makes @p base hold one project, as WebHTTrack leaves it.
+bool addProject(const QString &base)
+{
+    return QDir().mkpath(base + "/site/hts-cache");
 }
 
 #if !defined(Q_OS_WIN) && !defined(Q_OS_MACOS)
@@ -57,6 +73,44 @@ int main(int argc, char **argv)
 #else
     check(defaultWorkDir() == QDir::homePath() + "/websites", "a new install does not use ~/websites, as WebHTTrack does");
 #endif
+
+    {
+        const QString home = tmp.filePath("wh");
+        const QString sites = home + "/websites";
+        const QString other = tmp.filePath("wh-other");
+        const QString ini = home + "/.httrack.ini";
+        check(webHttrackWorkDir(tmp.filePath("nohome")).isEmpty(), "a home with no ~/websites gives a folder");
+        check(QDir().mkpath(sites + "/empty"), "cannot make ~/websites");
+        check(webHttrackWorkDir(home).isEmpty(), "a ~/websites with no project gives a folder");
+        check(addProject(sites) && addProject(other) && addProject(home + "/relative"), "cannot make the projects");
+        check(QDir::setCurrent(home), "cannot enter the home"); // so a relative path= would find home/relative
+        const QByteArray to = other.toUtf8();
+        const struct {
+            QByteArray ini;
+            QString want;
+            const char *what;
+        } cases[] = {
+            {"path=" + to + "/\r\nlang=2\r\n", other, "the path= of ~/.httrack.ini is not used"},
+            {"lang=2\rpath=" + to + "\rpath=/none\r", other, "a CR-only file or its second path= is misread"},
+            {"path=/none\r\n", sites, "a path= with no project hides ~/websites"},
+            {"path=relative\r\n", sites, "a relative path= is used"},
+            {"xpath=" + to + "\r\n", sites, "a key ending in path= is read"},
+            {"lang=" + QByteArray(70000, '2') + "\npath=" + to + "\n", sites, "more than 64 KB of ~/.httrack.ini is read"},
+        };
+        for (const auto &c : cases) {
+            check(write(ini, c.ini), "cannot write ~/.httrack.ini");
+            check(webHttrackWorkDir(home) == c.want, c.what);
+        }
+        QDir::setCurrent(tmp.path());
+#ifndef Q_OS_WIN
+        check(QFile::remove(ini) && mkfifo(QFile::encodeName(ini).constData(), 0600) == 0, "cannot make a FIFO");
+        check(webHttrackWorkDir(home) == sites, "a FIFO named .httrack.ini hides ~/websites"); // a regression hangs here
+        // The project list skips links, so a linked project alone would show an empty list.
+        check(QDir(sites).removeRecursively() && QDir().mkpath(sites) && QFile::link(other + "/site", sites + "/site"),
+              "cannot link a project");
+        check(webHttrackWorkDir(home).isEmpty(), "a linked project counts as a project");
+#endif
+    }
 
     // This part uses plain files, so it never touches the registry.
     {
@@ -91,6 +145,11 @@ int main(int argc, char **argv)
 #if defined(Q_OS_WIN)
     std::printf("settingsimport: the main window part needs the registry, skipped\n");
 #else
+    // The main window part below writes ~/.httrack.ini, so it needs the private home that ctest gives.
+    if (qEnvironmentVariable("HTTRAQT_TEST_DIR").isEmpty() || QDir(qEnvironmentVariable("HTTRAQT_TEST_DIR")) != QDir::home()) {
+        std::printf("FAIL: run it from ctest, which gives it a private home\n");
+        return 1;
+    }
 #ifdef Q_OS_MACOS
     if (qEnvironmentVariableIsEmpty("CFFIXED_USER_HOME")) { // test mode does not move the preferences
         std::printf("FAIL: run it from ctest, which sets CFFIXED_USER_HOME\n");
@@ -155,6 +214,19 @@ int main(int argc, char **argv)
     HTTraQt *emptied = new HTTraQt(0, Qt::Window);
     QApplication::processEvents();
     check(emptied->currentWorkDir == defaultWorkDir(), "a saved empty base folder does not fall back to the default one");
+
+    const QString oldSites = tmp.filePath("oldsites");
+    check(addProject(oldSites) && write(QDir::homePath() + "/.httrack.ini", "path=" + oldSites.toUtf8() + "\r\n"), "cannot set up WebHTTrack's folder");
+    s.remove("WorkDir");
+    s.sync();
+    HTTraQt *switched = new HTTraQt(0, Qt::Window);
+    QApplication::processEvents();
+#ifdef Q_OS_MACOS
+    check(switched->currentWorkDir == oldSites, "a first start on macOS does not use WebHTTrack's folder");
+#else
+    check(switched->currentWorkDir == defaultWorkDir(), "a first start outside macOS uses WebHTTrack's folder");
+#endif
+    QFile::remove(QDir::homePath() + "/.httrack.ini");
 
     const QString older = QDir::homePath() + "/My Web Sites";
     s.setValue("WorkDir", older);

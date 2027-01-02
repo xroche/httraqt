@@ -696,11 +696,13 @@ IF(HTTRAQT_LOGIN_BROWSER_BUILT OR HTTRAQT_BLSUITE_WEBVIEW2)
         # httrack owns this file, so its warnings are reported there rather than failing our build.
         SET_TARGET_PROPERTIES(obj_blsuite PROPERTIES COMPILE_WARNING_AS_ERROR OFF)
         SET(blsuite_args "${HTTRACK_BROWSERLOGIN_DIR}" "${Python3_EXECUTABLE}")
+        # exit_watch fails a hang at exit long before the ctest timeout.
+        SET(blsuite_watch WRAP ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/exit_watch.py "^(PASS|FAIL) summary:" --)
         IF(HTTRAQT_LOGIN_BROWSER_BUILT)
-            HTTRAQT_ADD_TEST(blsuite_qt EXE blsuite ARGS ${blsuite_args} HOME blsuite_qt
+            HTTRAQT_ADD_TEST(blsuite_qt EXE blsuite ARGS ${blsuite_args} HOME blsuite_qt ${blsuite_watch}
                 LIBS obj_blsuite obj_qtbrowserlogin_test obj_loginbundle obj_projectfiles obj_scanrules Qt6::WebEngineWidgets
                 Httrack::httrack PROPERTIES TIMEOUT 1200)
-            HTTRAQT_ADD_TEST(blsuite_qt_absent EXE blsuite ARGS ${blsuite_args} --absent-leg HOME blsuite_qt_absent
+            HTTRAQT_ADD_TEST(blsuite_qt_absent EXE blsuite ARGS ${blsuite_args} --absent-leg HOME blsuite_qt_absent ${blsuite_watch}
                 PROPERTIES TIMEOUT 300)
             SET(blsuite_qt_tests blsuite_qt blsuite_qt_absent)
             SET_TESTS_PROPERTIES(${blsuite_qt_tests} PROPERTIES LABELS webengine)
@@ -711,9 +713,9 @@ IF(HTTRAQT_LOGIN_BROWSER_BUILT OR HTTRAQT_BLSUITE_WEBVIEW2)
         IF(HTTRAQT_BLSUITE_WEBVIEW2)
             # The windows platform, not offscreen, so COM starts as it does in the app.
             SET(wv2_args ${blsuite_args} --backend "${HTTRAQT_BLSUITE_WEBVIEW2}")
-            HTTRAQT_ADD_TEST(blsuite_webview2 EXE blsuite ARGS ${wv2_args} HOME blsuite_webview2 ENV ${TEST_C_LOCALE}
+            HTTRAQT_ADD_TEST(blsuite_webview2 EXE blsuite ARGS ${wv2_args} HOME blsuite_webview2 ${blsuite_watch} ENV ${TEST_C_LOCALE}
                 LIBS obj_blsuite Qt6::Widgets Httrack::httrack PROPERTIES TIMEOUT 1200)
-            HTTRAQT_ADD_TEST(blsuite_webview2_absent EXE blsuite ARGS ${wv2_args} --absent-leg HOME blsuite_webview2_absent
+            HTTRAQT_ADD_TEST(blsuite_webview2_absent EXE blsuite ARGS ${wv2_args} --absent-leg HOME blsuite_webview2_absent ${blsuite_watch}
                 ENV ${TEST_C_LOCALE} PROPERTIES TIMEOUT 300)
             SET_TESTS_PROPERTIES(blsuite_webview2 blsuite_webview2_absent PROPERTIES LABELS webengine) # they open a browser
         ENDIF()
@@ -737,6 +739,7 @@ IF(Python3_Interpreter_FOUND)
         $<TARGET_FILE:${CMAKE_PROJECT_NAME}> HOME crashreport PROPERTIES TIMEOUT 600)
     HTTRAQT_ADD_TEST(prune_locales COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/prune_locales_test.py)
     HTTRAQT_ADD_TEST(whatsnew COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/whatsnew_test.py)
+    HTTRAQT_ADD_TEST(exit_watch COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/exit_watch_test.py)
     # A distro tarball leaves out .github, which this test reads.
     IF(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/.github/workflows)
         HTTRAQT_ADD_TEST(release_assets COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/release_assets_test.py)

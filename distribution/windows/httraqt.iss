@@ -14,6 +14,8 @@ DefaultDirName={autopf}\HTTraQt
 DefaultGroupName=HTTraQt
 LicenseFile={#StageDir}\LICENSE.txt
 OutputBaseFilename=HTTraQt-{#AppVersion}-windows-{#Arch}-setup
+; Qt 6.8 needs Windows 10 1809 (build 17763) or later.
+MinVersion=10.0.17763
 #if Arch == "arm64"
 ArchitecturesAllowed=arm64
 ArchitecturesInstallIn64BitMode=arm64
