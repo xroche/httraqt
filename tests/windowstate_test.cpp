@@ -13,7 +13,9 @@
 #include <QStandardPaths>
 #include <QTimer>
 #include <QWindow>
+#include "StartTab.h"
 #include "attention.h"
+#include "fitscreen.h"
 #include "httraqt.h"
 #include "usersettings.h"
 
@@ -230,6 +232,12 @@ int main(int argc, char **argv)
     w = open();
     QApplication::processEvents();
     check(w->splitter_2->sizes().value(1) > 0, "a page collapsed at exit stays hidden");
+
+    // Windows fonts are wider, so a version on one line grew the window past its saved size.
+    const int width = w->width();
+    static_cast<StartTab *>(w->widgets[0])->l_version->setText(QStringLiteral("3.53.0-dev (b696c848) ").repeated(8));
+    fitScrollArea(w->pagesScroll);
+    check(w->width() == width, "a long version widens the window");
 
     if (failures == 0) {
         std::printf("windowstate: all checks passed\n");
