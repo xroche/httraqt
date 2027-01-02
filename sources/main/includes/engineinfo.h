@@ -19,6 +19,9 @@ QUrl updateUrl(const QString &language);
 /// Never pass paths, URLs, logs or login data: the URL ends up public.
 QUrl bugReportUrl(const QString &crash = QString());
 
+/// Returns the feature-request form's new-issue URL.
+QUrl featureRequestUrl();
+
 /// Returns the engine's default options. It is shared and never freed.
 const httrackp *engineDefaults();
 

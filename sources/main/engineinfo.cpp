@@ -33,6 +33,8 @@ QUrl updateUrl(const QString &language)
     return QUrl(QString::asprintf(HTS_UPDATE_WEBSITE, platform, language.toUtf8().constData()));
 }
 
+static const char newIssue[] = "https://github.com/xroche/httraqt/issues/new?template=";
+
 // Encodes every reserved character, so GitHub never reads '+' as a space.
 static QByteArray queryItem(const char *id, const QString &value)
 {
@@ -43,7 +45,7 @@ QUrl bugReportUrl(const QString &crash)
 {
     // Windows may cut a longer URL with no error, so crash is cut first to keep the whole URL under this.
     const qsizetype maxLength = 1999;
-    QByteArray url = "https://github.com/xroche/httraqt/issues/new?template=bug.yml";
+    QByteArray url = QByteArray(newIssue).append("bug.yml");
 
     url += queryItem("httraqt", QStringLiteral(HTTQTVERSION));
     url += queryItem("httrack", engineVersionText(hts_version(), hts_is_available()));
@@ -71,6 +73,11 @@ QUrl bugReportUrl(const QString &crash)
     }
 
     return QUrl::fromEncoded(url, QUrl::StrictMode);
+}
+
+QUrl featureRequestUrl()
+{
+    return QUrl::fromEncoded(QByteArray(newIssue).append("feature.yml"), QUrl::StrictMode);
 }
 
 const httrackp *engineDefaults()

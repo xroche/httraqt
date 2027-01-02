@@ -770,6 +770,10 @@ void HTTraQt::createActions()
         openInBrowser(bugReportUrl());
     });
 
+    connect(suggestAct, &QAction::triggered, this, [this] {
+        openInBrowser(featureRequestUrl());
+    });
+
     connect(aboutAct, &QAction::triggered, this, &HTTraQt::about);
 
     connect(aboutQtAct, &QAction::triggered, this, &HTTraQt::aboutQt);
