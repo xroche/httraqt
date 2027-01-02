@@ -35,14 +35,12 @@
 #include <QVBoxLayout>
 #include "check.h"
 #include "a11ywindows.h"
+#include "readablehelp.h"
 
 // Which colour pairs or controls may fail for now, and why? A colour-pair key covers the controls that keep Qt's colours.
 static const QMap<QString, QString> lookGaps = {
     {"dark HighlightedText on Highlight", "Qt's own selection colours, which the app does not set"},
     {"light HighlightedText on Highlight", "Qt's own selection colours, which the app does not set"},
-    {"dark AboutDialog::label link", "Qt's dark link colour, which the app does not set"},
-    {"dark AboutDialog::label_3 link", "Qt's dark link colour, which the app does not set"},
-    {"light PlaceholderText on Base", "Qt's half-transparent placeholder, which the app does not recolour yet"},
 };
 
 // Returns Qt's Fusion palette, copied from qt_fusionPalette() in Qt 6.8, because offscreen Qt never turns dark.
@@ -474,6 +472,7 @@ int main(int argc, char *argv[])
 
     QTemporaryDir dir;
     QStringList found;
+    installReadableHelp(); // as main() does
 
     for (bool dark : {false, true}) {
         const QString scheme = dark ? "dark" : "light";

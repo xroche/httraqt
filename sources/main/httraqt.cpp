@@ -997,7 +997,7 @@ void HTTraQt::contens()
 void HTTraQt::openInBrowser(const QUrl &url, QWidget *parent)
 {
     if (!urlOpener(url)) {
-        MessageBox::exec(parent ? parent : this, QStringLiteral(PROGRAM_NAME), translate(_NOBROWSER).arg(url.isLocalFile() ? QDir::toNativeSeparators(url.toLocalFile()) : url.toDisplayString()), QMessageBox::Warning);
+        MessageBox::execWords(parent ? parent : this, QStringLiteral(PROGRAM_NAME), translate(_NOBROWSER), url.isLocalFile() ? QDir::toNativeSeparators(url.toLocalFile()) : url.toDisplayString());
     }
 }
 
