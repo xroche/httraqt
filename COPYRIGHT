@@ -140,6 +140,7 @@ Files: .clang-tidy
        tests/orca/README.md
        tests/orca/orca_walk.py
        tests/prune_locales_test.py
+       tests/release_assets_test.py
        tests/smoke_httrack_cli.py
        tests/smoke_mirror.py
        tests/tsan_check.py
@@ -150,6 +151,7 @@ Files: .clang-tidy
        tools/gen-reuse-toml.py
        tools/mkdeb.sh
        tools/mkrpm.sh
+       tools/release-assets.py
        tools/simplysign-login.ps1
        tools/verify-signature.sh
        tools/screenshots/*.cpp
