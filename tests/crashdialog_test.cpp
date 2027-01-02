@@ -9,6 +9,7 @@
 #include <QFile>
 #include <QPlainTextEdit>
 #include <QPushButton>
+#include <QStyle>
 #include <QStyleFactory>
 #include <QTemporaryDir>
 #include <QTimer>
@@ -202,7 +203,10 @@ static void dialog()
     const QList<QWidget *> tabOrder = {copy, folder, reportBug, close, view};
     expect(tabPath(d, view) == tabOrder, "Tab goes through the buttons as shown");
     // On Qt 6.4 a style change makes the button box send Tab back to its first button.
-    d.findChild<QDialogButtonBox *>()->setStyle(QStyleFactory::create("Fusion"));
+    QStyle *fusion = QStyleFactory::create("Fusion");
+    // setStyle() does not take the style. The dialog deletes it after the box, which was made first.
+    fusion->setParent(&d);
+    d.findChild<QDialogButtonBox *>()->setStyle(fusion);
     QCoreApplication::processEvents();
     expect(tabPath(d, view) == tabOrder, "Tab goes through the buttons as shown after a style change");
     close->click();
