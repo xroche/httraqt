@@ -266,7 +266,7 @@ OptionsDialog::OptionsDialog(QWidget* parent, Qt::WindowFlags fl)
 
     rulesAtOpen = savedText(pRulez->findChild<QTextEdit *>("scanList"));
 
-    if (this->mainWindow->global_opt != nullptr) {
+    if (this->mainWindow->engine.opt() != nullptr) {
         pRulez->findChild<QLabel *>("labelExt")->setText(translate(_LIVE_RULES));
         greyNonLivePages();
         // The line keeps its room on the pages without it, so the pages do not move.
@@ -807,6 +807,11 @@ void OptionsDialog::onSaveDefOptions()
         return;
     }
 
+    if (MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), translate(_SAVEDEFAULT), QMessageBox::Question, QMessageBox::No,
+                         translate(_SAVE_VERB)) != QMessageBox::Yes) {
+        return;
+    }
+
     // Only the defaults change here: the project takes the values on OK.
     const QMap<QString, QVariant> project = prOptions;
     getFromGUI();
@@ -869,7 +874,7 @@ bool OptionsDialog::aliasesRefused()
 
 bool OptionsDialog::liveRulesRefused()
 {
-    if (mainWindow->global_opt == nullptr) {
+    if (mainWindow->engine.opt() == nullptr) {
         return false;
     }
 
@@ -906,7 +911,7 @@ void OptionsDialog::onOk()
 
     getFromGUI();
 
-    if (mainWindow->global_opt != nullptr) { // as in WinHTTrack, the wizard keeps them in memory until Start or Finish
+    if (mainWindow->engine.opt() != nullptr) { // as in WinHTTrack, the wizard keeps them in memory until Start or Finish
         mainWindow->writeSettings(false);
     }
 

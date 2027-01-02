@@ -628,8 +628,9 @@ bool dropLoginCookies(const QString &file, const QStringList &keys)
 
     const QByteArray text = kept.join('\n');
     QSaveFile out(file);
+    // QSaveFile's new file takes the folder's ACL.
     return out.open(QIODevice::WriteOnly) && out.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner)
-           && out.write(text) == text.size() && out.commit();
+           && out.write(text) == text.size() && out.commit() && makePrivateFile(file);
 }
 
 QStringList forgetLoginFiles(const QString &projectDir, QStringList keys)

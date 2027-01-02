@@ -163,6 +163,9 @@ FOREACH(src
 )
     HTTRAQT_OBJECTS(obj_${src} SOURCES ${MAIN_DIR}/${src}.cpp LIBS Qt6::Core)
 ENDFOREACH()
+IF(WIN32)
+    TARGET_LINK_LIBRARIES(obj_projectfiles PUBLIC advapi32)
+ENDIF()
 FOREACH(src
     acceptrows
     addurls

@@ -139,7 +139,7 @@ int main(int argc, char **argv)
 
     QAction *transfers = app.findChild<QAction *>("viewTransferAct");
     transfers->setEnabled(true); // as the progress page does
-    app.StatsBuffer[0].strStatus = "receive";
+    app.engine.rows[0].strStatus = "receive";
     transfers->trigger();
     TransferDialog *transfer = app.findChild<TransferDialog *>();
     expect(transfer != nullptr, "the transfer window opens");
@@ -152,7 +152,7 @@ int main(int argc, char **argv)
         delete transfer;
     }
 
-    app.StatsBuffer[0].strStatus.clear();
+    app.engine.rows[0].strStatus.clear();
 
     QTemporaryDir work;
     app.currentWorkDir = work.path();

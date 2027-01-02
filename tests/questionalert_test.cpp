@@ -22,6 +22,7 @@
 namespace
 {
 HTTraQt *app;
+t_hts_callbackarg engineArg{};
 QWidget *alerted = nullptr;
 int alertMsec = -1;
 bool alertOnGuiThread = false;
@@ -132,14 +133,15 @@ int main(int argc, char **argv)
     QStandardPaths::setTestModeEnabled(true);
     QApplication qapp(argc, argv);
     app = new HTTraQt(0, Qt::Window);
+    engineArg.userdef = &app->engine;
     app->show();
     attentionAlert = recordAlert;
 
     expect(alertedWhileOpen([] {
-        wrapper_query2(nullptr, nullptr, "Go on?");
+        wrapper_query2(&engineArg, nullptr, "Go on?");
     }), "a yes/no question flashes the main window and opens over it");
     expect(alertedWhileOpen([] {
-        wrapper_query3(nullptr, nullptr, "www.example.com/a.html");
+        wrapper_query3(&engineArg, nullptr, "www.example.com/a.html");
     }), "a link question flashes the main window and opens over it");
     expect(alertedWhileOpen([] {
         QMetaObject::invokeMethod(app, [] {
@@ -176,7 +178,7 @@ int main(int argc, char **argv)
     }), PROGRAM_NAME, _LOGIN_VERB, "the new-login question reads Log in and Skip", _SKIP_VERB);
     expectVerb(questionLooks([] {
         QThread *t = QThread::create([] {
-            wrapper_query2(nullptr, nullptr, "Go on?");
+            wrapper_query2(&engineArg, nullptr, "Go on?");
         });
         t->start();
         finishOrExit(t, "the engine question was answered");
@@ -193,7 +195,7 @@ int main(int argc, char **argv)
         answer.start(50);
         QByteArray got;
         QThread *t = QThread::create([&got] {
-            got = wrapper_query2(nullptr, nullptr, "Go on?");
+            got = wrapper_query2(&engineArg, nullptr, "Go on?");
         });
         t->start();
         finishOrExit(t, "the yes/no question was answered");

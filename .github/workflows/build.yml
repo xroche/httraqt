@@ -904,7 +904,13 @@ jobs:
           }
 
       - name: Run the tests
-        run: ctest --test-dir "$env:RUNNER_TEMP\bld" -C Release --output-on-failure
+        shell: pwsh
+        run: |
+          ctest --test-dir "$env:RUNNER_TEMP\bld" -C Release --output-on-failure
+          $rc = $LASTEXITCODE
+          # ctest hides the output of a passing test, so show whether the delete races swapped.
+          Select-String -Path "$env:RUNNER_TEMP\bld\Testing\Temporary\LastTest.log" -Pattern 'race swapped' | ForEach-Object { $_.Line }
+          exit $rc
 
       - name: Check the version resource
         shell: pwsh

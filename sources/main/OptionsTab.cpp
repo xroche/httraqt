@@ -42,6 +42,7 @@
 #include "includes/projectfiles.h"
 #include "includes/resourcedirs.h"
 #include "includes/droppedurls.h"
+#include "includes/heading.h"
 #include "includes/urllogin.h"
 
 
@@ -62,7 +63,8 @@ OptionsTab::OptionsTab(QWidget *parent, Qt::WindowFlags fl)
     comboAction->insertItems(0, translatedList(comb01));
 
     comboAction->setCurrentIndex(0);
-    label03_2->setText(translate(hl01[0]));
+    modeHelpLayout->setSpacing(fontMetrics().lineSpacing()); // the blank line between title and text
+    showHelp();
 
     connect(label01, &QPushButton::clicked, this, &OptionsTab::onSetOptions);
     connect(label04, &QPushButton::clicked, this, &OptionsTab::onAddURL);
@@ -321,9 +323,7 @@ void OptionsTab::showHelp()
         return;
     }
 
-    int origHelpID = hl01[pos];
-    QString translated = (translate(origHelpID));
-    label03_2->setText(translated);
+    setTitledText(modeTitle, label03_2, translate(hl01[pos]));
 }
 
 
