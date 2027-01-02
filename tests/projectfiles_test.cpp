@@ -11,7 +11,6 @@
 #include <winsock2.h>
 #include <windows.h>
 #include <winioctl.h>
-#include <winternl.h>
 #endif
 #include <QStandardPaths>
 #include <QTemporaryDir>
@@ -112,16 +111,14 @@ static bool folderSymlink(const QString &link, const QString &target)
            && QFileInfo(link).isSymLink();
 }
 
-// Gives the empty folder @p dir a tag that is no link, as OneDrive does, then creates @p name in it through its handle.
-static bool taggedFolder(const QString &dir, const QString &name)
+// Gives the empty folder @p dir a tag that is no link. NTFS refuses entries below a third-party tag, so it stays empty.
+static bool taggedFolder(const QString &dir)
 {
-    using NtCreateFileFn = decltype(&NtCreateFile);
-    const auto ntCreateFile = reinterpret_cast<NtCreateFileFn>(GetProcAddress(GetModuleHandleW(L"ntdll.dll"), "NtCreateFile"));
     const HANDLE h = CreateFileW(reinterpret_cast<LPCWSTR>(QDir::toNativeSeparators(dir).utf16()), GENERIC_READ | GENERIC_WRITE,
                                  FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING,
                                  FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT, nullptr);
 
-    if (ntCreateFile == nullptr || h == INVALID_HANDLE_VALUE) {
+    if (h == INVALID_HANDLE_VALUE) {
         return false;
     }
 
@@ -130,24 +127,7 @@ static bool taggedFolder(const QString &dir, const QString &name)
     tag.ReparseTag = 0x0000abcd;
     tag.ReparseGuid = {0x6e0c1b6f, 0x2f4d, 0x4c4b, {0x9a, 0x1e, 0x51, 0x7a, 0x20, 0x6d, 0x3c, 0x11}};
     DWORD size = 0;
-    bool ok = DeviceIoControl(h, FSCTL_SET_REPARSE_POINT, &tag, REPARSE_GUID_DATA_BUFFER_HEADER_SIZE, nullptr, 0, &size, nullptr) != 0;
-    UNICODE_STRING uname;
-    uname.Buffer = const_cast<PWSTR>(reinterpret_cast<const wchar_t *>(name.utf16()));
-    uname.Length = uname.MaximumLength = static_cast<USHORT>(name.size() * sizeof(wchar_t));
-    OBJECT_ATTRIBUTES attributes = {};
-    attributes.Length = sizeof(attributes);
-    attributes.RootDirectory = h;
-    attributes.ObjectName = &uname;
-    IO_STATUS_BLOCK io = {};
-    HANDLE file = INVALID_HANDLE_VALUE;
-    ok = ok && ntCreateFile(&file, GENERIC_WRITE | SYNCHRONIZE, &attributes, &io, nullptr, FILE_ATTRIBUTE_NORMAL,
-                            FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, FILE_CREATE,
-                            FILE_NON_DIRECTORY_FILE | FILE_SYNCHRONOUS_IO_NONALERT, nullptr, 0) >= 0;
-
-    if (ok) {
-        CloseHandle(file);
-    }
-
+    const bool ok = DeviceIoControl(h, FSCTL_SET_REPARSE_POINT, &tag, REPARSE_GUID_DATA_BUFFER_HEADER_SIZE, nullptr, 0, &size, nullptr) != 0;
     CloseHandle(h);
     return ok;
 }
@@ -573,9 +553,9 @@ int main()
     expect(removeProject(symlinked, &failed) && !QFileInfo::exists(symlinked.dir()), "removes the project with a folder symlink");
     expect(QFile::exists(outside + "/keep.txt") && QFile::exists(outside + "/sub/keep.txt"), "the symlink target is kept");
 
-    // A tagged folder that is no link is emptied and removed.
+    // A tagged folder that is no link is removed.
     const ProjectRef tagged{base, "tagged"};
-    expect(QDir().mkpath(tagged.dir() + "/hts-cache/t") && taggedFolder(tagged.dir() + "/hts-cache/t", "f"), "a project with a tagged folder");
+    expect(QDir().mkpath(tagged.dir() + "/hts-cache/t") && taggedFolder(tagged.dir() + "/hts-cache/t"), "a project with a tagged folder");
     expect(removeProject(tagged, &failed) && !QFileInfo::exists(tagged.dir()), "removes the project with a tagged folder");
 
     // Past 260 characters, Windows wants a \\?\ path.
