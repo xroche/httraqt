@@ -8,6 +8,7 @@
 #include <QSettings>
 #ifdef Q_OS_WIN
 #include <QProcess>
+#include <winsock2.h>
 #include <windows.h>
 #endif
 #include <QStandardPaths>
