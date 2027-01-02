@@ -31,11 +31,11 @@ def main():
 
     def pump():
         for raw in p.stdout:
-            line = raw.decode(errors="replace")
-            sys.stdout.write(line)
+            # Bytes, because a Windows console encoding cannot print every character.
+            sys.stdout.buffer.write(raw)
             sys.stdout.flush()
 
-            if last_line.search(line):
+            if last_line.search(raw.decode(errors="replace")):
                 seen.set()
 
         closed.set()

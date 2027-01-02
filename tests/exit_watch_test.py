@@ -3,6 +3,7 @@
 # Copyright (C) 2027 Xavier Roche
 """Run tests/exit_watch.py on children that exit, hang after their last line,
 or leave a child holding their output."""
+import os
 import pathlib
 import subprocess
 import sys
@@ -11,6 +12,8 @@ import time
 WATCH = pathlib.Path(__file__).resolve().parent / "exit_watch.py"
 LAST = "^PASS summary:"
 PY = sys.executable
+# A console encoding that cannot print every byte, as on Windows.
+ENV = dict(os.environ, PYTHONIOENCODING="ascii")
 HOLDER = (
     "import subprocess, sys; "
     "subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(15)']); "
@@ -20,6 +23,13 @@ HOLDER = (
 CASES = [
     # name, child script, expected status, expected text, at most this many seconds
     ("clean exit", "print('PASS summary: 0')", 0, "PASS summary: 0", 10),
+    (
+        "bytes the console cannot encode",
+        "import sys; sys.stdout.buffer.write(b'\\xff\\nPASS summary: 0\\n')",
+        0,
+        "PASS summary: 0",
+        10,
+    ),
     ("status kept", "print('PASS summary: 0'); raise SystemExit(3)", 3, "", 10),
     ("no last line", "raise SystemExit(5)", 5, "", 10),
     (
@@ -40,6 +50,8 @@ for name, script, want, text, limit in CASES:
         [PY, str(WATCH), "--grace", "2", LAST, "--", PY, "-c", script],
         capture_output=True,
         text=True,
+        errors="replace",
+        env=ENV,
         timeout=60,
     )
     took = time.monotonic() - start
