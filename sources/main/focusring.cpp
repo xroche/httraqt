@@ -108,8 +108,8 @@ void orderTabs(const QList<QWidget *> &before, QDialogButtonBox *box, const QLis
 class TabReorder : public QObject
 {
     public:
-        TabReorder(const QList<QWidget *> &before, QDialogButtonBox *box, const QList<QWidget *> &after)
-            : QObject(box), box(box), before(before), after(after) {}
+        TabReorder(const QList<QWidget *> &first, QDialogButtonBox *buttonBox, const QList<QWidget *> &last)
+            : QObject(buttonBox), box(buttonBox), before(first), after(last) {}
 
         bool eventFilter(QObject *, QEvent *event) override
         {
