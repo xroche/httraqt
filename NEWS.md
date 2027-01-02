@@ -25,6 +25,7 @@ This file lists the changes in HTTraQt. httrack's history.txt lists the changes 
 + New: the logs open in a live, searchable window, and "Modify options" during a mirror also sends scan rules. The computer stays awake during a mirror (#51, #52, #72, #77, #105, #275)
 + New: HTTraQt refuses to start when the URL or Scan Rules box holds a dangerous engine option. It lists the project settings the engine ignores and asks before it starts (#47, #70, #85, #254, #300)
 + New: HTTraQt refuses unsafe project paths and clears earlier runs' options before each start. A double-click asks before it opens a file that can run a program (#68, #389, #395)
++ New: HTTraQt refuses an address it cannot copy and shows the line. The options refuse a number out of its range and show the range
 + New: files with settings or secrets are never written through a symbolic link, and on Linux and macOS only their owner can read them. Delete takes only a project folder (#79, #396, #427)
 + New: Windows has a signed installer and zip for x64 and ARM64. macOS has a signed, notarized DMG for Apple silicon, with the httrack command line (#16, #55, #63, #146, #147, #364, #379, #383)
 + Fixed: a scheduled time delays the start instead of stopping the mirror. The "+ questions" mode asks about outside links. Proxy logins are sent, and size limits are saved (#7, #31, #60, #251)

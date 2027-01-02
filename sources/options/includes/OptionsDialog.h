@@ -126,7 +126,7 @@ class OptionsDialog: public QDialog, public Ui::OptionsDialog, public cTranslato
         // Shows the first number field that cannot be saved, with an error, and tells whether there was one.
         bool numberRefused();
         // Shows and selects @p field on @p page with error @p message, unless the Scan Rules page keeps the focus.
-        void showRefused(QWidget *page, QWidget *field, int message);
+        void showRefused(QWidget *page, QWidget *field, const QString &message);
         // Shows the Host aliases box with an error if the engine would drop a rule of it, and tells whether it did.
         bool aliasesRefused();
         // During a mirror, does the rule box hold rules the mirror would refuse? Then shows why on the Scan Rules page.

@@ -27,6 +27,8 @@
 #include <QAction>
 #include <QCheckBox>
 #include <QComboBox>
+#include <QLocale>
+#include <climits>
 #include <QDialogButtonBox>
 #include <QDialog>
 #include <QGroupBox>
@@ -830,16 +832,30 @@ bool OptionsDialog::numberRefused()
         bad = pFlow->unreadableField();
     }
 
-    if (bad == nullptr) {
-        return false;
+    if (bad != nullptr) {
+        showRefused(page, bad, translate(_NUMBER_REFUSED));
+        return true;
     }
 
-    showRefused(page, bad, _NUMBER_REFUSED);
-    return true;
+    for (QWidget *p : {static_cast<QWidget *>(pFlow), static_cast<QWidget *>(pLimits)}) {
+        double min;
+        double max;
+
+        if (QComboBox *box = outOfRange(*p, min, max)) {
+            QLocale shown;
+            shown.setNumberOptions(QLocale::OmitGroupSeparator); // the field refuses group separators
+            // A range up to FLT_MAX would read as 3.4e+38.
+            showRefused(p, box, max > INT_MAX ? translate(_NUMBER_REFUSED)
+                        : translate(_NUMBER_RANGE).arg(shown.toString(min, 'g', 10), shown.toString(max, 'g', 10)));
+            return true;
+        }
+    }
+
+    return false;
 }
 
 
-void OptionsDialog::showRefused(QWidget *page, QWidget *field, int message)
+void OptionsDialog::showRefused(QWidget *page, QWidget *field, const QString &message)
 {
     const int index = std::find(pages.begin(), pages.end(), page) - pages.begin();
     pageList->setCurrentRow(index);
@@ -848,14 +864,20 @@ void OptionsDialog::showRefused(QWidget *page, QWidget *field, int message)
         return;
     }
 
-    field->setFocus();
+    const auto mark = [field] {
+        field->setFocus();
 
-    if (QLineEdit *edit = qobject_cast<QLineEdit *>(field)) {
-        edit->selectAll();
-    }
+        if (QLineEdit *edit = qobject_cast<QLineEdit *>(field)) {
+            edit->selectAll();
+        } else if (QComboBox *box = qobject_cast<QComboBox *>(field)) {
+            box->lineEdit()->selectAll();
+        }
+    };
 
+    mark();
     QApplication::beep();
-    MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), translate(message), QMessageBox::Warning);
+    MessageBox::exec(this, QStringLiteral(PROGRAM_NAME), message, QMessageBox::Warning);
+    mark(); // some platforms drop the selection when the box takes the focus
 }
 
 
@@ -867,7 +889,7 @@ bool OptionsDialog::aliasesRefused()
         return false;
     }
 
-    showRefused(pSpider, box, _HOST_ALIAS_LONG);
+    showRefused(pSpider, box, translate(_HOST_ALIAS_LONG));
     return true;
 }
 
