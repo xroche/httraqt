@@ -1,6 +1,7 @@
 name: Feature request
 description: Ask for something HTTraQt cannot do yet.
 labels: [enhancement]
+# HTTraQt's Help > Suggest an improvement opens this file, so never rename it.
 body:
   - type: textarea
     id: what

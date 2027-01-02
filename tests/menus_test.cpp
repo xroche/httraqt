@@ -9,8 +9,10 @@
 #include <QContextMenuEvent>
 #include <QDir>
 #include <QFile>
+#include <QLabel>
 #include <QMenuBar>
 #include <QMessageBox>
+#include <QPlainTextEdit>
 #include <QStandardPaths>
 #include <QStatusBar>
 #include <QStatusTipEvent>
@@ -129,6 +131,12 @@ int main(int argc, char **argv)
             boxes << m->text();
             boxParents << m->parentWidget();
             m->accept();
+        } else if (QDialog *d = qobject_cast<QDialog *>(QApplication::activeModalWidget())) {
+            if (QPlainTextEdit *words = d->findChild<QPlainTextEdit *>("wordList")) {
+                boxes << d->findChild<QLabel *>("wordsAbove")->text() + "\n" + words->toPlainText() + "\n" + d->findChild<QLabel *>("wordsBelow")->text();
+                boxParents << d->parentWidget();
+                d->accept();
+            }
         }
     });
     answer.start(50);
@@ -182,7 +190,7 @@ int main(int argc, char **argv)
         expect(a->text().endsWith(QChar(0x2026)) && !a->text().contains(".."), qPrintable("a dialog item ends with one ellipsis: " + a->text()));
     }
 
-    for (QAction *a : {app->browseAct, app->checkAct, app->stepByStepAct, app->contentAct, app->reportBugAct, app->aboutAct}) {
+    for (QAction *a : {app->browseAct, app->checkAct, app->stepByStepAct, app->contentAct, app->reportBugAct, app->suggestAct, app->aboutAct}) {
         expect(!a->text().endsWith('.') && !a->text().endsWith(QChar(0x2026)), qPrintable("an item that asks nothing has no ellipsis: " + a->text()));
     }
 
@@ -273,12 +281,19 @@ int main(int argc, char **argv)
     expect(app->checkAct->text() == "&Check program updates" && app->checkAct->statusTip() == "Check program updates",
            "the Help item that opens the update check says so");
     expect(entries(app->menuHelp) == QList<QAction *>() << app->checkAct << app->contentAct << app->stepByStepAct << app->reportBugAct
-           << nullptr << app->aboutAct << app->aboutQtAct, "Report a bug sits after Step by step");
+           << app->suggestAct << nullptr << app->aboutAct << app->aboutQtAct, "Report a bug and Suggest an improvement sit after Step by step");
     expect(noAlt(app->reportBugAct->text()) == "Report a bug" && app->reportBugAct->text().contains('&') && app->reportBugAct->statusTip() == "Report a bug",
            qPrintable("Report a bug has a catalog text, an Alt letter and a status tip: " + app->reportBugAct->text()));
     opened.clear();
     app->reportBugAct->trigger();
     expect(opened == QList<QUrl> {bugReportUrl()}, "Report a bug opens the prefilled bug form");
+    expect(noAlt(app->suggestAct->text()) == "Suggest an improvement" && app->suggestAct->text().contains('&')
+           && app->suggestAct->statusTip() == "Suggest an improvement",
+           qPrintable("Suggest an improvement has a catalog text, an Alt letter and a status tip: " + app->suggestAct->text()));
+    opened.clear();
+    app->suggestAct->trigger();
+    expect(opened == QList<QUrl> {QUrl("https://github.com/xroche/httraqt/issues/new?template=feature.yml")},
+           "Suggest an improvement opens the feature form");
     QList<QAction *> file = entries(app->menuFile);
     const qsizetype del = file.indexOf(app->delProjAct);
     expect(del >= 0 && file.value(del + 1) == nullptr && file.value(del + 2) == app->browseAct, "a separator sits between Delete and Browse sites");
@@ -376,7 +391,7 @@ int main(int argc, char **argv)
     boxes.clear();
     opened.clear();
     QMetaObject::invokeMethod(app, "checkUpdates");
-    expect(boxes.size() == 1 && opened.size() == 1 && boxes[0] == "Cannot open a web browser for " + opened[0].toDisplayString(),
+    expect(boxes.size() == 1 && opened.size() == 1 && boxes[0] == "Cannot open a web browser for\n" + opened[0].toDisplayString() + "\n",
            "the update check says that no browser opened");
     browserWorks = true;
     boxes.clear();
@@ -389,7 +404,7 @@ int main(int argc, char **argv)
     boxes.clear();
     opened.clear();
     QMetaObject::invokeMethod(app, "browseSites");
-    expect(boxes.size() == 1 && opened.size() == 1 && boxes[0] == "Cannot open a web browser for " + QDir::toNativeSeparators(opened[0].toLocalFile()),
+    expect(boxes.size() == 1 && opened.size() == 1 && boxes[0] == "Cannot open a web browser for\n" + QDir::toNativeSeparators(opened[0].toLocalFile()) + "\n",
            "Browse sites says that no browser opened");
     browserWorks = true;
 
@@ -452,7 +467,9 @@ int main(int argc, char **argv)
 #endif
 
     // Last, because it loads the checked language's catalog.
+    app->suggestAct->setText("stale");
     expect(QMetaObject::invokeMethod(app, "setLang", Q_ARG(QAction *, nullptr)), "switch the language");
+    expect(noAlt(app->suggestAct->text()) == cTranslator::translate(_SUGGEST_IMPROVEMENT), "a language switch translates Suggest an improvement");
     expectRoles(app, 31, "after a language switch");
 
     delete app;
