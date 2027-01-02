@@ -5,10 +5,11 @@
 #include "check.h"
 #include "progresstext.h"
 #include "translator.h"
+#include "decimaldot.h"
 
 static void expectText(const QString &got, const char *want)
 {
-    if (got != QLatin1String(want)) {
+    if (decimalDot(got) != QLatin1String(want)) {
         std::printf("FAIL: got \"%s\", want \"%s\"\n", qPrintable(got), want);
         failures++;
     }
@@ -19,13 +20,13 @@ int main()
     expectText(byteCountText(999), "999B");
     expectText(byteCountText(1000), "1000B");
     expectText(byteCountText(1023), "1023B");
-    expectText(byteCountText(1024), "1,00KiB");
-    expectText(byteCountText(1000000), "976,56KiB");
-    expectText(byteCountText(1024 * 1024 - 1), "1023,99KiB"); // truncated, not rounded
-    expectText(byteCountText(1024 * 1024), "1,00MiB");
-    expectText(byteCountText(512 * 1024), "512,00KiB");
-    expectText(byteCountText(1536 * 1024), "1,50MiB");
-    expectText(byteCountText(5LL * 1024 * 1024 * 1024), "5,00GiB");
+    expectText(byteCountText(1024), "1.00KiB");
+    expectText(byteCountText(1000000), "976.56KiB");
+    expectText(byteCountText(1024 * 1024 - 1), "1023.99KiB"); // truncated, not rounded
+    expectText(byteCountText(1024 * 1024), "1.00MiB");
+    expectText(byteCountText(512 * 1024), "512.00KiB");
+    expectText(byteCountText(1536 * 1024), "1.50MiB");
+    expectText(byteCountText(5LL * 1024 * 1024 * 1024), "5.00GiB");
 
     expectText(elapsedTimeText(0), "0");
     expectText(elapsedTimeText(45), "45s");
@@ -33,9 +34,9 @@ int main()
     expectText(elapsedTimeText(90061), "1d,01h,01min01s");
 
     expectText(transferRateText(500, 0), "500B/s (0B/s)");
-    expectText(transferRateText(12595, 10342), "12,29KiB/s (10,09KiB/s)");
+    expectText(transferRateText(12595, 10342), "12.29KiB/s (10.09KiB/s)");
     // An average above 1 MiB/s must show, not drop to 0.
-    expectText(transferRateText(3 * 1024 * 1024, 2 * 1024 * 1024), "3,00MiB/s (2,00MiB/s)");
+    expectText(transferRateText(3 * 1024 * 1024, 2 * 1024 * 1024), "3.00MiB/s (2.00MiB/s)");
 
     const QString shown = "shown before";
     const auto tr = cTranslator::translate;

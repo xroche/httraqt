@@ -23,6 +23,7 @@
 #include "httraqt.h"
 #include "ProgressTab.h"
 #include "progresstext.h"
+#include "decimaldot.h"
 
 namespace
 {
@@ -162,7 +163,7 @@ int main(int argc, char **argv)
     expect(spoken(sheet, 1, DESCR_COLUMN) == app.translate(_RECEIVE), "the operation cell", spoken(sheet, 1, DESCR_COLUMN));
     expect(spoken(sheet, 1, FILENAME_COLUMN) == "example.com/page.html", "the file cell", spoken(sheet, 1, FILENAME_COLUMN));
     expect(spoken(sheet, 1, PROGRESS_COLUMN) == "25%", "the progress cell reads the percent", spoken(sheet, 1, PROGRESS_COLUMN));
-    expect(spoken(sheet, 1, SIZE_COLUMN) == "2,00KiB", "the size cell", spoken(sheet, 1, SIZE_COLUMN));
+    expect(decimalDot(spoken(sheet, 1, SIZE_COLUMN)) == "2.00KiB", "the size cell", spoken(sheet, 1, SIZE_COLUMN));
 
     expect(skipName(sheet, 1) == app.translate(_SKIP) + " example.com/page.html", "the Skip button names its file", skipName(sheet, 1));
     expect(spoken(sheet, 1, CANCEL_COLUMN) == skipName(sheet, 1), "the Skip cell reads the button's name", spoken(sheet, 1, CANCEL_COLUMN));

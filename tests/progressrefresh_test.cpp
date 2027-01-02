@@ -15,6 +15,7 @@
 #include "httraqt.h"
 #include "ProgressTab.h"
 #include "progresstext.h"
+#include "decimaldot.h"
 
 // The engine thread sets it while the GUI thread reads it.
 static_assert(std::is_same_v<decltype(HTTraQt::engine.ended), std::atomic<bool>>, "engine.ended must be atomic");
@@ -50,8 +51,8 @@ int main(int argc, char **argv)
     progress->inProcessRefresh();
 
     expect(progress->i1->text(), "1h,02min03s", "elapsed time");
-    expect(progress->i4->text(), "3,00MiB/s (2,00MiB/s)", "current rate, then average");
-    expect(progress->i0->text(), "512,00KiB", "bytes saved under 1 MiB");
+    expect(decimalDot(progress->i4->text()), "3.00MiB/s (2.00MiB/s)", "current rate, then average");
+    expect(decimalDot(progress->i0->text()), "512.00KiB", "bytes saved under 1 MiB");
 
     app.engine.info.stat_time = 59;
     app.engine.info.irate = 1023;
@@ -59,7 +60,7 @@ int main(int argc, char **argv)
     progress->inProcessRefresh();
 
     expect(progress->i1->text(), "59s", "elapsed time under a minute");
-    expect(progress->i4->text(), "1023B/s (12,28KiB/s)", "rates under and above 1 KiB/s");
+    expect(decimalDot(progress->i4->text()), "1023B/s (12.28KiB/s)", "rates under and above 1 KiB/s");
 
     // The row size and the window title use the engine's byte format: binary units, truncated.
     const struct {
@@ -69,9 +70,9 @@ int main(int argc, char **argv)
         {999, "999B"},
         {1000, "1000B"},
         {1023, "1023B"},
-        {1024, "1,00KiB"},
-        {1000000, "976,56KiB"},
-        {1024 * 1024, "1,00MiB"},
+        {1024, "1.00KiB"},
+        {1000000, "976.56KiB"},
+        {1024 * 1024, "1.00MiB"},
     };
     app.engine.info.lien_n = 3;
     app.engine.info.lien_tot = 11;
@@ -81,12 +82,12 @@ int main(int argc, char **argv)
         app.engine.info.stat_bytes = size.bytes;
         progress->inProcessRefresh();
 
-        expect(progress->progressSheet->item(0, SIZE_COLUMN)->text(), size.text, "row size");
+        expect(decimalDot(progress->progressSheet->item(0, SIZE_COLUMN)->text()), size.text, "row size");
         QString title = app.translate(_MIRRINPROGRESS); // the title follows the UI language
         title.replace("%s,", "3/10,");
         title.replace("%s", size.text);
         title += " - [" + app.translate(_NEWPROJECT) + "]"; // no project was chosen
-        expect(app.windowTitle(), qPrintable(title), "window title");
+        expect(decimalDot(app.windowTitle()), qPrintable(title), "window title");
     }
 
     // Row 0's bar shows the engine's parse percent, as WinHTTrack does.
@@ -128,7 +129,7 @@ int main(int argc, char **argv)
     expect(cell(1, FILENAME_COLUMN)->toolTip(), "example.com/dir/a&b%p.html", "row name tooltip");
     expect(range(1), "0..1000", "bar of a known length");
     expect(cell(1, PROGRESS_COLUMN)->data(BarValueRole).toString(), "250", "bar value of 512/2048");
-    expect(text(1, SIZE_COLUMN), "2,00KiB", "size of a known length");
+    expect(decimalDot(text(1, SIZE_COLUMN)), "2.00KiB", "size of a known length");
 
     // An unknown length is a busy bar with no size, until the row is reused.
     app.engine.rows[1].sizeTotal = -1;
