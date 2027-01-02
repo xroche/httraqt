@@ -1268,8 +1268,13 @@ jobs:
           # Build as a normal user like the buildds, because some tests cannot pass as root.
           useradd -m builder
           install -d -o builder "$RUNNER_TEMP/debs"
+          su builder -c 'env | grep -E "^(CCACHE|PATH)"; ccache -p | grep -E "cache_dir|disable|umask"' || true
+          export CCACHE_LOGFILE=/var/tmp/ccache-debug.log
+          touch "$CCACHE_LOGFILE"; chmod 666 "$CCACHE_LOGFILE"
           su builder -c 'git config --global --add safe.directory "$GITHUB_WORKSPACE" &&
             DEB_BUILD_OPTIONS="noautodbgsym parallel=$(nproc)" bash tools/mkdeb.sh "$RUNNER_TEMP/debs"'
+          grep -c "Result: " "$CCACHE_LOGFILE" || true
+          grep -oE "Result: .*|Cache directory.*|Disabled.*|Failed.*|Error.*" "$CCACHE_LOGFILE" | sort | uniq -c | sort -rn | head -20 || true
 
       - name: Show the compiler cache statistics
         if: ${{ !cancelled() }}
