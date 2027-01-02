@@ -25,6 +25,26 @@ cli="$app/Contents/MacOS/httrack"
     exit 1
 }
 
+# The dSYM files turn the addresses in a crash report into source lines.
+# They come from the build's own files, because macdeployqt strips the copies it makes.
+dsym="$bld/dSYM"
+rm -rf "$dsym"
+mkdir -p "$dsym"
+built=("$app/Contents/MacOS/HTTraQt" "$cli_src")
+if [ -f "$bld/libhtsbrowserlogin-wk.dylib" ]; then
+    built+=("$bld/libhtsbrowserlogin-wk.dylib")
+fi
+while IFS= read -r f; do
+    built+=("$f")
+done < <(find "$libdir" -maxdepth 1 -type f -name 'libht*.dylib')
+for f in "${built[@]}"; do
+    # Capture first, because grep -q quitting early would fail nm under pipefail.
+    stabs=$(nm -ap "$f")
+    if grep -qE '[[:space:]]OSO[[:space:]]' <<<"$stabs"; then
+        dsymutil "$f" -o "$dsym/${f##*/}.dSYM"
+    fi
+done
+
 "${MACDEPLOYQT:-macdeployqt}" "$app" -libpath="$libdir" -always-overwrite
 
 # HTTraQt has no SVG icons, and macdeployqt cannot find QtSvg for Homebrew's SVG icon plugin.
@@ -106,20 +126,11 @@ for f in "${machos[@]}"; do
     done < <(otool -l "$f" | awk '$1 == "path" && $2 !~ /^@/ { print $2 }')
 done
 
-# The dSYM files turn the addresses in a crash report into source lines.
-dsym="$bld/dSYM"
-rm -rf "$dsym"
-mkdir -p "$dsym"
+# The copies that macdeployqt left unstripped still hold the build paths of their objects.
 for f in "${machos[@]}"; do
     case ${f##*/} in
-    HTTraQt | httrack | libhttrack* | libhts*) ;;
-    *) continue ;;
+    HTTraQt | httrack | libhttrack* | libhts*) strip -S "$f" ;;
     esac
-    # Capture first, because grep -q quitting early would fail nm under pipefail.
-    stabs=$(nm -ap "$f")
-    grep -qE '[[:space:]]OSO[[:space:]]' <<<"$stabs" || continue
-    dsymutil "$f" -o "$dsym/${f##*/}.dSYM"
-    strip -S "$f"
 done
 
 bash "$src_dir/distribution/macos/notices.sh" "$app" "$libdir"
