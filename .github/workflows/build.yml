@@ -1365,7 +1365,7 @@ jobs:
           bash "$RUNNER_TEMP/httrack/configure" --quiet --prefix=/usr --libdir=/usr/lib64 --disable-static
           make -s -j"$(nproc)"
           make -s install
-          # The spec's BuildRequires needs an RPM to provide the engine, and master still says 3.52.0.
+          # The spec's BuildRequires needs an RPM to provide the engine installed by hand above.
           mkdir -p "$RUNNER_TEMP/stub"
           cat > "$RUNNER_TEMP/stub/stub.spec" <<'SPEC'
           Name: libhttrack-ci
