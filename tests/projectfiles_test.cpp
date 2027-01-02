@@ -514,6 +514,11 @@ int main()
     logSwap("ancestor");
     expect(moveRefused || (!ancestorRemoved && swapped), "an emptied folder swapped for a junction fails the delete");
     expect(QFile::exists(outside + "/x") && !QFileInfo::exists(swapAt + ".away"), "the junction target is kept");
+
+    // Past 260 characters, Windows wants a \\?\ path.
+    const ProjectRef longRef{base + "/" + QString(120, QChar('l')) + "/" + QString(120, QChar('m')), "long"};
+    expect(longRef.dir().size() > 260 && QDir().mkpath(longRef.dir() + "/hts-cache") && touch(longRef.dir() + "/f"), "long project");
+    expect(removeProject(longRef, &failed) && !QFileInfo::exists(longRef.dir()), "a project past 260 characters is removed");
 #endif
 
     // An entry removed by someone else during the delete is fine.
@@ -573,10 +578,10 @@ int main()
 #endif
 
     // A hostile, very deep tree stops the delete.
-    const ProjectRef deep{base, "deep"};
-    const QString bottom = deep.dir() + QString("/d").repeated(300);
-    expect(QDir().mkpath(deep.dir() + "/hts-cache") && QDir().mkpath(bottom) && touch(bottom + "/f"), "deep project");
-    expect(!removeProject(deep, &failed) && QFile::exists(bottom + "/f"), "a too deep tree is refused");
+    const ProjectRef deepTree{base, "deep"};
+    const QString bottom = deepTree.dir() + QString("/d").repeated(300);
+    expect(QDir().mkpath(deepTree.dir() + "/hts-cache") && QDir().mkpath(bottom) && touch(bottom + "/f"), "deep project");
+    expect(!removeProject(deepTree, &failed) && QFile::exists(bottom + "/f"), "a too deep tree is refused");
 
 #ifdef Q_OS_LINUX
     // A bind mount keeps the file system's device, so only a real mount shows that it is not entered.
