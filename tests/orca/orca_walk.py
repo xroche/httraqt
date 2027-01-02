@@ -467,6 +467,15 @@ def script(w):
     if w.quick:
         return
     w.tab_to("Web Addresses: (URL)")
+    # Orca must speak the refused-address box's message.
+    w.xdo("type", "gopher://x")
+    w.tab_to("Next")
+    said = w.press("space")
+    w.log("  Refused address: " + " | ".join(said))
+    if "cannot copy this address" not in " ".join(said):
+        w.fail("the words box opens without its message")
+    w.cycle("words box")
+    w.press("Escape")
     w.xdo("type", "http://127.0.0.1:8099/")
     w.tab_to("Modify options...")
     w.press("space")
