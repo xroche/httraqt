@@ -338,33 +338,36 @@ jobs:
       - name: Make the app self-contained
         run: MACDEPLOYQT="$(brew --prefix qtbase)/bin/macdeployqt" bash distribution/macos/make-app.sh "$RUNNER_TEMP/bld" "$INST/lib" "$(brew --prefix qttranslations)/share/qt/translations"
 
-      - name: Check the dSYM files turn addresses into source lines
+      - name: Check the dSYM files match the app and give source lines
         run: |
           set -euo pipefail
           app="$RUNNER_TEMP/bld/HTTraQt.app"
           dsym="$RUNNER_TEMP/bld/dSYM"
-          ls "$dsym"
-          test -d "$dsym/httrack.dSYM"
-          # usage: check <binary> <symbol> <source file>
-          check() {
-            local bin=$1 sym=$2 src=$3 dw addr out a b
-            dw="$dsym/${bin##*/}.dSYM/Contents/Resources/DWARF/${bin##*/}"
+          lib=$(find "$app/Contents/Frameworks" -type f -name 'libhttrack*.dylib')
+          # macOS wc pads its count with spaces, so count with grep.
+          [ "$(grep -c . <<<"$lib")" = 1 ] || { echo "::error::expected one libhttrack, got: $lib"; exit 1; }
+          bins=("$app/Contents/MacOS/HTTraQt" "$app/Contents/MacOS/httrack" "$lib")
+          if [ "${WK:-}" = 1 ]; then bins+=("$app/Contents/PlugIns/libhtsbrowserlogin-wk.dylib"); fi
+          for bin in "${bins[@]}"; do
+            name=${bin##*/}
             a=$(dwarfdump --uuid "$bin" | awk '{ print $2 }')
-            b=$(dwarfdump --uuid "$dw" | awk '{ print $2 }')
-            if [ -z "$a" ] || [ "$a" != "$b" ]; then echo "::error::${bin##*/} is $a, its dSYM is $b"; return 1; fi
-            addr=$(nm "$dw" | awk -v s="$sym" '$3 == s { print $1; exit }')
-            [ -n "$addr" ] || { echo "::error::no $sym in $dw"; return 1; }
+            b=$(dwarfdump --uuid "$dsym/$name.dSYM" | awk '{ print $2 }')
+            if [ -z "$a" ] || [ "$a" != "$b" ]; then echo "::error::$name is $a, its dSYM is $b"; exit 1; fi
+            stabs=$(nm -ap "$bin")
+            if grep -qE '[[:space:]]OSO[[:space:]]' <<<"$stabs"; then echo "::error::$name still has its debug map"; exit 1; fi
+          done
+          # usage: resolve <binary> <symbol> <source file>
+          resolve() {
+            local dw="$dsym/${1##*/}.dSYM/Contents/Resources/DWARF/${1##*/}" syms addr out
+            syms=$(nm "$dw")
+            addr=$(awk -v s="$2" '$3 == s { print $1; exit }' <<<"$syms")
+            [ -n "$addr" ] || { echo "::error::no $2 in $dw"; return 1; }
             out=$(atos -o "$dw" -arch arm64 "0x$addr")
             echo "$out"
-            grep -qE "\\($src:[0-9]+\\)" <<<"$out"
-            # Control: the stripped binary alone must not know the line.
-            out=$(atos -o "$bin" -arch arm64 "0x$addr")
-            if grep -qF "($src:" <<<"$out"; then echo "::error::${bin##*/} still has its debug info"; return 1; fi
+            grep -qE "\\($3:[0-9]+\\)" <<<"$out" || { echo "::error::atos gave no $3 line for $2"; return 1; }
           }
-          check "$app/Contents/MacOS/HTTraQt" _main main.cpp
-          lib=$(find "$app/Contents/Frameworks" -type f -name 'libhttrack*.dylib')
-          [ "$(wc -l <<<"$lib")" = 1 ] || { echo "::error::expected one libhttrack, got: $lib"; exit 1; }
-          check "$lib" _hts_main2 htscoremain.c
+          resolve "$app/Contents/MacOS/HTTraQt" _main main.cpp
+          resolve "$lib" _hts_main2 htscoremain.c
           version=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$app/Contents/Info.plist")
           mkdir "$RUNNER_TEMP/symbols"
           ditto -c -k "$dsym" "$RUNNER_TEMP/symbols/HTTraQt-$version-macos-arm64-symbols.zip"
@@ -594,7 +597,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      # The longest the repo allows, because a crash report can come long after the release.
+      # 90 days is the most the repo allows. Attach the zip to the release page to keep it longer.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: inputs.release
         with:
@@ -935,6 +938,10 @@ jobs:
           if (Select-String -SimpleMatch -Quiet -Path "$env:RUNNER_TEMP\cmake.log" -Pattern "the blsuite_qt tests do not run") { throw "the blsuite_qt tests do not run, see the CMake warning" }
           foreach ($proj in @("httraqt", "profile_test")) {
             if (-not (Select-String -SimpleMatch -Quiet -Path "$env:RUNNER_TEMP\bld\$proj.vcxproj" -Pattern "<TreatWarningAsError>true</TreatWarningAsError>")) { throw "$proj does not build with /WX" }
+          }
+          # The Release link writes a PDB and still drops unused code.
+          foreach ($tag in "GenerateDebugInformation", "OptimizeReferences", "EnableCOMDATFolding") {
+            if (-not (Select-String -SimpleMatch -Quiet -Path "$env:RUNNER_TEMP\bld\httraqt.vcxproj" -Pattern "<$tag>true</$tag>")) { throw "httraqt.vcxproj has no $tag" }
           }
           cmake --build "$env:RUNNER_TEMP\bld" --config Release --parallel
           if ($LASTEXITCODE -ne 0) { throw "build failed" }

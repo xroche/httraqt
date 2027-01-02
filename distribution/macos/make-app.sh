@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Xavier Roche
 #
-# Make <build dir>/HTTraQt.app self-contained, then pack it as <build dir>/HTTraQt.dmg.
+# Make <build dir>/HTTraQt.app self-contained, move its debug info into <build dir>/dSYM, then pack it as <build dir>/HTTraQt.dmg.
 # Usage: make-app.sh <build dir> <libhttrack lib dir> <Qt translations dir>
 # The httrack command line comes from the bin directory next to the lib dir.
 # Set MACDEPLOYQT when macdeployqt is not in PATH.
@@ -106,7 +106,7 @@ for f in "${machos[@]}"; do
     done < <(otool -l "$f" | awk '$1 == "path" && $2 !~ /^@/ { print $2 }')
 done
 
-# Move the debug info of our own binaries into <build dir>/dSYM, which turns the addresses in a crash report into source lines.
+# The dSYM files turn the addresses in a crash report into source lines.
 dsym="$bld/dSYM"
 rm -rf "$dsym"
 mkdir -p "$dsym"
