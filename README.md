@@ -6,7 +6,13 @@ This repository is the maintained continuation of his project. The SourceForge t
 
 ## Download
 
-Alpha builds for Windows x64 and for macOS on Apple silicon are on the [HTTrack download page](https://www.httrack.com/page/2/en/index.html). A Windows ARM64 build is coming. On Linux, build HTTraQt from source as shown below, because the distros still ship Eduard's 1.4.11.
+Alpha builds for Windows on x64 and ARM64, and for macOS on Apple silicon, are on the [HTTrack download page](https://www.httrack.com/page/2/en/index.html). On Linux, build HTTraQt from source as shown below, because the distros still ship Eduard's 1.4.11.
+
+## Supported systems
+
+- Windows 10 and 11 on x64, and Windows 11 on ARM64. The downloads include Qt, and building on Windows needs Qt 6.8 or later. The browser login needs the Microsoft Edge WebView2 runtime, which Windows 11 includes.
+- macOS 15 or later, on Apple silicon only.
+- Linux with Qt 6.4 or later, for example Debian 13, Ubuntu 24.04 and current Fedora.
 
 ## Building
 
